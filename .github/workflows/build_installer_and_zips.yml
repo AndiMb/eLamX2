@@ -21,6 +21,7 @@ jobs:
       uses: actions/setup-java@v4
       with:
         java-version: '25'
+        check-latest: true
         distribution: 'temurin'
 
     - name: Setup environment
@@ -94,7 +95,7 @@ jobs:
       with:
         allowUpdates: true
         artifactErrorsFailBuild: false
-        artifacts: dist\elamx_windows.zip,dist\eLamX.3.0.1.exe
+        artifacts: dist\elamx_windows.zip,dist\eLamX.3.0.2.exe
         artifactContentType: "raw"
         name: Latest Nightly ${{ env.NIGHTLYDATE }}
         prerelease: true
@@ -129,6 +130,7 @@ jobs:
       uses: actions/setup-java@v4
       with:
         java-version: '25'
+        check-latest: true
         distribution: 'temurin'
 
     - uses: cjmach/setup-netbeans-action@v2.1
@@ -195,6 +197,7 @@ jobs:
       uses: actions/setup-java@v4
       with:
         java-version: '25'
+        check-latest: true
         distribution: 'temurin'
 
     - name: Setup environment
