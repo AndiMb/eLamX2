@@ -2,5 +2,5 @@ Manifest-Version: 1.0
 AutoUpdate-Show-In-Client: true
 OpenIDE-Module: ch.systemsx.cisd.hdf5/19
 OpenIDE-Module-Localizing-Bundle: ch/systemsx/cisd/hdf5/Bundle.properties
-OpenIDE-Module-Specification-Version: 19.4.1
+OpenIDE-Module-Specification-Version: 19.4.2
 
