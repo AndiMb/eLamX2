@@ -1,0 +1,3 @@
+# Werden von einer Shell ausgeführt und brauchen auch unter Windows LF
+*.sh text eol=lf
+Resource/Linux.AppImage/AppRun text eol=lf

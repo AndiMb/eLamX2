@@ -1,0 +1,49 @@
+name: Build-Umgebung
+description: JDK und NetBeans Platform einrichten, NetBeans immer gegen die hier hinterlegte Prüfsumme prüfen
+
+inputs:
+  netbeans-version:
+    default: '28'
+  # Bei einem Versionswechsel mit ändern (Datei netbeans-<version>-bin.zip.sha512)
+  netbeans-sha512:
+    default: d0dd5c6f2dc795b9b4b5f469cde87b9665054369dcdf2fcc687cedfb358386de744fdae207404b2565ffb2136077ca2a988a1b52f69738a7d3b28400a8f4a3b0
+
+runs:
+  using: composite
+  steps:
+    - name: JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '25'
+        check-latest: true
+
+    - name: NetBeans aus dem Cache
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: netbeans.zip
+        key: netbeans-zip-${{ inputs.netbeans-version }}
+        enableCrossOsArchive: true
+
+    - name: NetBeans herunterladen, prüfen und entpacken
+      shell: bash
+      env:
+        VERSION: ${{ inputs.netbeans-version }}
+        SHA512: ${{ inputs.netbeans-sha512 }}
+      run: |
+        if [ ! -f netbeans.zip ]; then
+          curl -fsSL --retry 5 --retry-all-errors -o netbeans.zip \
+            "https://archive.apache.org/dist/netbeans/netbeans/$VERSION/netbeans-$VERSION-bin.zip"
+        fi
+        echo "$SHA512  netbeans.zip" > netbeans.zip.sha512
+        if command -v sha512sum > /dev/null; then sha512sum -c netbeans.zip.sha512; else shasum -a 512 -c netbeans.zip.sha512; fi
+        # Nur Platform und Build-Harness werden gebraucht, nicht die ganze IDE
+        if [ "$RUNNER_OS" = Windows ]; then
+          7z x -y -bso0 netbeans.zip 'netbeans/platform' 'netbeans/harness'
+          NB="$(cygpath -m "$PWD/netbeans")"
+        else
+          unzip -q netbeans.zip 'netbeans/platform/*' 'netbeans/harness/*'
+          NB="$PWD/netbeans"
+        fi
+        echo "ANT_ARGS=-noinput -Dnbplatform.default.netbeans.dest.dir=$NB -Dnbplatform.default.harness.dir=$NB/harness" >> "$GITHUB_ENV"
