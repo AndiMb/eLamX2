@@ -25,9 +25,11 @@
  */
 package de.elamx.filesupport;
 
+import de.elamx.utilities.SecureXml;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyVetoException;
 import java.beans.VetoableChangeListener;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -142,10 +144,8 @@ public class eLamXFileDataObject extends MultiDataObject {
     private void loadData() {
         try {
             Document doc;
-            //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
             try (InputStream is = getPrimaryFile().getInputStream()) {
-                //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
-                doc = XMLUtil.parse(new InputSource(is), false, false, null, null);
+                doc = SecureXml.parse(new InputSource(is));
             }
 
             //optional, but recommended
@@ -174,45 +174,32 @@ public class eLamXFileDataObject extends MultiDataObject {
         }
     }
 
-    private void storeData() {
-        try {
-            Document doc;
-            //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
-            try (InputStream is = getPrimaryFile().getInputStream()) {
-                //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
-                doc = XMLUtil.parse(new InputSource(is), true, true, null, null);
-                //Find the car node:
-                org.w3c.dom.Node nNode = doc.getElementsByTagName("elamx").item(0);
-                Attr attr = doc.createAttribute("version");
-                attr.setValue("" + acteLamXFileVersion);
-                ((Element) nNode).setAttributeNode(attr);
-                if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element eLamXElement = (Element) nNode;
-                    for (LoadSaveHook lsh : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
-                        lsh.store(doc, eLamXElement);
-                    }
-                }
-            }
-            //Write the changed document to the underlying file:
-            OutputStream fos = null;
-            try {
-                // fos = new FileOutputStream(FileUtil.toFile(getPrimaryFile().));
-                fos = getPrimaryFile().getOutputStream();
-                XMLUtil.write(doc, fos, "UTF-8"); // NOI18N
-            } catch (IOException e) {
-                Exceptions.printStackTrace(e);
-            } finally {
-                try {
-                    if (fos != null) {
-                        fos.close();
-                    }
-                } catch (IOException e) {
-                    Exceptions.printStackTrace(e);
-                }
-            }
-        } catch (IOException | SAXException ex) {
-            Exceptions.printStackTrace(ex);
+    private void storeData() throws IOException {
+        Document doc;
+        try (InputStream is = getPrimaryFile().getInputStream()) {
+            doc = SecureXml.parse(new InputSource(is));
+        } catch (SAXException ex) {
+            throw new IOException(ex);
         }
+        //Find the car node:
+        org.w3c.dom.Node nNode = doc.getElementsByTagName("elamx").item(0);
+        Attr attr = doc.createAttribute("version");
+        attr.setValue("" + acteLamXFileVersion);
+        ((Element) nNode).setAttributeNode(attr);
+        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+            Element eLamXElement = (Element) nNode;
+            for (LoadSaveHook lsh : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
+                lsh.store(doc, eLamXElement);
+            }
+        }
+        // Erst vollständig im Speicher erzeugen: getOutputStream() leert die
+        // Datei, danach darf nur noch das Schreiben selbst schiefgehen können.
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        XMLUtil.write(doc, buffer, "UTF-8"); // NOI18N
+        try (OutputStream fos = getPrimaryFile().getOutputStream()) {
+            buffer.writeTo(fos);
+        }
+        // Nur nach erfolgreichem Schreiben gilt die Datei als gespeichert.
         setModified(false);
     }
 

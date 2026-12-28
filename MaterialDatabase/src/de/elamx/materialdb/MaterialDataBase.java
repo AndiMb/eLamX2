@@ -27,6 +27,7 @@ package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
 import de.elamx.laminate.DefaultMaterial;
+import de.elamx.utilities.SecureXml;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,7 +37,6 @@ import java.util.UUID;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 import org.openide.util.Exceptions;
-import org.openide.xml.XMLUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -790,10 +790,8 @@ public class MaterialDataBase {
             FileObject fo = FileUtil.toFileObject(file);
             try {
                 Document doc;
-                //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
                 try (InputStream is = fo.getInputStream()) {
-                    //Use the NetBeans org.openide.xml.XMLUtil class to create an org.w3c.dom.Document:
-                    doc = XMLUtil.parse(new InputSource(is), false, false, null, null);
+                    doc = SecureXml.parse(new InputSource(is));
                 }
 
                 //optional, but recommended

@@ -19,6 +19,7 @@
 package de.elamx.welcome.feed;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -69,7 +70,8 @@ public class RSSEntityResolver implements EntityResolver {
         if (url != null) {
             return new InputSource(url);
         } else {
-            return null;
+            // null wuerde den Parser die Entitaet selbst laden lassen (XXE)
+            return new InputSource(new StringReader(""));
         }
     }
 }

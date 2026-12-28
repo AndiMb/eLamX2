@@ -35,6 +35,7 @@ import de.elamx.filesupport.NewFileCreator;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.eLamXLookup;
+import de.elamx.utilities.SecureXml;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -52,7 +53,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
-import javax.xml.parsers.SAXParserFactory;
 import org.apache.commons.io.FileUtils;
 import org.netbeans.api.sendopts.CommandException;
 import org.netbeans.spi.sendopts.Env;
@@ -111,9 +111,8 @@ public class eLamXOptionProcessor extends OptionProcessor {
                 NewFileCreator.create();
 
                 // Einlesen der reduzierten Eingabedatei
-                SAXParserFactory factory = SAXParserFactory.newInstance();
                 try {
-                    SAXParser saxParser = factory.newSAXParser();
+                    SAXParser saxParser = SecureXml.newSAXParser();
                     ReducedInputHandler handler = new ReducedInputHandler();
                     saxParser.parse(inputFile, handler);
                 } catch (ParserConfigurationException | SAXException | IOException ex) {

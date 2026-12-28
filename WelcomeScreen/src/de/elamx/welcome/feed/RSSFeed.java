@@ -45,8 +45,6 @@ import java.net.SocketException;
 import java.net.URI;
 import java.net.URL;
 import java.net.UnknownHostException;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -60,12 +58,6 @@ import java.util.prefs.Preferences;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
-import javax.net.ssl.HostnameVerifier;
-import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLSession;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -201,9 +193,6 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
             httpCon.addRequestProperty("If-Modified-Since",lastModified); // NOI18N
         }
 
-        if( httpCon instanceof HttpsURLConnection ) {
-            initSSL( httpCon );
-        }
         httpCon.connect();
         //if it returns Not modified then we already have the content, return
         if( httpCon.getResponseCode() == HttpURLConnection.HTTP_NOT_MODIFIED ) {
@@ -793,41 +782,6 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
                 os.write(b, off, res);
             }
             return res;
-        }
-    }
-
-    public static void initSSL( HttpURLConnection httpCon ) throws IOException {
-        if( httpCon instanceof HttpsURLConnection ) {
-            HttpsURLConnection https = ( HttpsURLConnection ) httpCon;
-
-            try {
-                TrustManager[] trustAllCerts = new TrustManager[]{
-                    new X509TrustManager() {
-                        @Override
-                        public X509Certificate[] getAcceptedIssuers() {
-                            return new X509Certificate[0];
-                        }
-
-                        @Override
-                        public void checkClientTrusted( X509Certificate[] certs, String authType ) {
-                        }
-
-                        @Override
-                        public void checkServerTrusted( X509Certificate[] certs, String authType ) {
-                        }
-                    } };
-                SSLContext sslContext = SSLContext.getInstance( "SSL" ); //NOI18N
-                sslContext.init( null, trustAllCerts, new SecureRandom() );
-                https.setHostnameVerifier( new HostnameVerifier() {
-                    @Override
-                    public boolean verify( String hostname, SSLSession session ) {
-                        return true;
-                    }
-                } );
-                https.setSSLSocketFactory( sslContext.getSocketFactory() );
-            } catch( Exception ex ) {
-                throw new IOException( ex );
-            }
         }
     }
 }

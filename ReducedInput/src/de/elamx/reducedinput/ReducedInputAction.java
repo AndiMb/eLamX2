@@ -26,6 +26,7 @@
 package de.elamx.reducedinput;
 
 import de.elamx.laminate.failure.Criterion;
+import de.elamx.utilities.SecureXml;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
@@ -36,7 +37,6 @@ import java.util.logging.Logger;
 import javax.swing.filechooser.FileFilter;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
-import javax.xml.parsers.SAXParserFactory;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionRegistration;
@@ -82,9 +82,8 @@ public final class ReducedInputAction implements ActionListener {
         }).setApproveText(NbBundle.getMessage(ReducedInputAction.class, "ReducedImportAction.ApproveText")).setFileHiding(true).showOpenDialog();
 
         if (file != null && file.exists()) {
-            SAXParserFactory factory = SAXParserFactory.newInstance();
             try {
-                    SAXParser saxParser = factory.newSAXParser();
+                    SAXParser saxParser = SecureXml.newSAXParser();
                     ReducedInputHandler handler = new ReducedInputHandler();
                     saxParser.parse(file, handler);
                 } catch (ParserConfigurationException | SAXException | IOException ex) {

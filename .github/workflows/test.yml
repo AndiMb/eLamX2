@@ -22,6 +22,7 @@ jobs:
       uses: actions/setup-java@v4
       with:
         java-version: '25'
+        check-latest: true
         distribution: 'temurin'
     - uses: cjmach/setup-netbeans-action@v2.1
       name: Setup NetBeans distribution
