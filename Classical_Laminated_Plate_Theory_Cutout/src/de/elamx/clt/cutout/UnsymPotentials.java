@@ -42,6 +42,7 @@ public class UnsymPotentials {
     private final HoleQuantities q;
     private final CutoutGeometry h;
     private final double[]       l;
+    private final int            values;
     
     private Complex[][] pot;
     
@@ -52,11 +53,13 @@ public class UnsymPotentials {
      * @param q
      * @param hole
      * @param load
+     * @param values Anzahl Werte über den Lochwinkel von 0° bis 360° (beide eingeschlossen)
      */
-    public UnsymPotentials(HoleQuantities q, CutoutGeometry hole, double[] load){
+    public UnsymPotentials(HoleQuantities q, CutoutGeometry hole, double[] load, int values){
         this.q = q;
         this.h = hole;
         this.l = load;
+        this.values = values;
         calc();
     }
     
@@ -152,12 +155,12 @@ public class UnsymPotentials {
         }
         
         //8. Potential
-        double deltaW = 360.0/(double)Cutout.getNumWerte();
-        pot = new Complex[4][Cutout.getNumWerte()];
+        double deltaW = 360.0/(values-1);
+        pot = new Complex[4][values];
         Complex[] ssptmp;
         
         //(60)
-        for (int j = 0; j <= Cutout.getNumWerte() - 1; j++){
+        for (int j = 0; j < values; j++){
             ssptmp = get2ndStagePotential(Math.toRadians(j*deltaW));
             for (int i = 0; i < 4; i++){
                 pot[i][j] = fsp[i].subtract(ssptmp[i]);

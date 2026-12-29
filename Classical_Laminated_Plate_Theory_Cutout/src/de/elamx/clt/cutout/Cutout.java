@@ -34,17 +34,11 @@ import de.elamx.mathtools.Complex;
  */
 public class Cutout {
     
-    private static int I_WERTE = 721;                                           // Anzahl Werte über Lochwinkel
+    private static final int DEFAULT_WERTE = 721;                               // Voreinstellung für die Anzahl Werte über Lochwinkel
     
-    public static int getNumWerte(){return I_WERTE;}
+    public static int getNumWerte(){return DEFAULT_WERTE;}
     
     public static CutoutResult calc(CLT_Laminate laminat, CutoutInput input) {
-        
-        //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-        // Anzahl Werte über 360°-Winkel
-        //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-        
-        I_WERTE = input.getValues();
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // Konstanten
@@ -93,11 +87,12 @@ public class Cutout {
         double angle, alpha, sar, car;
         double h      = laminat.getTges();
         double vald   = h*h*h/6.0;
-        double deltaW = 360.0/(I_WERTE-1);
-        double[][] NM = new double[9][I_WERTE];
+        int    values = input.getValues();                                      // Anzahl Werte über 360°-Winkel
+        double deltaW = 360.0/(values-1);
+        double[][] NM = new double[9][values];
         Complex[] phipsiN, phipsiM;
         
-        for (int ii = 0; ii <= I_WERTE-1; ii++){
+        for (int ii = 0; ii < values; ii++){
             
             angle   = ii*deltaW;
             phipsiN = funcN.calc(angle);
@@ -137,15 +132,16 @@ public class Cutout {
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
         //Stressfunctions Phi, Psi
-        UnsymPotentials pots = new UnsymPotentials(hq, input.getCutoutGeometry(), loads);
+        UnsymPotentials pots = new UnsymPotentials(hq, input.getCutoutGeometry(), loads, input.getValues());
 
         //9. N, M berechnen
-        double deltaW = 360.0/(I_WERTE-1);
-        double[][] NM = new double[9][I_WERTE];
+        int    values = input.getValues();                                      // Anzahl Werte über 360°-Winkel
+        double deltaW = 360.0/(values-1);
+        double[][] NM = new double[9][values];
         double angle, alpha, sar, car;
         
         //(16)
-        for (int ii = 0; ii <= I_WERTE -1; ii++){
+        for (int ii = 0; ii < values; ii++){
             angle = ii*deltaW;
             
             alpha = input.getCutoutGeometry().getAlpha(angle);
