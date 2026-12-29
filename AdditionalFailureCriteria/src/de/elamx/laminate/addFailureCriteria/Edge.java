@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -249,25 +246,25 @@ public class Edge extends Criterion {
                 // 1. Punkt des Quads
                 vertices[jjj * 4 + iii * (Points_y - 1) * 4] = new Vector3((float) R_pz, (float) (DELTA_Y * jjj), (float) (-R_sp + DELTA_Z * iii));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[jjj * 4 + iii * (Points_y - 1) * 4] = normal;
 
                 // 2. Punkt des Quads
                 vertices[jjj * 4 + 1 + iii * (Points_y - 1) * 4] = new Vector3((float) R_pz, (float) (DELTA_Y * (jjj)), (float) (-R_sp + DELTA_Z * (iii + 1)));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[jjj * 4 + 1 + iii * (Points_y - 1) * 4] = normal;
 
                 // 3. Punkt des Quads
                 vertices[jjj * 4 + 2 + iii * (Points_y - 1) * 4] = new Vector3((float) R_pz, (float) (DELTA_Y * (jjj + 1)), (float) (-R_sp + DELTA_Z * (iii + 1)));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[jjj * 4 + 2 + iii * (Points_y - 1) * 4] = normal;
 
                 // 4. Punkt des Quads
                 vertices[jjj * 4 + 3 + iii * (Points_y - 1) * 4] = new Vector3((float) R_pz, (float) (DELTA_Y * (jjj + 1)), (float) (-R_sp + DELTA_Z * (iii)));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[jjj * 4 + 3 + iii * (Points_y - 1) * 4] = normal;
             }
         }
@@ -279,25 +276,25 @@ public class Edge extends Criterion {
                 // 1. Punkt des Quads
                 vertices[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + iii * (Points_phi - 1) * 4] = new Vector3((float) R_pz, (float) (R_sz * (((double) iii) / (obergrenze - 1)) * Math.cos(-Math.PI / 2 + DELTA_PHI * jjj)), (float) (R_sp * (((double) iii) / (obergrenze - 1)) * Math.sin(-Math.PI / 2 + DELTA_PHI * jjj)));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + iii * (Points_phi - 1) * 4] = normal;
 
                 // 2. Punkt des Quads
                 vertices[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 1 + iii * (Points_phi - 1) * 4] = new Vector3((float) R_pz, (float) (R_sz * (((double) (iii + 1)) / (obergrenze - 1)) * Math.cos(-Math.PI / 2 + DELTA_PHI * jjj)), (float) (R_sp * (((double) (iii + 1)) / (obergrenze - 1)) * Math.sin(-Math.PI / 2 + DELTA_PHI * jjj)));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 1 + iii * (Points_phi - 1) * 4] = normal;
 
                 // 3. Punkt des Quads
                 vertices[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 2 + iii * (Points_phi - 1) * 4] = new Vector3((float) R_pz, (float) (R_sz * (((double) (iii + 1)) / (obergrenze - 1)) * Math.cos(-Math.PI / 2 + DELTA_PHI * (jjj + 1))), (float) (R_sp * (((double) (iii + 1)) / (obergrenze - 1)) * Math.sin(-Math.PI / 2 + DELTA_PHI * (jjj + 1))));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 2 + iii * (Points_phi - 1) * 4] = normal;
 
                 // 4. Punkt des Quads
                 vertices[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 3 + iii * (Points_phi - 1) * 4] = new Vector3((float) R_pz, (float) (R_sz * (((double) iii) / (obergrenze - 1)) * Math.cos(-Math.PI / 2 + DELTA_PHI * (jjj + 1))), (float) (R_sp * (((double) iii) / (obergrenze - 1)) * Math.sin(-Math.PI / 2 + DELTA_PHI * (jjj + 1))));
                 normal = new Vector3(1f, 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(Points_y - 1) * (Points_z - 1) * 4 + jjj * 4 + 3 + iii * (Points_phi - 1) * 4] = normal;
             }
         }
@@ -312,25 +309,25 @@ public class Edge extends Criterion {
                 // 1. Punkt des Quads
                 vertices[NumStirnFl + jjj * 4 + 3 + iii * (NumRefQ - 1) * 4] = new Vector3((float) (iii * DELTA_X_POS), (float) (yCoord[jjj]), (float) (zCoord[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord[jjj]), (float) (zNorCoord[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + jjj * 4 + 3 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 2. Punkt des Quads
                 vertices[NumStirnFl + jjj * 4 + 2 + iii * (NumRefQ - 1) * 4] = new Vector3((float) ((iii + 1) * DELTA_X_POS), (float) (yCoord[jjj]), (float) (zCoord[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord[jjj]), (float) (zNorCoord[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + jjj * 4 + 2 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 3. Punkt des Quads
                 vertices[NumStirnFl + jjj * 4 + 1 + iii * (NumRefQ - 1) * 4] = new Vector3((float) ((iii + 1) * DELTA_X_POS), (float) (yCoord[jjj + 1]), (float) (zCoord[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord[jjj + 1]), (float) (zNorCoord[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + jjj * 4 + 1 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 4. Punkt des Quads
                 vertices[NumStirnFl + jjj * 4 + 0 + iii * (NumRefQ - 1) * 4] = new Vector3((float) (iii * DELTA_X_POS), (float) (yCoord[jjj + 1]), (float) (zCoord[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord[jjj + 1]), (float) (zNorCoord[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + jjj * 4 + 0 + iii * (NumRefQ - 1) * 4] = normal;
 
             }
@@ -388,39 +385,33 @@ public class Edge extends Criterion {
                 // 1. Punkt des Quads
                 vertices[NumStirnFl + NumPosMantel + jjj * 4 + 0 + iii * (NumRefQ - 1) * 4] = new Vector3((float) (iii * DELTA_X_NEG), (float) (yCoord[jjj]), (float) (zTempCoord_1[jjj]));
                 normal = new Vector3((float) (xNorCoord_1[jjj]), (float) (1 * yNorCoord[jjj]), (float) (1 * zNorCoord[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + NumPosMantel + jjj * 4 + 0 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 2. Punkt des Quads
                 vertices[NumStirnFl + NumPosMantel + jjj * 4 + 1 + iii * (NumRefQ - 1) * 4] = new Vector3((float) ((iii + 1) * DELTA_X_NEG), (float) (yCoord[jjj]), (float) (zTempCoord_2[jjj]));
                 normal = new Vector3((float) (xNorCoord_2[jjj]), (float) (1 * yNorCoord[jjj]), (float) (1 * zNorCoord[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + NumPosMantel + jjj * 4 + 1 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 3. Punkt des Quads
                 vertices[NumStirnFl + NumPosMantel + jjj * 4 + 2 + iii * (NumRefQ - 1) * 4] = new Vector3((float) ((iii + 1) * DELTA_X_NEG), (float) (yCoord[jjj + 1]), (float) (zTempCoord_2[jjj + 1]));
                 normal = new Vector3((float) (xNorCoord_2[jjj + 1]), (float) (1 * yNorCoord[jjj + 1]), (float) (1 * zNorCoord[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + NumPosMantel + jjj * 4 + 2 + iii * (NumRefQ - 1) * 4] = normal;
 
                 // 4. Punkt des Quads
                 vertices[NumStirnFl + NumPosMantel + jjj * 4 + 3 + iii * (NumRefQ - 1) * 4] = new Vector3((float) (iii * DELTA_X_NEG), (float) (yCoord[jjj + 1]), (float) (zTempCoord_1[jjj + 1]));
                 normal = new Vector3((float) (xNorCoord_1[jjj + 1]), (float) (1 * yNorCoord[jjj + 1]), (float) (1 * zNorCoord[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[NumStirnFl + NumPosMantel + jjj * 4 + 3 + iii * (NumRefQ - 1) * 4] = normal;
 
             }
         }
         // ENDE Manteldarstellung im neg. X Bereich
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

@@ -25,17 +25,13 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Node;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.VibrationInput;
 import de.elamx.clt.plate.VibrationResult;
-import static de.elamx.clt.plate.view3d.Plate.setPlateAppearance;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -155,15 +151,9 @@ public class VibrationPlate extends Plate<VibrationInput> {
 
         ArrayList<Mesh> shapes = new ArrayList<>();
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setColors(colors);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setColorBuffer(BufferUtils.createFloatBuffer(colors));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-        setPlateAppearance(mesh);
 
         shapes.add(mesh);
 

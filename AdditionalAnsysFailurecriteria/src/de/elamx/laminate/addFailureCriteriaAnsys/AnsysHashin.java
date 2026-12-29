@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteriaAnsys;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -276,7 +273,7 @@ public class AnsysHashin extends Criterion {
                 double ny = 0; // (jj) / (float)numPoints_teta * 2;
                 double nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii) / 2.0 - fibreTen_phi);
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4] = normale;
 
@@ -288,7 +285,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0; // (jj+1) / (float)numPoints_teta * 2* Math.sqrt(fibreTen_a/matrixTen_a ) *x;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -300,7 +297,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0; // (jj+1) / (float)numPoints_teta * 2* Math.sqrt(fibreTen_a/matrixTen_a ) *x;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii + 1) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -312,7 +309,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0; // (jj) / (float)numPoints_teta * 2* Math.sqrt(fibreTen_a/matrixTen_a ) *x;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii + 1) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 3] = normale;
             }
@@ -340,7 +337,7 @@ public class AnsysHashin extends Criterion {
                 double ny = 2 * matrixTen_a * y;
                 double nz = 2 * matrixTen_b * z;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4] = normale;
 
@@ -358,7 +355,7 @@ public class AnsysHashin extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -376,7 +373,7 @@ public class AnsysHashin extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -394,7 +391,7 @@ public class AnsysHashin extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -418,7 +415,7 @@ public class AnsysHashin extends Criterion {
                 double ny = 0;
                 double nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii) / 2.0 - fibreTen_phi);
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4] = normale;
 
@@ -430,7 +427,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii + 1) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -442,7 +439,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii + 1) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -454,7 +451,7 @@ public class AnsysHashin extends Criterion {
                 ny = 0;
                 nz = fibreTen_half_a * Math.sin(fibreTen_delta_phi * (ii) / 2.0 - fibreTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
             }
@@ -480,7 +477,7 @@ public class AnsysHashin extends Criterion {
                 double ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (jj) / 2.0 - matrixCom_phi);
                 double nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (jj) / 2.0 - matrixCom_phi);
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -498,7 +495,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (jj) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (jj) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -516,7 +513,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (jj + 1) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (jj + 1) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -534,7 +531,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (jj + 1) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (jj + 1) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 0] = normale;
             }
@@ -550,7 +547,7 @@ public class AnsysHashin extends Criterion {
                 double y = (jj) / (float) (numPoints_teta) * 2.0 * matrixTen_half_a * Math.cos(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 double z = (jj) / (float) (numPoints_teta) * 2.0 * matrixTen_half_b * Math.sin(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 Vector3 normale = new Vector3(-1.0f, 0.0f, 0.0f);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4] = normale;
 
@@ -586,7 +583,7 @@ public class AnsysHashin extends Criterion {
                 double ny = matrixTen_half_b * Math.cos(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 double nz = matrixTen_half_a * Math.sin(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4] = normale;
 
@@ -598,7 +595,7 @@ public class AnsysHashin extends Criterion {
                 ny = matrixTen_half_b * Math.cos(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 nz = matrixTen_half_a * Math.sin(matrixTen_delta_phi * (ii) / 2.0 - matrixTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -609,7 +606,7 @@ public class AnsysHashin extends Criterion {
                 ny = matrixTen_half_b * Math.cos(matrixTen_delta_phi * (ii + 1) / 2.0 - matrixTen_phi);
                 nz = matrixTen_half_a * Math.sin(matrixTen_delta_phi * (ii + 1) / 2.0 - matrixTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -620,7 +617,7 @@ public class AnsysHashin extends Criterion {
                 ny = matrixTen_half_b * Math.cos(matrixTen_delta_phi * (ii + 1) / 2.0 - matrixTen_phi);
                 nz = matrixTen_half_a * Math.sin(matrixTen_delta_phi * (ii + 1) / 2.0 - matrixTen_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
             }
@@ -636,7 +633,7 @@ public class AnsysHashin extends Criterion {
                 double y = (jj) / (float) (numPoints_teta) * 2.0 * (-matrixCom_half_a * Math.cos(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi) + matrixCom_s1);
                 double z = (jj) / (float) (numPoints_teta) * 2.0 * (-matrixCom_half_b * Math.sin(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi));
                 Vector3 normale = new Vector3(-1.0f, 0.0f, 0.0f);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
 
@@ -671,7 +668,7 @@ public class AnsysHashin extends Criterion {
                 double ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi);
                 double nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi);
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
 
@@ -682,7 +679,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (ii + 1) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (ii + 1) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -693,7 +690,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (ii + 1) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (ii + 1) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -704,7 +701,7 @@ public class AnsysHashin extends Criterion {
                 ny = -matrixCom_half_b * Math.cos(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi);
                 nz = -matrixCom_half_a * Math.sin(matrixCom_delta_phi * (ii) / 2.0 - matrixCom_phi);
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 0] = normale;
             }
@@ -726,7 +723,7 @@ public class AnsysHashin extends Criterion {
                     double ny = 0;
                     double nz = 0;
                     Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                    normale.normalizeLocal();
+                    normale = normale.normalize();
                     vertices[sInd + (jj) * 4 + 0] = new Vector3((float) x, (float) y, (float) z_m);
                     normals[sInd + (jj) * 4 + 0] = normale;
                     vertices[sInd + (jj + numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) -z_m);
@@ -765,14 +762,8 @@ public class AnsysHashin extends Criterion {
             }
         }
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

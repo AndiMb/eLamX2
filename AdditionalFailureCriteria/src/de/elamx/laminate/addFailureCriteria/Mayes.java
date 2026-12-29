@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -224,7 +221,7 @@ public class Mayes extends Criterion {
                 double ny = 0;
                 double nz = 2 * z * fibreTen_b;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4] = normale;
 
@@ -236,7 +233,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -248,7 +245,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -260,7 +257,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_teta) * 4 + 3] = normale;
             }
@@ -288,7 +285,7 @@ public class Mayes extends Criterion {
                 double ny = 2 * matrixTen_a * y;
                 double nz = 2 * matrixTen_b * z;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4] = normale;
 
@@ -306,7 +303,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -324,7 +321,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -342,7 +339,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -366,7 +363,7 @@ public class Mayes extends Criterion {
                 double ny = 0;
                 double nz = 2 * z * fibreTen_b;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4] = normale;
 
@@ -378,7 +375,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -390,7 +387,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -402,7 +399,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreTen_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
             }
@@ -428,7 +425,7 @@ public class Mayes extends Criterion {
                 double ny = 2 * matrixCom_a * y;
                 double nz = 2 * matrixCom_b * z;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -446,7 +443,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -464,7 +461,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -482,7 +479,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 0] = normale;
             }
@@ -504,7 +501,7 @@ public class Mayes extends Criterion {
                 double ny = 0;
                 double nz = 2 * z * fibreCom_b;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
 
@@ -516,7 +513,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -528,7 +525,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -540,7 +537,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 0] = normale;
             }
@@ -568,7 +565,7 @@ public class Mayes extends Criterion {
                 double ny = 2 * matrixTen_a * y;
                 double nz = 2 * matrixTen_b * z;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -586,7 +583,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -604,7 +601,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -622,7 +619,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixTen_a * y;
                 nz = 2 * matrixTen_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 0] = normale;
 
@@ -646,7 +643,7 @@ public class Mayes extends Criterion {
                 double ny = 0; // (jj) / (float)numPoints_teta * 2;
                 double nz = 2 * z * fibreCom_b;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 3] = normale;
 
@@ -658,7 +655,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 2] = normale;
 
@@ -670,7 +667,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 1] = normale;
 
@@ -682,7 +679,7 @@ public class Mayes extends Criterion {
                 ny = 0;
                 nz = 2 * z * fibreCom_b;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_teta) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_teta) * 4 + 0] = normale;
             }
@@ -708,7 +705,7 @@ public class Mayes extends Criterion {
                 double ny = 2 * matrixCom_a * y;
                 double nz = 2 * matrixCom_b * z;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4] = normale;
 
@@ -726,7 +723,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -744,7 +741,7 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -762,20 +759,14 @@ public class Mayes extends Criterion {
                 ny = 2 * matrixCom_a * y;
                 nz = 2 * matrixCom_b * z;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[sInd + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[sInd + (ii + jj * numPoints_phi) * 4 + 3] = normale;
             }
         }
      
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

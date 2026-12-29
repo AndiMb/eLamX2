@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.failure;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -172,34 +169,28 @@ public abstract class Criterion {
 
                 vertices[4*(j+i*numPoints_phi)+3] = new Vector3((float)(p1[0]),(float)(p1[1]),(float)(p1[2]));
                 normal = getNormal(p1,p2,p4);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[4*(j+i*numPoints_phi)+3] = normal;
                 // 2. Punkt des Quads
                 vertices[4*(j+i*numPoints_phi)+2] = new Vector3((float)(p2[0]),(float)(p2[1]),(float)(p2[2]));
                 normal = getNormal(p2,p3,p1);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[4*(j+i*numPoints_phi)+2] = normal;
                 // 3. Punkt des Quads
                 vertices[4*(j+i*numPoints_phi)+1] = new Vector3((float)(p3[0]),(float)(p3[1]),(float)(p3[2]));
                 normal = getNormal(p3,p4,p2);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[4*(j+i*numPoints_phi)+1] = normal;
                 // 4. Punkt des Quads
                 vertices[4*(j+i*numPoints_phi)+0] = new Vector3((float)(p4[0]),(float)(p4[1]),(float)(p4[2]));
                 normal = getNormal(p4,p1,p3);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[4*(j+i*numPoints_phi)+0] = normal;
             }
         }
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

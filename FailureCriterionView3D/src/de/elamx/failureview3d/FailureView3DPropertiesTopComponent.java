@@ -25,13 +25,9 @@
  */
 package de.elamx.failureview3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.queue.RenderBucketType;
-import com.ardor3d.renderer.state.BlendState;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.hint.TransparencyType;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.fileview.nodes.DefaultMaterialNode;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.LayerMaterial;
@@ -423,22 +419,6 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
     }
 
     public static void setCriterionAppearance(Mesh mesh, Color color) {
-        
-        mesh.setSolidColor(new ColorRGBA(color.getRed()/255.0f, color.getGreen()/255.0f, color.getBlue()/255.0f, 0.8f));
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.Diffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.Front);
-        // Set shininess for front and back
-        ms.setShininess(MaterialState.MaterialFace.Front, 100);
-        mesh.setRenderState(ms);
-
-        BlendState blend = new BlendState();
-        blend.setBlendEnabled(true);
-        mesh.setRenderState(blend);
-
-        mesh.getSceneHints().setRenderBucketType(RenderBucketType.Transparent);
-        mesh.getSceneHints().setTransparencyType(TransparencyType.TwoPass);
+        mesh.setColor(new ColorRGBA(color.getRed()/255.0f, color.getGreen()/255.0f, color.getBlue()/255.0f, 0.8f));
     }
 }

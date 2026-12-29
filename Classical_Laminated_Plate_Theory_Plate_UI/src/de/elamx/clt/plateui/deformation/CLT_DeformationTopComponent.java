@@ -25,7 +25,7 @@
  */
 package de.elamx.clt.plateui.deformation;
 
-import com.ardor3d.scenegraph.Mesh;
+import de.view3d.scene.Mesh;
 import de.elamx.clt.CLTRefreshListener;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.core.RawDataExportService;
@@ -117,18 +117,6 @@ public final class CLT_DeformationTopComponent extends TopComponent implements L
         data.removePropertyChangeListener(this);
         controlPanel.cleanup();
         uniqueDeformationData.remove(data);
-    }
-
-    @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
     }
     
     @Override

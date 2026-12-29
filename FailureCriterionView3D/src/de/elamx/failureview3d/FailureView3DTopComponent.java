@@ -25,12 +25,9 @@
  */
 package de.elamx.failureview3d;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Spatial;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Spatial;
 import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
@@ -46,7 +43,6 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.FloatBuffer;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
 import java.util.Collection;
@@ -200,14 +196,8 @@ public final class FailureView3DTopComponent extends TopComponent {
 
                         }
 
-                        Mesh mesh = new Mesh();
-                        MeshData meshData = mesh.getMeshData();
-
-                        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(points));
-                        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-                        meshData.setIndexMode(IndexMode.Quads);
-
-                        mesh.updateModelBound();
+                        Mesh mesh = new Mesh(points);
+                        mesh.setNormals(normals);
 
                         add3DObject = mesh;
                         enableVTK.setSelected(true);
@@ -310,18 +300,6 @@ public final class FailureView3DTopComponent extends TopComponent {
         super.componentHidden();
     }
 
-    @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
-    }
-
     private List<Mesh> shapes;
 
     protected void setMesh(List<Mesh> shapes, double scale) {
@@ -364,19 +342,15 @@ public final class FailureView3DTopComponent extends TopComponent {
             try {
                 String ls = System.getProperty("line.separator");
                 DecimalFormat df_stress = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRESS);
-                float[] coords = new float[3];
                 for (Mesh s : shapes) {
-                    MeshData data = s.getMeshData();
-                    FloatBuffer buffer = data.getVertexBuffer();
+                    float[] coords = s.getVertices();
                     fw.write("sigma_parallel" + "\t"
                             + "sigma_perpendicular" + "\t"
                             + "tau" + ls);
-                    buffer.rewind();
-                    for (int ii = 0; ii < data.getVertexCount(); ii++) {
-                        buffer.get(coords, 0, 3);
-                        fw.write(df_stress.format(coords[0]) + "\t"
-                                + df_stress.format(coords[1]) + "\t"
-                                + df_stress.format(coords[2]) + ls);
+                    for (int ii = 0; ii < coords.length; ii += 3) {
+                        fw.write(df_stress.format(coords[ii]) + "\t"
+                                + df_stress.format(coords[ii + 1]) + "\t"
+                                + df_stress.format(coords[ii + 2]) + ls);
                     }
                     fw.write("----------------------------" + ls);
                 }

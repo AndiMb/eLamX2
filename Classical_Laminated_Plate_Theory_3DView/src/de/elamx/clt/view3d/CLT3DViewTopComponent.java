@@ -25,7 +25,7 @@
  */
 package de.elamx.clt.view3d;
 
-import com.ardor3d.scenegraph.Node;
+import de.view3d.scene.Node;
 import de.elamx.clt.CLT_Input;
 import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
@@ -147,18 +147,6 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
     public void componentClosed() {
         dataHolder.removePropertyChangeListener(this);
         View3DProperties.getDefault().removePropertyChangeListener(this);
-    }
-
-    @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
     }
 
     void writeProperties(java.util.Properties p) {

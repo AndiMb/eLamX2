@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -204,7 +201,7 @@ public class Rotem extends Criterion {
                 double ny = 2 * y * matrixTen_a / AF / AF;
                 double nz = 2 * z * matrixTen_b / AF / AF;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -219,7 +216,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -234,7 +231,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -249,7 +246,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[(ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[(ii + jj * numPoints_phi) * 4 + 0] = normale;
             }
@@ -269,7 +266,7 @@ public class Rotem extends Criterion {
             double ny = 0;
             double nz = 0;
             Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 0] = normale;
 
@@ -284,7 +281,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 1] = normale;
 
@@ -299,7 +296,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 2] = normale;
 
@@ -314,7 +311,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 3] = normale;
         }
@@ -337,7 +334,7 @@ public class Rotem extends Criterion {
                 double ny = 2 * y * matrixCom_a / AF / AF;
                 double nz = 2 * z * matrixCom_b / AF / AF;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 0] = normale;
 
@@ -352,7 +349,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -367,7 +364,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -382,7 +379,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 3] = normale;
             }
@@ -402,7 +399,7 @@ public class Rotem extends Criterion {
             double ny = 0;
             double nz = 0;
             Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 3] = normale;
 
@@ -417,7 +414,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 2] = normale;
 
@@ -432,7 +429,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 1] = normale;
 
@@ -447,7 +444,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 0] = normale;
         }
@@ -470,7 +467,7 @@ public class Rotem extends Criterion {
                 double ny = 2 * y * matrixTen_a / AF / AF;
                 double nz = 2 * z * matrixTen_b / AF / AF;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 0] = normale;
 
@@ -485,7 +482,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -500,7 +497,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -515,7 +512,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixTen_a / AF / AF;
                 nz = 2 * z * matrixTen_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 3] = normale;
             }
@@ -535,7 +532,7 @@ public class Rotem extends Criterion {
             double ny = 0;
             double nz = 0;
             Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 3] = normale;
 
@@ -550,7 +547,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 2] = normale;
 
@@ -565,7 +562,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 1] = normale;
 
@@ -580,7 +577,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 0] = normale;
         }
@@ -603,7 +600,7 @@ public class Rotem extends Criterion {
                 double ny = 2 * y * matrixCom_a / AF / AF;
                 double nz = 2 * z * matrixCom_b / AF / AF;
                 Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 3] = normale;
 
@@ -618,7 +615,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 2] = normale;
 
@@ -633,7 +630,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 1] = normale;
 
@@ -648,7 +645,7 @@ public class Rotem extends Criterion {
                 ny = 2 * y * matrixCom_a / AF / AF;
                 nz = 2 * z * matrixCom_b / AF / AF;
                 normale = new Vector3((float) nx, (float) ny, (float) nz);
-                normale.normalizeLocal();
+                normale = normale.normalize();
                 vertices[Points + (ii + jj * numPoints_phi) * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
                 normals[Points + (ii + jj * numPoints_phi) * 4 + 0] = normale;
             }
@@ -668,7 +665,7 @@ public class Rotem extends Criterion {
             double ny = 0;
             double nz = 0;
             Vector3 normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 0] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 0] = normale;
 
@@ -683,7 +680,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 1] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 1] = normale;
 
@@ -698,7 +695,7 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 2] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 2] = normale;
 
@@ -713,19 +710,13 @@ public class Rotem extends Criterion {
             ny = 0;
             nz = 0;
             normale = new Vector3((float) nx, (float) ny, (float) nz);
-            normale.normalizeLocal();
+            normale = normale.normalize();
             vertices[Points + ii * 4 + 3] = new Vector3((float) x, (float) y, (float) z);
             normals[Points + ii * 4 + 3] = normale;
         }
      
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

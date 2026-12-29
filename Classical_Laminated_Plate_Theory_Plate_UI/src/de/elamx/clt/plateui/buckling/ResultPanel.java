@@ -25,8 +25,8 @@
  */
 package de.elamx.clt.plateui.buckling;
 
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.Node;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plate.view3d.BucklingPlate;

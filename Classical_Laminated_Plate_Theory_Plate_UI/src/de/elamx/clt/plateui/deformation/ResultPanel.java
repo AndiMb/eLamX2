@@ -25,8 +25,8 @@
  */
 package de.elamx.clt.plateui.deformation;
 
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.Node;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.DeformationResult;
 import de.elamx.clt.plate.view3d.DeformationPlate;

@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -219,25 +216,25 @@ public class Sun extends Criterion {
                 // 1. Punkt des Quads
                 vertices[index+a] = new Vector3((float) (X_GRENZE), (float) (0), (float) (0));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+a] = normal;
 
                 // 2. Punkt des Quads
                 vertices[index+b] = new Vector3((float) (X_GRENZE), (float) (yCoord1[jjj]), (float) (zCoord1[jjj]));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+b] = normal;
 
                 // 3. Punkt des Quads
                 vertices[index+c] = new Vector3((float) (X_GRENZE), (float) (yCoord1[jjj + 1]), (float) (zCoord1[jjj + 1]));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+c] = normal;
 
                 // 4. Punkt des Quads
                 vertices[index+d] = new Vector3((float) (X_GRENZE), (float) (0), (float) (0));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+d] = normal;
                 index+=4;
             }
@@ -248,25 +245,25 @@ public class Sun extends Criterion {
                 // 1. Punkt des Quads
                 vertices[index+a] = new Vector3((float) (X_GRENZE), (float) (0), (float) (0));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+a] = normal;
 
                 // 2. Punkt des Quads
                 vertices[index+b] = new Vector3((float) (X_GRENZE), (float) (yCoord2[jjj]), (float) (zCoord2[jjj]));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+b] = normal;
 
                 // 3. Punkt des Quads
                 vertices[index+c] = new Vector3((float) (X_GRENZE), (float) (yCoord2[jjj + 1]), (float) (zCoord2[jjj + 1]));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+c] = normal;
 
                 // 4. Punkt des Quads
                 vertices[index+d] = new Vector3((float) (X_GRENZE), (float) (0), (float) (0));
                 normal = new Vector3((float) (X_NORMALE), 0f, 0f);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index+d] = normal;
                 index+=4;
             }
@@ -280,28 +277,28 @@ public class Sun extends Criterion {
                 // 4. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + iii * DELTA_X), (float) (yCoord1[jjj + 1]), (float) (zCoord1[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord1[jjj + 1]), (float) (zNorCoord1[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
 
                 // 3. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (iii + 1) * DELTA_X), (float) (yCoord1[jjj + 1]), (float) (zCoord1[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord1[jjj + 1]), (float) (zNorCoord1[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
                 
                 // 2. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (iii + 1) * DELTA_X), (float) (yCoord1[jjj]), (float) (zCoord1[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord1[jjj]), (float) (zNorCoord1[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
                 
                 // 1. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + iii * DELTA_X), (float) (yCoord1[jjj]), (float) (zCoord1[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord1[jjj]), (float) (zNorCoord1[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
             }
@@ -316,42 +313,36 @@ public class Sun extends Criterion {
                 // 4. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + iii * DELTA_X), (float) (yCoord2[jjj + 1]), (float) (zCoord2[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord2[jjj + 1]), (float) (zNorCoord2[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
 
                 // 3. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (iii + 1) * DELTA_X), (float) (yCoord2[jjj + 1]), (float) (zCoord2[jjj + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord2[jjj + 1]), (float) (zNorCoord2[jjj + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
 
                 // 2. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (iii + 1) * DELTA_X), (float) (yCoord2[jjj]), (float) (zCoord2[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord2[jjj]), (float) (zNorCoord2[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
 
                 // 1. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + iii * DELTA_X), (float) (yCoord2[jjj]), (float) (zCoord2[jjj]));
                 normal = new Vector3(0f, (float) (yNorCoord2[jjj]), (float) (zNorCoord2[jjj]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
             }
         }
         // ENDE MANTELDARSTELLUNG
      
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

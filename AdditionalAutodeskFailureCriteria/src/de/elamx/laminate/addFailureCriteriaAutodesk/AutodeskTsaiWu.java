@@ -25,13 +25,9 @@
  */
 package de.elamx.laminate.addFailureCriteriaAutodesk;
 
-import com.ardor3d.math.Matrix3;
-import com.ardor3d.math.Transform;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Transform;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -168,40 +164,12 @@ public class AutodeskTsaiWu extends Criterion {
             alpha = -Math.signum(F12) * Math.asin(1.0 / Math.sqrt(1.0 + (F11 - lambda2) * (F11 - lambda2) / F12 / F12));
         }
 
-        Transform trans3D = new Transform();
-
-        /* Drehen der Kugel um die x-Achse
-         * Dies ist notwendig, um die Pole der Kugel x-Richtung des Systems 
-         * zu bekommen, da der Ellipsoid in diese Richtung bei Faserverbunden 
-         * am längsten wird.
-         */
-        Matrix3 rot2Mat = new Matrix3();
-        rot2Mat.applyRotationX(Math.PI / 2.0);
-        Transform rot2 = new Transform();
-        rot2.setRotation(rot2Mat);
-
-        // Erzeugen der Tranformationsmatrix zum Skalieren der Kugel zum Ellipsoiden
-        
-        Transform scale = new Transform();
-        scale.setScale(new Vector3(halfA, halfB, halfC));
-
-        // Erzeugen der Tranformationsmatrix zum Rotieren des Ellipsoiden um die z-Achse
-        Matrix3 rotMat = new Matrix3();
-        rotMat.applyRotationZ(-alpha);
-        Transform rot = new Transform();
-        rot.setRotation(rotMat);
-
-        // Erzeugen der Tranformationsmatrix zum Verschieben der gedrehten Ellispoiden
-        Transform trans = new Transform();
-        trans.setTranslation(s);
-
-        /* Aufbauen der Gesamtrotationsmatrix. Die Reihenfolge der Ausführung 
-         * ist an dieser Stelle wichtig.
-         */
-        trans3D = trans3D.multiply(trans, null);
-        trans3D = trans3D.multiply(rot, null);
-        trans3D = trans3D.multiply(scale, null);
-        trans3D = trans3D.multiply(rot2, null);
+        // Kugel drehen (Pole in x-Richtung, dort ist der Ellipsoid am längsten), zum
+        // Ellipsoiden skalieren, um die z-Achse drehen und verschieben
+        Transform trans3D = Transform.translation(s.x(), s.y(), s.z())
+                .multiply(Transform.rotationZ(-alpha))
+                .multiply(Transform.scale(halfA, halfB, halfC))
+                .multiply(Transform.rotationX(Math.PI / 2.0));
 
         Vector3[][] points = new Vector3[numPoints_teta + 1][numPoints_phi + 1];
         Vector3[][] vectors = new Vector3[numPoints_teta + 1][numPoints_phi + 1];
@@ -216,12 +184,12 @@ public class AutodeskTsaiWu extends Criterion {
                 x = temp * Math.cos(delta_phi * jj);
                 y = temp * Math.sin(delta_phi * jj);
                 points[ii][jj] = new Vector3((float) x, (float) y, (float) z);
-                points[ii][jj] = trans3D.applyForward(points[ii][jj]);
-                xnor = 2 * F11 * points[ii][jj].getX() + 2 * F12 * points[ii][jj].getY() + F1;
-                ynor = 2 * F22 * points[ii][jj].getY() + 2 * F12 * points[ii][jj].getX() + F2;
-                znor = 2 * F66 * points[ii][jj].getZ();
+                points[ii][jj] = trans3D.apply(points[ii][jj]);
+                xnor = 2 * F11 * points[ii][jj].x() + 2 * F12 * points[ii][jj].y() + F1;
+                ynor = 2 * F22 * points[ii][jj].y() + 2 * F12 * points[ii][jj].x() + F2;
+                znor = 2 * F66 * points[ii][jj].z();
                 vectors[ii][jj] = new Vector3((float) xnor, (float) ynor, (float) znor);
-                vectors[ii][jj].normalizeLocal();
+                vectors[ii][jj] = vectors[ii][jj].normalize();
             }
         }
 
@@ -252,14 +220,8 @@ public class AutodeskTsaiWu extends Criterion {
             }
         }
      
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

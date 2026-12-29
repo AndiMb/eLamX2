@@ -25,13 +25,11 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Node;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Label;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
@@ -158,15 +156,9 @@ public class BucklingPlate extends Plate<BucklingInput> {
 
         ArrayList<Mesh> shapes = new ArrayList<>();
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setColors(colors);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setColorBuffer(BufferUtils.createFloatBuffer(colors));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-        setPlateAppearance(mesh);
 
         shapes.add(mesh);
 
@@ -188,8 +180,8 @@ public class BucklingPlate extends Plate<BucklingInput> {
     @Override
     public List<Node> getUndeformedWithBC() {
         NumberFormat nf = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-        int fontSize = 20;
-        Font f = new Font(Font.SERIF, Font.PLAIN, fontSize);
+        int fontSize = 16;
+        Font f = new Font(Font.SANS_SERIF, Font.PLAIN, fontSize);
 
         ArrayList<Node> group = new ArrayList<>();
 
@@ -218,8 +210,8 @@ public class BucklingPlate extends Plate<BucklingInput> {
             AttributedString nxCaption = new AttributedString("nx = " + nf.format(nx));
             nxCaption.addAttribute(TextAttribute.SUPERSCRIPT, TextAttribute.SUPERSCRIPT_SUB, 1, 2);
             nxCaption.addAttribute(TextAttribute.SIZE, f.getSize());
-            nxCaption.addAttribute(TextAttribute.FAMILY, f.getStyle());
-            n.attachChild(new com.ardor3d.RasterTextLabel(nxCaption, Color.BLACK, (length / maxsize / 2.0)+0.05, 0.025, 0.03));
+            nxCaption.addAttribute(TextAttribute.FAMILY, f.getFamily());
+            n.attachChild(new Label(nxCaption, Color.BLACK, new Vector3((length / maxsize / 2.0)+0.05, 0.025, 0.03)));
             group.add(n);
         }
 
@@ -244,8 +236,8 @@ public class BucklingPlate extends Plate<BucklingInput> {
             AttributedString nyCaption = new AttributedString("ny = " + nf.format(ny));
             nyCaption.addAttribute(TextAttribute.SUPERSCRIPT, TextAttribute.SUPERSCRIPT_SUB, 1, 2);
             nyCaption.addAttribute(TextAttribute.SIZE, f.getSize());
-            nyCaption.addAttribute(TextAttribute.FAMILY, f.getStyle());
-            n.attachChild(new com.ardor3d.RasterTextLabel(nyCaption, Color.BLACK, -0.025, (length / maxsize / 2.0)+0.05, 0.03));
+            nyCaption.addAttribute(TextAttribute.FAMILY, f.getFamily());
+            n.attachChild(new Label(nyCaption, Color.BLACK, new Vector3(-0.025, (width / maxsize / 2.0)+0.05, 0.03)));
             group.add(n);
         }
 
@@ -266,8 +258,8 @@ public class BucklingPlate extends Plate<BucklingInput> {
             AttributedString nyCaption = new AttributedString("nxy = " + nf.format(nxy));
             nyCaption.addAttribute(TextAttribute.SUPERSCRIPT, TextAttribute.SUPERSCRIPT_SUB, 1, 3);
             nyCaption.addAttribute(TextAttribute.SIZE, f.getSize());
-            nyCaption.addAttribute(TextAttribute.FAMILY, f.getStyle());
-            n.attachChild(new com.ardor3d.RasterTextLabel(nyCaption, Color.BLACK, 0.025, -(length / maxsize / 2.0), 0.03));
+            nyCaption.addAttribute(TextAttribute.FAMILY, f.getFamily());
+            n.attachChild(new Label(nyCaption, Color.BLACK, new Vector3(0.025, -(width / maxsize / 2.0), 0.03)));
             group.add(n);
         }
 

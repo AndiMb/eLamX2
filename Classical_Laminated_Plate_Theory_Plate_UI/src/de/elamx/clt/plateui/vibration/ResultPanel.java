@@ -25,8 +25,8 @@
  */
 package de.elamx.clt.plateui.vibration;
 
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.Node;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.VibrationInput;
 import de.elamx.clt.plate.VibrationResult;
 import de.elamx.clt.plate.view3d.VibrationPlate;

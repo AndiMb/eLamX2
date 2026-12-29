@@ -25,10 +25,7 @@
  */
 package de.elamx.laminatfailurebody;
 
-import com.ardor3d.renderer.state.BlendState;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
+import de.view3d.scene.Mesh;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
@@ -48,7 +45,6 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.FloatBuffer;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -350,18 +346,6 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
     }
 
     @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
-    }
-
-    @Override
     public int getPersistenceType() {
         return TopComponent.PERSISTENCE_NEVER;
     }
@@ -404,7 +388,6 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
                 PlyFailureCriterion.FailureSurfaceResult result = pfc.getCriterion();
                 Mesh shape = result.getFailureBody();
                 if (shape != null){
-                    setAppearance(shape); 
                     final ArrayList<Mesh> shapes = new ArrayList<>(1);
                     LamFailView3DTopComponent.this.shapes = shapes;
                     shapes.add(shape);
@@ -497,20 +480,6 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
         return new Color(r, g, b);
     }
 
-    public static void setAppearance(Mesh mesh) {
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        mesh.setRenderState(ms);
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.Diffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-        // Set shininess for front and back
-        ms.setShininess(MaterialState.MaterialFace.FrontAndBack, 100);
-
-        BlendState blend = new BlendState();
-        blend.setBlendEnabled(true);
-        mesh.setRenderState(blend);
-    }
 
     private class Snapshot implements SnapshotService {
 
@@ -546,19 +515,15 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
             try {
                 String ls = System.getProperty("line.separator");
                 DecimalFormat df_stress = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRESS);
-                float[] coords = new float[3];
                 for (Mesh s : shapes) {
-                    MeshData data = s.getMeshData();
-                    FloatBuffer buffer = data.getVertexBuffer();
+                    float[] coords = s.getVertices();
                     fw.write("n_x" + "\t"
                             + "n_y" + "\t"
                             + "n_xy" + ls);
-                    buffer.rewind();
-                    for (int ii = 0; ii < data.getVertexCount(); ii++) {
-                        buffer.get(coords, 0, 3);
-                        fw.write(df_stress.format(coords[0]) + "\t"
-                               + df_stress.format(coords[1]) + "\t"
-                               + df_stress.format(coords[2]) + ls);
+                    for (int ii = 0; ii < coords.length; ii += 3) {
+                        fw.write(df_stress.format(coords[ii]) + "\t"
+                               + df_stress.format(coords[ii + 1]) + "\t"
+                               + df_stress.format(coords[ii + 2]) + ls);
                     }
                     fw.write("----------------------------" + ls);
                 }

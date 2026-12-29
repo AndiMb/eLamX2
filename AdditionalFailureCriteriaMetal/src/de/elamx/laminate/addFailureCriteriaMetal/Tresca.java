@@ -25,13 +25,9 @@
  */
 package de.elamx.laminate.addFailureCriteriaMetal;
 
-import com.ardor3d.math.MathUtils;
-import com.ardor3d.math.Quaternion;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Transform;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -91,6 +87,7 @@ public class Tresca extends IsotropCriterion {
         
         Vector3[][] points = new Vector3[numSegments_teta + 1][3 * (numSegments_x + 1)];
         Vector3[][] vectors = new Vector3[numSegments_teta + 1][3 * (numSegments_x + 1)];
+        Transform rotation = Transform.rotationZ(Math.PI / 4.0);
         double x, y, z, yT, zT, rT;
         double xnor, ynor, znor;
 
@@ -108,12 +105,12 @@ public class Tresca extends IsotropCriterion {
                 x = delta_x_cone * jj - cone_length - cyl_length / 2.0;
                 y = yT * (delta_x_cone * jj * radius / cone_length);
                 z = zT * (delta_x_cone * jj * radius / cone_length);
-                points[ii][jj] = new Vector3((float) x, (float) y, (float) z);
+                points[ii][jj] = rotation.apply(new Vector3((float) x, (float) y, (float) z));
                 xnor = - cone_length / radius * Math.sqrt(1.0 / (yT * yT  + zT * zT * 2.0));
                 ynor = 2 * yT;
                 znor = 4 * zT;
-                vectors[ii][jj] = new Vector3((float) xnor, (float) ynor, (float) znor);
-                vectors[ii][jj].normalizeLocal();
+                vectors[ii][jj] = rotation.apply(new Vector3((float) xnor, (float) ynor, (float) znor));
+                vectors[ii][jj] = vectors[ii][jj].normalize();
             }
             
             y = yT * radius;
@@ -122,12 +119,12 @@ public class Tresca extends IsotropCriterion {
             // Zylinder
             for (int jj = 0; jj < numSegments_x + 1; jj++) {
                 x = delta_x_cyl * jj - cyl_length / 2.0;
-                points[ii][jj+numSegments_x + 1] = new Vector3((float) x, (float) y, (float) z);
+                points[ii][jj+numSegments_x + 1] = rotation.apply(new Vector3((float) x, (float) y, (float) z));
                 xnor = 0.0;
                 ynor = 2 * y / radius / radius;
                 znor = 4 * z / radius / radius;
-                vectors[ii][jj+numSegments_x + 1] = new Vector3((float) xnor, (float) ynor, (float) znor);
-                vectors[ii][jj+numSegments_x + 1].normalizeLocal();
+                vectors[ii][jj+numSegments_x + 1] = rotation.apply(new Vector3((float) xnor, (float) ynor, (float) znor));
+                vectors[ii][jj+numSegments_x + 1] = vectors[ii][jj+numSegments_x + 1].normalize();
             }
 
             // erster Kegel
@@ -135,12 +132,12 @@ public class Tresca extends IsotropCriterion {
                 x = delta_x_cone * jj + cyl_length / 2.0;
                 y = yT * (radius - delta_x_cone * jj * radius / cone_length);
                 z = zT * (radius - delta_x_cone * jj * radius / cone_length);
-                points[ii][jj+2*numSegments_x + 2] = new Vector3((float) x, (float) y, (float) z);
+                points[ii][jj+2*numSegments_x + 2] = rotation.apply(new Vector3((float) x, (float) y, (float) z));
                 xnor = cone_length / radius * Math.sqrt(1.0 / (yT * yT  + zT * zT * 2.0));
                 ynor = 2 * yT;
                 znor = 4 * zT;
-                vectors[ii][jj+2*numSegments_x + 2] = new Vector3((float) xnor, (float) ynor, (float) znor);
-                vectors[ii][jj+2*numSegments_x + 2].normalizeLocal();
+                vectors[ii][jj+2*numSegments_x + 2] = rotation.apply(new Vector3((float) xnor, (float) ynor, (float) znor));
+                vectors[ii][jj+2*numSegments_x + 2] = vectors[ii][jj+2*numSegments_x + 2].normalize();
             }
         }
 
@@ -169,18 +166,8 @@ public class Tresca extends IsotropCriterion {
             }
         }
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-        
-        Quaternion rotator = new Quaternion().applyRotationZ(MathUtils.QUARTER_PI);
-        meshData.rotatePoints(rotator);
-        meshData.rotateNormals(rotator);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -168,25 +165,25 @@ public class Christensen extends Criterion {
                 // 4. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord[j + 1]), (float) (zCoord[j + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord[j + 1]), (float) (zNorCoord[j + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
                 // 3. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord[j + 1]), (float) (zCoord[j + 1]));
                 normal = new Vector3(0f, (float) (yNorCoord[j + 1]), (float) (zNorCoord[j + 1]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
                 // 2. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord[j]), (float) (zCoord[j]));
                 normal = new Vector3(0f, (float) (yNorCoord[j]), (float) (zNorCoord[j]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
                 // 1. Punkt des Quads
                 vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord[j]), (float) (zCoord[j]));
                 normal = new Vector3(0f, (float) (yNorCoord[j]), (float) (zNorCoord[j]));
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[index] = normal;
                 index++;
             }
@@ -197,25 +194,25 @@ public class Christensen extends Criterion {
             // 4. Punkt des Quads
             vertices[index] = new Vector3((float) (-R_pd), 0.f, 0.f);
             normal = new Vector3(-1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 3. Punkt des Quads
             vertices[index] = new Vector3((float) (-R_pd), (float) (yCoord[j + 1]), (float) (zCoord[j + 1]));
             normal = new Vector3(-1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 2. Punkt des Quads
             vertices[index] = new Vector3((float) (-R_pd), (float) (yCoord[j]), (float) (zCoord[j]));
             normal = new Vector3(-1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 1. Punkt des Quads
             vertices[index] = new Vector3((float) (-R_pd), 0.f, 0.f);
             normal = new Vector3(-1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
         }
@@ -225,37 +222,31 @@ public class Christensen extends Criterion {
             // 4. Punkt des Quads
             vertices[index] = new Vector3((float) (R_pz), 0.f, 0.f);
             normal = new Vector3(1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 3. Punkt des Quads
             vertices[index] = new Vector3((float) (R_pz), (float) (yCoord[j]), (float) (zCoord[j]));
             normal = new Vector3(1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 2. Punkt des Quads
             vertices[index] = new Vector3((float) (R_pz), (float) (yCoord[j + 1]), (float) (zCoord[j + 1]));
             normal = new Vector3(1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
             // 1. Punkt des Quads
             vertices[index] = new Vector3((float) (R_pz), 0.f, 0.f);
             normal = new Vector3(1.f, 0.f, 0.f);
-            normal.normalizeLocal();
+            normal = normal.normalize();
             normals[index] = normal;
             index++;
         }
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

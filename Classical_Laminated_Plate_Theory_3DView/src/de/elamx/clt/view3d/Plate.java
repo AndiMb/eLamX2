@@ -26,15 +26,10 @@
 package de.elamx.clt.view3d;
 
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.renderer.state.WireframeState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Node;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.Loads;
 import de.elamx.clt.Strains;
 import de.view3d.Arrow;
@@ -212,21 +207,9 @@ public class Plate{
 
         ArrayList<Mesh> shapes = new ArrayList<>();
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setColors(colors);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setColorBuffer(BufferUtils.createFloatBuffer(colors));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-        
-                // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-        mesh.setRenderState(ms);
 
         shapes.add(mesh);
         
@@ -351,17 +334,11 @@ public class Plate{
         vertices[2] = new Vector3((float)(length/maxsize/2.0), (float)(width/maxsize/2.0), (float) 0.0);
         vertices[3] = new Vector3((float)(-length/maxsize/2.0), (float) (width/maxsize/2.0), (float) 0.0);
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        mesh.setColor(ColorRGBA.BLUE);
         
-        mesh.setDefaultColor(ColorRGBA.BLUE);
-        
-        setUndeformedPlateAppearance(mesh);
+        mesh.setWireframe(true);
         
         Node meshNode = new Node();
         
@@ -398,18 +375,4 @@ public class Plate{
         return new ColorRGBA(r/255.0f, g/255.0f, b/255.0f, 1.0f);
     }
 
-    private static void setUndeformedPlateAppearance(Mesh mesh) {
-        
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-        mesh.setRenderState(ms);
-        
-        final WireframeState ws = new WireframeState();
-        ws.setLineWidth(1.0f);
-        ws.setAntialiased(true);
-        mesh.setRenderState(ws);
-    }
 }

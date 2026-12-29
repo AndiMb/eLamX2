@@ -25,17 +25,11 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.renderer.queue.RenderBucketType;
-import com.ardor3d.renderer.state.BlendState;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Node;
-import com.ardor3d.scenegraph.hint.TransparencyType;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Label;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.CLT_Layer;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.DeformationResult;
@@ -43,7 +37,6 @@ import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
-import static de.elamx.clt.plate.view3d.Plate.setPlateAppearance;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.StressStrainState;
 import de.view3d.Arrow;
@@ -290,15 +283,9 @@ public class DeformationPlate extends Plate<DeformationInput> {
 
         ArrayList<Mesh> shapes = new ArrayList<>();
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setColors(colors);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setColorBuffer(BufferUtils.createFloatBuffer(colors));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-        setPlateAppearance(mesh);
 
         shapes.add(mesh);
 
@@ -360,8 +347,8 @@ public class DeformationPlate extends Plate<DeformationInput> {
     @Override
     public List<Node> getUndeformedWithBC() {
         NumberFormat nf = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-        int fontSize = 20;
-        Font f = new Font(Font.SERIF, Font.PLAIN, fontSize);
+        int fontSize = 16;
+        Font f = new Font(Font.SANS_SERIF, Font.PLAIN, fontSize);
         ArrayList<Node> group = new ArrayList<>();
 
         for (TransverseLoad l : input.getLoads()) {
@@ -378,8 +365,8 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 Node n = new Node();
                 AttributedString forceCaption = new AttributedString(nf.format(iL.getForce()));
                 forceCaption.addAttribute(TextAttribute.SIZE, f.getSize());
-                forceCaption.addAttribute(TextAttribute.FAMILY, f.getStyle());
-                n.attachChild(new com.ardor3d.RasterTextLabel(forceCaption, Color.BLACK, iL.getX() / maxsize + 0.01, iL.getY() / maxsize + 0.01, -0.08 * Math.signum(iL.getForce())));
+                forceCaption.addAttribute(TextAttribute.FAMILY, f.getFamily());
+                n.attachChild(new Label(forceCaption, Color.BLACK, new Vector3(iL.getX() / maxsize + 0.01, iL.getY() / maxsize + 0.01, -0.08 * Math.signum(iL.getForce()))));
                 group.add(n);
 
             } else if (l instanceof SurfaceLoad_const_full) {
@@ -421,31 +408,12 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 normals[2] = new Vector3(0.0, 0.0, 1.0);
                 normals[3] = new Vector3(0.0, 0.0, 1.0);
 
-                final Mesh mesh = new Mesh();
-                final MeshData meshData = mesh.getMeshData();
+                Mesh mesh = new Mesh(vertices);
+                mesh.setNormals(normals);
+                mesh.setColor(new ColorRGBA(1.0f, 0.0f, 0.0f, 0.8f));
 
-                meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-                meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-                meshData.setIndexMode(IndexMode.Quads);
-                mesh.setSolidColor(new ColorRGBA(1.0f, 0.0f, 0.0f, 0.8f));
 
-                mesh.updateModelBound();
 
-                // Add a material state
-                final MaterialState ms = new MaterialState();
-                // Pull diffuse color for front from mesh color
-                ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-                ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-                // Set shininess for front and back
-                ms.setShininess(MaterialState.MaterialFace.FrontAndBack, 100);
-                mesh.setRenderState(ms);
-
-                BlendState blend = new BlendState();
-                blend.setBlendEnabled(true);
-                mesh.setRenderState(blend);
-
-                mesh.getSceneHints().setRenderBucketType(RenderBucketType.Transparent);
-                mesh.getSceneHints().setTransparencyType(TransparencyType.TwoPass);
 
                 Node meshNode = new Node();
 

@@ -25,10 +25,9 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.Node;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.Boundary.Boundary;
 import de.elamx.clt.plate.Boundary.Boundary_CC_200;
 import de.elamx.clt.plate.Boundary.Boundary_CF_200;
@@ -237,23 +236,8 @@ public abstract class Plate <T extends Input>{
     
     public static void setStiffenerAppearance(Mesh mesh){
         
-        mesh.setSolidColor(new ColorRGBA(0.5f,0.5f,0.5f,1.0f));
+        mesh.setColor(new ColorRGBA(0.5f,0.5f,0.5f,1.0f));
         
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-        mesh.setRenderState(ms);
     }
 
-    public static void setPlateAppearance(Mesh mesh){
-        
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-        mesh.setRenderState(ms);
-    }
 }
