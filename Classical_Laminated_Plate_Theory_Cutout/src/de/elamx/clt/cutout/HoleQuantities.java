@@ -72,6 +72,20 @@ public abstract class HoleQuantities {
     
     protected abstract void calc();
     
+    /**
+     * Zieht eine doppelte Wurzel (z.B. bei isotropem Verhalten) auseinander, 
+     * da die Gleichungssysteme sonst singulär sind. Der Mittelwert der Wurzeln
+     * bleibt gleich, der Fehler im Ergebnis ist daher von der Ordnung &delta;².
+     */
+    protected static void separateDoubleRoot(Complex[] roots){
+        double delta = 1.0E-4*roots[0].getBetrag();
+        if (roots[0].subtract(roots[1]).getBetrag() < 2.0*delta){
+            Complex mean = roots[0].add(roots[1]).multiply(0.5);
+            roots[0] = mean.add(new Complex(0.0,  delta));
+            roots[1] = mean.add(new Complex(0.0, -delta));
+        }
+    }
+    
     protected void calcab(int maxidx){
         //[1](7) bzw. [2](26)
         for (int i = 0; i < maxidx; i++){      

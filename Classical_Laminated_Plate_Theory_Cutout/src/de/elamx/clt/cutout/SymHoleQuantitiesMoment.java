@@ -78,6 +78,7 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         
         //ohne konjugiert Komplexe
         for (int i = 0; i < 2; i++){s[i] = roots[i*2];}
+        separateDoubleRoot(s);
         
         //(19)
         for (int i = 0; i < 3; i++){
@@ -110,23 +111,16 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         double Y = vald*load[4];
         double Z = vald*load[5];
         
-        double[] T = new double[10];
-        T[0] =     X*cd[1] -     Y*cd[0];
-        T[1] = bd[0]*cd[2] - cd[0]*bd[2];
-        T[2] =     X*cd[2] -     Z*cd[0];
-        T[3] = bd[0]*cd[1] - cd[0]*bd[1];
-        T[4] = ad[0]*cd[1] - cd[0]*ad[1];
-        T[5] = ad[0]*cd[2] - cd[0]*ad[2];
-        T[6] =     X/cd[0];
-        T[7] =   T[0]*T[1] -  T[2]*T[3];
-        T[8] =   T[2]*T[4] -  T[0]*T[5];
-        T[9] =   T[1]*T[4] -  T[3]*T[5];
-        
         //[2](A.1) B* = B1; B'* = B2; C'* = C1
+        // Die Auflösung in [2] teilt durch cd[0]. Das ist 0, wenn die Wurzeln 
+        // rein imaginär sind und Dnorm[0][2] verschwindet. Daher Cramersche 
+        // Regel für ad[i]*B1 + bd[i]*B2 - cd[i]*C1 = {X, Y, Z}.
+        double[] rhs = new double[]{X, Y, Z};
+        double det = det3(ad, bd, cd);
         double B1, B2, C1;
-        B1 = T[7]/T[9];
-        B2 = T[8]/T[9];
-        C1 = (ad[0]*T[7] + bd[0]*T[8])/(cd[0]*T[9]) - T[6];
+        B1 =  det3(rhs, bd, cd)/det;
+        B2 =  det3(ad, rhs, cd)/det;
+        C1 = -det3(ad, bd, rhs)/det;
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // 
@@ -158,6 +152,12 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         b[2] = (q[0].multiply(K[3].add(Kkonj[2])).subtract(q[1].multiply(s[1]).multiply(K[1].add(Kkonj[0])))).multiply(valc2);
         a[3] = (p[0].multiply(K[2].add(Kkonj[3])).subtract(p[1].multiply(s[0]).multiply(K[0].add(Kkonj[1])))).multiply(valc3);
         b[3] = (p[0].multiply(K[3].add(Kkonj[2])).subtract(p[1].multiply(s[0]).multiply(K[1].add(Kkonj[0])))).multiply(valc3);
+    }
+    
+    private static double det3(double[] u, double[] v, double[] w){
+        return u[0]*(v[1]*w[2] - v[2]*w[1])
+             - v[0]*(u[1]*w[2] - u[2]*w[1])
+             + w[0]*(u[1]*v[2] - u[2]*v[1]);
     }
     
 }

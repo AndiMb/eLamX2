@@ -127,17 +127,8 @@ public class UnsymHoleQuantities extends HoleQuantities{
         // Werte s
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
-        //tmp1 zum finden des größten Q
-        double[] arr9 = new double[9];
-        System.arraycopy(Q, 0, arr9, 0, 9);
-        java.util.Arrays.sort(arr9);
-        
-        //tmp2 zum anpassen von Q, damit Koeffizienten des Polynoms nicht zu groß
-        double[] tmp2 = new double[9];
-        for (int i = 0; i < 9; i++){tmp2[i]= Q[i]/arr9[0];}
-        
         //(A.1)
-        Polynom poly = new Polynom(tmp2);
+        Polynom poly = new Polynom(Q);
         poly.calcRoots();
         Complex[] roots = poly.getRoots();
         
