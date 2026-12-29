@@ -21,6 +21,13 @@ You can download the latest release [here](https://github.com/AndiMb/eLamX2/rele
 6. clone eLamX2 https://github.com/AndiMb/eLamX2
 7. Init GIT submodule View3DSuite by running "git submodule update --init --recursive" in the eLamX² clone directory
 
+### Conventions
+
+- The ID of an action is the full name of its class.
+- Failure criteria and micromechanical models are registered in the `layer.xml` of their module, because their names and defaults are set there. Everything else uses `@ServiceProvider`.
+- The names of classes stored in project files must not change without an alias, see `SavedClass`.
+- `AutoUpdate-Show-In-Client` is set by the build and does not belong in `manifest.mf`.
+
 ## Documentation
 
 A documentation of the theory and usage of eLamX² can be found in the [wiki](https://github.com/AndiMb/eLamX2/wiki).
