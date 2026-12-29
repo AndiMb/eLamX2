@@ -66,15 +66,16 @@ public class InputPanel  extends javax.swing.JPanel implements ItemListener, Pro
         Collection<? extends CutoutGeometry> c = Lookup.getDefault().lookupAll(CutoutGeometry.class);
         cutoutGeometries = new CutoutGeometry[c.size()];
         holetypes = new String[cutoutGeometries.length];
+        input   = data != null ? data.getCutoutInput() : new CutoutInput();
+        CutoutGeometry current = input.getCutoutGeometry();
         int ii = 0;
         for (CutoutGeometry cg : c) {
-            cutoutGeometries[ii] = cg;
+            // Eigene Kopien, sonst teilen sich alle Fenster die Maße
+            cutoutGeometries[ii] = cg.getDisplayName().equals(current.getDisplayName()) ? current : cg.getCopy();
             holetypes[ii] = cg.getDisplayName();
             ii++;
         }
         initComponents();
-        
-        input   = data != null ? data.getCutoutInput() : new CutoutInput();
         
         // CutoutGeometry in das PropertySheet einfügen
         propertySheet1.setNodes(new Node[]{new CutoutGeometryDefinitionServiceNode(input.getCutoutGeometry())});

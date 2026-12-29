@@ -33,6 +33,7 @@ import de.elamx.laminate.modules.eLamXModuleData;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import org.openide.util.NbBundle;
+import org.openide.util.WeakListeners;
 
 /**
  *
@@ -53,7 +54,7 @@ public class DeformationModuleData extends eLamXModuleData implements PropertyCh
     public DeformationModuleData(Laminat laminat, DeformationInput input) {
         super(laminat, NbBundle.getMessage(DeformationModuleData.class, "DeformationModule.name"));
         this.input = input;
-        this.input.addPropertyChangeListener(this);
+        this.input.addPropertyChangeListener(WeakListeners.propertyChange(this, this.input));
     }
 
     public DeformationInput getDeformationInput() {
@@ -83,6 +84,8 @@ public class DeformationModuleData extends eLamXModuleData implements PropertyCh
 
     @Override
     public eLamXModuleData copy(Laminat laminate) {
-        return new DeformationModuleData(laminate, (DeformationInput)input.copy());
+        DeformationModuleData copy = new DeformationModuleData(laminate, (DeformationInput)input.copy());
+        copy.setName(getName());
+        return copy;
     }
 }

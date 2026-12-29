@@ -25,19 +25,15 @@
  */
 package de.elamx.clt.plateui.buckling;
 
-import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.plate.Buckling;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.BucklingResult;
+import de.elamx.clt.plateui.PlateInputCheck;
 import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import de.view3d.View3D;
-import java.awt.EventQueue;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
 import org.openide.explorer.ExplorerManager;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 
 /**
  *
@@ -47,11 +43,13 @@ public class ControlPanel extends javax.swing.JPanel {
 
     private final BucklingModuleData data;
     private final View3D view3D;
+    private final LaminateCalculation<BucklingResult> calculation;
 
     @SuppressWarnings("this-escape")
     public ControlPanel() {
         this.data = null;
         this.view3D = null;
+        this.calculation = null;
         initComponents();
     }
 
@@ -63,6 +61,8 @@ public class ControlPanel extends javax.swing.JPanel {
         this.data = data;
         this.view3D = view3D;
         initComponents();
+        calculation = new LaminateCalculation<>(data.getLaminat(), jButton1, data::setResult);
+        data.getBucklingInput().addPropertyChangeListener(calculation);
     }
 
     /**
@@ -115,27 +115,9 @@ public class ControlPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        jButton1.setEnabled(false);
-        final CLT_Laminate laminat = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(ControlPanel.class, "Task.bucklingcalc"), null);
-        if (checkInput(data.getBucklingInput(), laminat)) {
-            RequestProcessor.getDefault().post(new Runnable() {
-                @Override
-                public void run() {
-                    ph.start();
-                    final BucklingResult result = Buckling.calc(laminat, data.getBucklingInput());
-                    EventQueue.invokeLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            data.setResult(result);
-                            jButton1.setEnabled(true);
-                            ph.finish();
-                        }
-                    });
-                }
-            });
-        } else {
-            jButton1.setEnabled(true);
+        if (PlateInputCheck.check(data.getBucklingInput(), calculation.getLaminate())) {
+            BucklingInput input = (BucklingInput) data.getBucklingInput().copy();
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.bucklingcalc"), laminate -> Buckling.calc(laminate, input));
         }
     }//GEN-LAST:event_jButton1ActionPerformed
 
@@ -149,30 +131,12 @@ public class ControlPanel extends javax.swing.JPanel {
     // End of variables declaration//GEN-END:variables
     public void cleanup() {
         resultPanel1.cleanup();
+        data.getBucklingInput().removePropertyChangeListener(calculation);
+        calculation.close();
         infoPanel1.cleanup();
     }
 
     public ExplorerManager getLocalExplorerManager() {
         return stiffenerPanel1.getExplorerManager();
-    }
-
-    private boolean checkInput(BucklingInput input, CLT_Laminate laminat) {
-        if (laminat.getCLTLayers().length == 0) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.nolaminate"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (input.getBcx() == 3 && input.getBcy() == 3){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.ffff-boundaryconditions"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (input.getDMatrixService().needsSymmetricLaminate() && !laminat.isSymmetric()) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.unsymmetriclaminate"), NotifyDescriptor.WARNING_MESSAGE));
-        }
-        int m = input.getM();
-        double ratio = input.getLength() / input.getWidth();
-        if (ratio < 1 / (double) m || m < ratio) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.aspectratio"), NotifyDescriptor.WARNING_MESSAGE));
-        }
-        return true;
     }
 }

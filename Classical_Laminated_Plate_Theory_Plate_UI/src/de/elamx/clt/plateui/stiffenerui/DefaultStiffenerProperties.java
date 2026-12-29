@@ -247,7 +247,7 @@ public class DefaultStiffenerProperties extends StiffenerDefinitionService {
      * @param Rho new value of Rho
      */
     public void setRho(double Rho) {
-        double oldRho = Rho;
+        double oldRho = this.Rho;
         this.Rho = Rho;
         propertyChangeSupport.firePropertyChange(PROP_Rho, oldRho, Rho);
     }

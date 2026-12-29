@@ -27,13 +27,13 @@ package de.elamx.clt.springinui.actions;
 
 import de.elamx.clt.springinui.CLT_SpringInTopComponent;
 import de.elamx.clt.springinui.SpringInModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
 
 /**
  *
@@ -57,16 +57,10 @@ public class OpenSpringInAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_SpringInTopComponent.uniqueSpringInData.add(context)) {
+        if (!OpenWindows.activate(CLT_SpringInTopComponent.class, SpringInModuleData.class, context)) {
             CLT_SpringInTopComponent letc = new CLT_SpringInTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
-                if (tc instanceof CLT_SpringInTopComponent && tc.getLookup().lookup(SpringInModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
     

@@ -25,26 +25,11 @@
  */
 package de.elamx.clt.plateui.deformation;
 
+import de.elamx.clt.calculation.ModuleWindow;
+import de.elamx.clt.plateui.View3DOutput;
 import de.view3d.scene.Mesh;
-import de.elamx.clt.CLTRefreshListener;
-import de.elamx.clt.CLT_Laminate;
-import de.elamx.core.RawDataExportService;
-import de.elamx.core.SnapshotService;
-import de.elamx.laminate.Laminat;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.io.File;
-import java.io.Writer;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-import org.openide.util.Exceptions;
-import org.openide.util.Lookup;
-import org.openide.util.LookupEvent;
-import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
-import org.openide.util.lookup.Lookups;
 import org.openide.util.lookup.ProxyLookup;
 import org.openide.windows.TopComponent;
 
@@ -52,33 +37,18 @@ import org.openide.windows.TopComponent;
         preferredID = "CLT_DeformationTopComponent",
         iconBase="de/elamx/clt/plateui/resources/deformation.png"
 )
-public final class CLT_DeformationTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener {
+public final class CLT_DeformationTopComponent extends TopComponent {
 
-    public final static Set<DeformationModuleData> uniqueDeformationData = new HashSet<DeformationModuleData>();
     private final DeformationModuleData data;
-    private final CLT_Laminate clt_lam;
-    private final Lookup.Result<DeformationModuleData> result;
+    private final ModuleWindow moduleWindow;
     
     public CLT_DeformationTopComponent(DeformationModuleData data) {
         this.data = data;
-        setName(this.data.getName() + " - " + this.data.getLaminat().getName());
         setToolTipText(NbBundle.getMessage(CLT_DeformationTopComponent.class, "HINT_CLT_DeformationTopComponent"));
-        data.getLaminat().addPropertyChangeListener(this);
-        CLT_Laminate tClt_lam = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        if (tClt_lam == null) {
-            clt_lam = new CLT_Laminate(data.getLaminat());
-        } else {
-            clt_lam = tClt_lam;
-        }
-        clt_lam.addCLTRefreshListener(this);
         initComponents();
         view3D.setShape3D(new ArrayList<Mesh>(), 1.0);
-        result = data.getLaminat().getLookup().lookupResult(DeformationModuleData.class);
-        result.addLookupListener(this);
-        data.getDeformationInput().addPropertyChangeListener(this);
-        data.addPropertyChangeListener(this);
-        associateLookup(new ProxyLookup(Lookups.fixed(data, data.getLaminat(), new Snapshot(), new VTKExport()), controlPanel.getLookups()[0], controlPanel.getLookups()[1]));
-        refreshed();
+        moduleWindow = new ModuleWindow(this, data, View3DOutput.vtkExport(view3D), View3DOutput.snapshot(view3D));
+        associateLookup(new ProxyLookup(moduleWindow.getLookup(), controlPanel.getLookups()[0], controlPanel.getLookups()[1]));
     }
 
     /**
@@ -110,13 +80,8 @@ public final class CLT_DeformationTopComponent extends TopComponent implements L
 
     @Override
     public void componentClosed() {
-        clt_lam.removeCLTRefreshListener(this);
-        data.getLaminat().removePropertyChangeListener(this);
-        result.removeLookupListener(this);
-        data.getDeformationInput().removePropertyChangeListener(this);
-        data.removePropertyChangeListener(this);
+        moduleWindow.close();
         controlPanel.cleanup();
-        uniqueDeformationData.remove(data);
     }
     
     @Override
@@ -134,48 +99,5 @@ public final class CLT_DeformationTopComponent extends TopComponent implements L
     void readProperties(java.util.Properties p) {
         String version = p.getProperty("version");
         // TODO read your settings according to their version
-    }
-
-    @Override
-    public void resultChanged(LookupEvent le) {
-        if (!result.allInstances().contains(data)) {
-            this.close();
-        }
-    }
-
-    @Override
-    public void refreshed() {
-    }
-
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getSource() instanceof Laminat && evt.getPropertyName().equals(Laminat.PROP_NAME) ||
-            evt.getSource() instanceof DeformationModuleData && evt.getPropertyName().equals(DeformationModuleData.PROP_NAME)) {
-            setName(this.data.getName() + " - " + this.data.getLaminat().getName());
-        }
-    }
-    
-    private class Snapshot implements SnapshotService {
-
-        @Override
-        public void saveSnapshot(File file) {
-            view3D.saveScreenshot(file, "png");
-        }
-    }
-    
-    private class VTKExport implements RawDataExportService {
-        @Override
-        public void export(Writer fw) {
-            try {
-                view3D.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
-        }
-
-        @Override
-        public String getFileExtension() {
-            return "vtk";
-        }
     }
 }

@@ -176,7 +176,7 @@
         <EventHandler event="stateChanged" listener="javax.swing.event.ChangeListener" parameters="javax.swing.event.ChangeEvent" handler="zScaleSpinnerStateChanged"/>
       </Events>
       <AuxValues>
-        <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="JSpinner.NumberEditor editor = new JSpinner.NumberEditor(zScaleSpinner);&#xd;&#xa;DecimalFormat format = editor.getFormat();&#xd;&#xa;format.setDecimalFormatSymbols(new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));&#xd;&#xa;zScaleSpinner.setEditor(editor);"/>
+        <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="zScaleSpinner.setEditor(new de.elamx.core.DecimalSpinnerEditor(zScaleSpinner));"/>
       </AuxValues>
     </Component>
     <Component class="javax.swing.JLabel" name="layerNumberLabel">

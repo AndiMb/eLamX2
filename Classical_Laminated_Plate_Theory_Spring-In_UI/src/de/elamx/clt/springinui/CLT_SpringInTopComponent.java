@@ -25,22 +25,15 @@
  */
 package de.elamx.clt.springinui;
 
-import de.elamx.clt.CLTRefreshListener;
-import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.springin.SpringInResult;
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.Laminat;
 import java.awt.BorderLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.Writer;
 import java.io.IOException;
-import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.Set;
 import org.jfree.XYPlotI;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartTheme;
@@ -58,11 +51,7 @@ import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.eLamXChartPanel;
 import org.openide.util.Exceptions;
-import org.openide.util.Lookup;
-import org.openide.util.LookupEvent;
-import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
-import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
 /**
@@ -72,12 +61,10 @@ import org.openide.windows.TopComponent;
         preferredID = "CLT_SpringInTopComponent",
         iconBase = "de/elamx/clt/springinui/resources/springin.png"
 )
-public final class CLT_SpringInTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener {
+public final class CLT_SpringInTopComponent extends TopComponent {
 
-    public final static Set<SpringInModuleData> uniqueSpringInData = new HashSet<SpringInModuleData>();
     private final SpringInModuleData data;
-    private final CLT_Laminate clt_lam;
-    private final Lookup.Result<SpringInModuleData> result;
+    private final ModuleWindow moduleWindow;
     
     private static final ChartTheme currentTheme = new StandardChartTheme("JFree");
     
@@ -87,26 +74,11 @@ public final class CLT_SpringInTopComponent extends TopComponent implements Look
 
     public CLT_SpringInTopComponent(SpringInModuleData data) {
         this.data = data;
-        setName(this.data.getName() + " - " + this.data.getLaminat().getName());
         setToolTipText(NbBundle.getMessage(CLT_SpringInTopComponent.class, "HINT_CLT_SpringInTopComponent"));
-        associateLookup(Lookups.fixed(data, data.getLaminat(), new CutoutSnapshot(), new RawDataExport()));
-        data.getLaminat().addPropertyChangeListener(this);
-        CLT_Laminate tClt_lam = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        if (tClt_lam == null) {
-            clt_lam = new CLT_Laminate(data.getLaminat());
-        } else {
-            clt_lam = tClt_lam;
-        }
-        clt_lam.addCLTRefreshListener(this);
         initChart();
         initComponents();
-
-        result = data.getLaminat().getLookup().lookupResult(SpringInModuleData.class);
-        result.addLookupListener(this);
-        data.getSpringInInput().addPropertyChangeListener(this);
-        data.addPropertyChangeListener(this);
-        refreshed();
-
+        moduleWindow = new ModuleWindow(this, data, new RawDataExport(), new ChartSnapshot());
+        associateLookup(moduleWindow.getLookup());
         initChartPanel();
     }
 
@@ -139,13 +111,8 @@ public final class CLT_SpringInTopComponent extends TopComponent implements Look
 
     @Override
     public void componentClosed() {
-        clt_lam.removeCLTRefreshListener(this);
-        data.getLaminat().removePropertyChangeListener(this);
-        result.removeLookupListener(this);
-        data.getSpringInInput().removePropertyChangeListener(this);
-        data.removePropertyChangeListener(this);
+        moduleWindow.close();
         controlPanel.cleanup();
-        uniqueSpringInData.remove(data);
         cleanup();
     }
 
@@ -178,30 +145,11 @@ public final class CLT_SpringInTopComponent extends TopComponent implements Look
         // TODO read your settings according to their version
     }
 
-    @Override
-    public void resultChanged(LookupEvent le) {
-        if (!result.allInstances().contains(data)) {
-            this.close();
-        }
-    }
-
-    @Override
-    public void refreshed() {
-    }
-    
     private void cleanup(){
         chartPanel.removeAll();
         chart = null;
     }
 
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getSource() instanceof Laminat && evt.getPropertyName().equals(Laminat.PROP_NAME)
-                || evt.getSource() instanceof SpringInModuleData && evt.getPropertyName().equals(SpringInModuleData.PROP_NAME)) {
-            setName(this.data.getName() + " - " + this.data.getLaminat().getName());
-        }
-    }
-    
     private void initChart() {
         dataset = new XYSeriesCollection();
         
@@ -266,12 +214,12 @@ public final class CLT_SpringInTopComponent extends TopComponent implements Look
 
     }
     
-    private class CutoutSnapshot implements SnapshotService {
+    private class ChartSnapshot implements SnapshotService {
 
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
@@ -281,65 +229,53 @@ public final class CLT_SpringInTopComponent extends TopComponent implements Look
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            SpringInResult result = data.getResult();
-            if (result == null){
-                return;
-            }
-            
-            try {
-                fw.write("");
-                
-                DecimalFormat df_coord = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
-                DecimalFormat df_angle = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-                
-                String ls = System.getProperty("line.separator");
-                
-                fw.write("delta Angle:");
-                fw.write(ls);
-                fw.write("" + df_angle.format(result.getDeltaAngle()));
-                fw.write(ls);
-                fw.write("new Angle:");
-                fw.write(ls);
-                fw.write("" + df_angle.format(result.getInput().getAngle() + result.getDeltaAngle()));
-                fw.write(ls);
-                fw.write("");
-                fw.write(ls);
-                
-                // write undeformed Geometry
-                fw.write("True scaled undeformed geometry");
-                fw.write(ls);
-                fw.write("x" + "\t" + "y");
-                fw.write(ls);
-                double[][] geo = GlobalSpringInProperties.getInstance().getGeoCalc().getUndeformedGeometry(result, data.getLaminat());
-                for (double[] geo1 : geo) {
-                    fw.write(df_coord.format(geo1[0]) + "\t" + df_coord.format(geo1[1]));
-                    fw.write(ls);
-                }
-                
-                // write data over angle
-                fw.write(ls);
-                fw.write("--------------------------------------------------------------------------------");
-                fw.write(ls);
-                
-                // write deformed Geometry
-                fw.write("True scaled deformed geometry");
-                fw.write(ls);
-                fw.write("x" + "\t" + "y");
-                fw.write(ls);
-                geo = GlobalSpringInProperties.getInstance().getGeoCalc().getDeformedGeometry(result, data.getLaminat());
-                for (double[] geo1 : geo) {
-                    fw.write(df_coord.format(geo1[0]) + "\t" + df_coord.format(geo1[1]));
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, data.getResult(), data.getLaminat());
         }
 
         @Override
         public String getFileExtension() {
             return "txt";
+        }
+    }
+
+    /** Schreibt das Ergebnis unabhängig von den Anzeigeeinstellungen mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, SpringInResult result, Laminat laminat) throws IOException {
+        String ls = System.getProperty("line.separator");
+
+        fw.write("delta Angle:");
+        fw.write(ls);
+        fw.write("" + result.getDeltaAngle());
+        fw.write(ls);
+        fw.write("new Angle:");
+        fw.write(ls);
+        fw.write("" + (result.getInput().getAngle() + result.getDeltaAngle()));
+        fw.write(ls);
+        fw.write(ls);
+
+        // write undeformed Geometry
+        fw.write("True scaled undeformed geometry");
+        fw.write(ls);
+        writePoints(fw, GlobalSpringInProperties.getInstance().getGeoCalc().getUndeformedGeometry(result, laminat));
+
+        // write data over angle
+        fw.write(ls);
+        fw.write("--------------------------------------------------------------------------------");
+        fw.write(ls);
+
+        // write deformed Geometry
+        fw.write("True scaled deformed geometry");
+        fw.write(ls);
+        writePoints(fw, GlobalSpringInProperties.getInstance().getGeoCalc().getDeformedGeometry(result, laminat));
+    }
+
+    private static void writePoints(Writer fw, double[][] points) throws IOException {
+        String ls = System.getProperty("line.separator");
+        fw.write("x" + "\t" + "y");
+        fw.write(ls);
+        for (double[] point : points) {
+            fw.write(point[0] + "\t" + point[1]);
+            fw.write(ls);
         }
     }
 }

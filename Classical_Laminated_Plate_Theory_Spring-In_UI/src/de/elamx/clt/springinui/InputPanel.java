@@ -71,16 +71,17 @@ public class InputPanel extends javax.swing.JPanel implements ItemListener, Prop
         Collection<? extends SpringInModel> c = Lookup.getDefault().lookupAll(SpringInModel.class);
         springInModels = new SpringInModel[c.size()];
         modelNames = new String[c.size()];
+        input   = data != null ? data.getSpringInInput() : new SpringInInput();
+        SpringInModel current = input.getModel();
         int ii = 0;
         for (SpringInModel cg : c) {
-            springInModels[ii] = cg;
+            // Eigene Kopien, sonst teilen sich alle Fenster die Modellparameter
+            springInModels[ii] = cg.getDisplayName().equals(current.getDisplayName()) ? current : cg.getCopy();
             modelNames[ii] = cg.getDisplayName();
             ii++;
         }
         
         initComponents();
-        
-        input   = data != null ? data.getSpringInInput() : new SpringInInput();
         
         // CutoutGeometry in das PropertySheet einfügen
         propertySheet1.setNodes(new Node[]{new SpringInModelNode(input.getModel())});

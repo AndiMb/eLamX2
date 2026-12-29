@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling;
 
+import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
 import de.elamx.clt.plate.BucklingInput;
@@ -34,13 +35,14 @@ import de.elamx.core.GlobalProperties;
 import de.view3d.View3D;
 import de.view3d.View3DProperties;
 import java.awt.Color;
+import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -65,6 +67,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private final static DecimalFormat DFEIGVAL = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_EIGENVALUE);
     private BucklingPlate plate;
     private View3D.AdditionalGeometryButton bcButton;
+    private int eigenvector = 0;
 
     public ResultPanel() {
         this(null, null);
@@ -164,10 +167,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         org.openide.awt.Mnemonics.setLocalizedText(jLabel6, org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel6.text")); // NOI18N
 
         zScaleSpinner.setModel(new javax.swing.SpinnerNumberModel(1.0d, 0.1d, 50.0d, 0.1d));
-        JSpinner.NumberEditor editor = new JSpinner.NumberEditor(zScaleSpinner);
-        DecimalFormat format = editor.getFormat();
-        format.setDecimalFormatSymbols(new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));
-        zScaleSpinner.setEditor(editor);
+        zScaleSpinner.setEditor(new de.elamx.core.DecimalSpinnerEditor(zScaleSpinner));
         zScaleSpinner.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
                 zScaleSpinnerStateChanged(evt);
@@ -264,6 +264,11 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        if (!EventQueue.isDispatchThread()) {
+            // Die Einstellungen der 3D-Ansicht werden in einem anderen Thread übernommen
+            EventQueue.invokeLater(() -> propertyChange(evt));
+            return;
+        }
         // Die Hintergrundfarben übernimmt die 3D-Ansicht selbst
         if (View3DProperties.PROP_COLOR1.equals(evt.getPropertyName()) || View3DProperties.PROP_COLOR2.equals(evt.getPropertyName())) {
             return;
@@ -273,6 +278,15 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         }
         BucklingResult result = data.getResult();
         if (result == null) {
+            nxLabel.setText(" ");
+            nyLabel.setText(" ");
+            nxyLabel.setText(" ");
+            eigenvalueComboBox.setModel(new DefaultComboBoxModel<>());
+            plate = null;
+            // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
+            view3D.setShape3D(new ArrayList<>(), 1.0);
+            view3D.setHUDImage(null);
+            bcButton.setGeo(null);
         } else {
             if (!evt.getPropertyName().equals(View3DProperties.PROP_NETQUALITY)) {
                 double[] ncrit = result.getN_crit();
@@ -284,6 +298,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
                     cModel.addElement("" + (ii + 1) + ". " + DFEIGVAL.format(eigenvalues[ii]));
                 }
+                cModel.setSelectedItem(cModel.getElementAt(Math.min(eigenvector, eigenvalues.length - 1)));
                 eigenvalueComboBox.setModel(cModel);
                 plate = new BucklingPlate( (BucklingInput)data.getResult().getInput(), data.getResult());
             }
@@ -295,7 +310,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         if (plate == null || view3D == null || data == null || data.getResult() == null) {
             return;
         }
-        plate.setEigenvectorNumber(eigenvalueComboBox.getSelectedIndex());
+        eigenvector = eigenvalueComboBox.getSelectedIndex();
+        plate.setEigenvectorNumber(eigenvector);
         List<Mesh> shapes = plate.getShapes(reinit);
         view3D.setShape3D(shapes, 1.0);
         //view3D.setAdditionalGeometry(plate.getUndeformedWithBC());
@@ -307,13 +323,11 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
         BucklingInput input = (BucklingInput)data.getResult().getInput();
         
-        String[] boundary_cond = new String[]{"SS", "CC", "CF", "FF", "SC", "SF"};
-        
         JLabel l = new JLabel("<html><b>" + NbBundle.getMessage(ResultPanel.class, "CTL_BucklingTopComponent") + "</b><br>"+
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel1.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getLength()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel2.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getWidth()) + "<br>" + 
-                NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcx()] + "<br>" + 
-                NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcy()] + "<br>" + 
+                NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcx()) + "<br>" + 
+                NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcy()) + "<br>" + 
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNx()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel6.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " +  GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNy()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel7.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " +  GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNxy()) + "<br>" +
