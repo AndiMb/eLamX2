@@ -220,6 +220,11 @@ public class LastPlyFailureInput {
         ld.setN_xy(load.getN_xy());
         ld.setN_y(load.getN_y());
         
+        dataHolder.setJ_a(j_a);
+        dataHolder.setEpsilon_crit(epsilon_crit);
+        dataHolder.setDegradationFactor(degradationFactor);
+        dataHolder.setDegradeAllOnFibreFailure(degradeAllOnFibreFailure);
+        
         return dataHolder;
     }
 }
