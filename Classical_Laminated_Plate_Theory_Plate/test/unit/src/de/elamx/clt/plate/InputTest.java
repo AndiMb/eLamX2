@@ -28,6 +28,7 @@ package de.elamx.clt.plate;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.Stiffener.Properties.DefaultStiffenerProperties;
@@ -51,7 +52,10 @@ public class InputTest {
         deformation.addLoad(new PointLoad("Kraft", 10.0, 20.0, 30.0));
         deformation.addLoad(new SurfaceLoad_const_full("Druck", 0.4));
 
+        buckling.setStiffenerLoad(true);
+
         for (Input input : new Input[]{buckling, vibration, deformation}) {
+            input.setAnsatz(Ansatz.LEGENDRE);
             input.addStiffenerProperty(new DefaultStiffenerProperties("Steife", StiffenerProperties.Y_DIRECTION, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0));
             Input copy = input.copy();
             checkProperties(input, copy);

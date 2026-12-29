@@ -44,9 +44,6 @@ public class InplaneLoad {
     private double my_  = 0.0;
     private double mxy_ = 0.0;
 
-    private int k; // 1. Index der Steifigkeitsmatrix
-    private int l; // 2. Index der Steifigkeitsmatrix
-    
     /**
      * load plate contains the 3 in-plane loads - 2 of axial compression and 1 of shear load.
      * Die Lasten müssen für Druck negativ sein und für Zug positiv.
@@ -95,17 +92,22 @@ public class InplaneLoad {
      * @param by Randbedingungsobjekt in y-Richtung
      */
     public void add(double[][] Kgmat, int m, int n, Boundary bx, Boundary by){
-        k = -1;
+        double[][] y00 = Boundary.getMatrix(n, by::IXX);
+        double[][] y01 = Boundary.getMatrix(n, by::IXdX);
+        double[][] y11 = Boundary.getMatrix(n, by::IdXdX);
         for (int pp = 0; pp < m; pp++){
-            for (int qq = 0; qq < n; qq++){
-                k++;
-                l=-1;
-                for (int ii = 0; ii < m; ii++){
+            for (int ii = 0; ii < m; ii++){
+                double x00 = bx.IXX(ii,pp);
+                double x01 = bx.IXdX(ii,pp);
+                double x10 = bx.IXdX(pp,ii);
+                double x11 = bx.IdXdX(ii,pp);
+                for (int qq = 0; qq < n; qq++){
+                    double[] row = Kgmat[pp*n + qq];
+                    int l = ii*n;
                     for (int jj = 0; jj < n; jj++){
-                        l++;
-                        Kgmat[k][l] = nx_  * ( bx.IdXdX(ii,pp) * by.IXX(jj,qq) )
-                                    + nxy_ * ( bx.IXdX(ii,pp)  * by.IXdX(qq,jj) + bx.IXdX(pp,ii) * by.IXdX(jj,qq) )
-                                    + ny_  * ( bx.IXX(ii,pp)   * by.IdXdX(jj,qq) );
+                        row[l + jj] = nx_  * ( x11 * y00[jj][qq] )
+                                    + nxy_ * ( x01 * y01[qq][jj] + x10 * y01[jj][qq] )
+                                    + ny_  * ( x00 * y11[jj][qq] );
                     }
                 }
             }

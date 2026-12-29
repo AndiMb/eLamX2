@@ -47,6 +47,8 @@ public class Stiffenerx extends Stiffener {
         int k, l;
         
         double tPos = position_ + by.getA()/2.0;
+        double[] w = getValues(n, i -> by.wx(i, tPos));
+        double[] dw = getValues(n, i -> by.wdx(i, tPos));
 
         double E = props_.getE();
         double I = props_.getI();
@@ -61,8 +63,8 @@ public class Stiffenerx extends Stiffener {
                 for (int ii = 0; ii < m; ii++) {
                     for (int jj = 0; jj < n; jj++) {
                         l++;
-                        kmat[k][l] += E * I * bx.IdX2dX2(ii, pp) * by.wx(jj, tPos) * by.wx(qq, tPos)
-                                + G * J * bx.IdXdX(ii, pp) * by.wdx(jj, tPos) * by.wdx(qq, tPos);
+                        kmat[k][l] += E * I * bx.IdX2dX2(ii, pp) * w[jj] * w[qq]
+                                + G * J * bx.IdXdX(ii, pp) * dw[jj] * dw[qq];
                     }
                 }
             }
@@ -70,10 +72,26 @@ public class Stiffenerx extends Stiffener {
     }
     
     @Override
+    public void addLoad(double[][] kgmat, double force, int m, int n, Boundary bx, Boundary by) {
+        double tPos = position_ + by.getA()/2.0;
+        double[] w = getValues(n, i -> by.wx(i, tPos));
+        for (int pp = 0; pp < m; pp++) {
+            for (int qq = 0; qq < n; qq++) {
+                for (int ii = 0; ii < m; ii++) {
+                    for (int jj = 0; jj < n; jj++) {
+                        kgmat[pp*n + qq][ii*n + jj] += force * bx.IdXdX(ii, pp) * w[jj] * w[qq];
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
     public void addMass(double[][] mmat, int m, int n, Boundary bx, Boundary by){
         int k,l;
         
         double tPos = position_ + by.getA()/2.0;
+        double[] w = getValues(n, i -> by.wx(i, tPos));
         
         double rho = props_.getRho();
         double A = props_.getA();
@@ -86,7 +104,7 @@ public class Stiffenerx extends Stiffener {
                 for (int ii = 0; ii < m; ii++){
                     for (int jj = 0; jj < n; jj++){
                         l++;
-                        mmat[k][l] -= rho*A*bx.IXX(ii,pp)    *by.wx(jj,tPos) *by.wx(qq,tPos);
+                        mmat[k][l] -= rho*A*bx.IXX(ii,pp)    *w[jj] *w[qq];
                     }
                 }
             }

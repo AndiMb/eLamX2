@@ -28,6 +28,7 @@ package de.elamx.clt.plate;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Stiffener.Properties.DefaultStiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
@@ -52,11 +53,16 @@ public class BucklingBoundTest {
         int[] boundaries = {0, 1, 2, 4};
         Random random = new Random(1);
         int finite = 0;
-        for (int run = 0; run < 3000; run++) {
+        for (int run = 0; run < 4000; run++) {
             double[] angles = ANGLES[random.nextInt(ANGLES.length)];
             double[] load = LOADS[random.nextInt(LOADS.length)];
             BucklingInput input = new BucklingInput(500.0, 200.0 + random.nextInt(600), load[0], load[1], load[2], services[random.nextInt(3)],
                     boundaries[random.nextInt(4)], boundaries[random.nextInt(4)], 4, 4);
+            if (run >= 3000) {
+                input.setAnsatz(Ansatz.LEGENDRE);
+                input.setM(4 + random.nextInt(7));
+                input.setN(4 + random.nextInt(7));
+            }
             if (random.nextInt(4) == 0) {
                 input.addStiffenerProperty(new DefaultStiffenerProperties("x", StiffenerProperties.X_DIRECTION, 20.0, 70000.0, 200.0, 27000.0, 50.0, 40.0, 5.0, 2.7e-9));
             }
@@ -73,7 +79,7 @@ public class BucklingBoundTest {
                 assertTrue(run + ": " + exact + " > " + bound, exact <= bound * (1.0 + 1.0E-7));
             }
         }
-        assertTrue("" + finite, finite > 2500);
+        assertTrue("" + finite, finite > 3300);
     }
 
     /** Bei nur einem Winkel bleibt nichts abzuschätzen. */
@@ -89,6 +95,17 @@ public class BucklingBoundTest {
     @Test
     public void noBoundWithoutSupport() {
         BucklingInput input = new BucklingInput(500.0, 300.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), 3, 5, 5, 5);
+        assertEquals(Double.POSITIVE_INFINITY, new MinimalBucklingReserveFactorImpl(input).getReserveFactorBound(laminat(true, 0.0, 0.0), 2, ANGLES[0]), 0.0);
+    }
+
+    /** Die Kraft in mittragenden Steifen hängt vom Laminat ab, das deckt die Schranke nicht ab. */
+    @Test
+    public void noBoundIfTheStiffenersCarryLoad() {
+        BucklingInput input = new BucklingInput(500.0, 300.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), 0, 0, 5, 5);
+        input.addStiffenerProperty(new DefaultStiffenerProperties("x", StiffenerProperties.X_DIRECTION, 20.0, 70000.0, 200.0, 27000.0, 50.0, 40.0, 5.0, 2.7e-9));
+        MinimalBucklingReserveFactorImpl calculator = new MinimalBucklingReserveFactorImpl(input);
+        assertTrue(calculator.getReserveFactorBound(laminat(true, 0.0, 0.0), 2, ANGLES[0]) < Double.POSITIVE_INFINITY);
+        input.setStiffenerLoad(true);
         assertEquals(Double.POSITIVE_INFINITY, new MinimalBucklingReserveFactorImpl(input).getReserveFactorBound(laminat(true, 0.0, 0.0), 2, ANGLES[0]), 0.0);
     }
 

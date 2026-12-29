@@ -27,18 +27,12 @@ package de.elamx.clt.plate;
 
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.Boundary.Boundary;
-import de.elamx.clt.plate.Boundary.Boundary_CC_200;
-import de.elamx.clt.plate.Boundary.Boundary_CF_200;
-import de.elamx.clt.plate.Boundary.Boundary_FF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SC_200;
-import de.elamx.clt.plate.Boundary.Boundary_SF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SS_200;
+import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Mechanical.Plate;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Stiffener;
 import de.elamx.clt.plate.Stiffener.Stiffenerx;
 import de.elamx.clt.plate.Stiffener.Stiffenery;
-import de.elamx.mathtools.MatrixTools;
 
 /**
  * Diese Klasse enthält die statische Methode calc. Damit kann das Vibrationsproblem
@@ -78,31 +72,10 @@ public class Vibration {
         // create new object plate with geometric dimensions// create new object plate with geometric dimensions
         Plate plate = new Plate(length, width);
 
-        // create new object boundary x-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        Boundary bx, by;
-        switch ( input.getBcx() )
-        {
-            case 0: bx = new Boundary_SS_200(length, m_); break;
-            case 1: bx = new Boundary_CC_200(length, m_); break;
-            case 2: bx = new Boundary_CF_200(length, m_); break;
-            case 3: bx = new Boundary_FF_200(length, m_); break;
-            case 4: bx = new Boundary_SC_200(length, m_); break;
-            case 5: bx = new Boundary_SF_200(length, m_); break;
-            default: bx = new Boundary_SS_200(length, m_);
-        }
-        // create new object boundary y-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        switch ( input.getBcy() )
-        {
-            case 0: by = new Boundary_SS_200(width, n_); break;
-            case 1: by = new Boundary_CC_200(width, n_); break;
-            case 2: by = new Boundary_CF_200(width, n_); break;
-            case 3: by = new Boundary_FF_200(width, n_); break;
-            case 4: by = new Boundary_SC_200(width, n_); break;
-            case 5: by = new Boundary_SF_200(width, n_); break;
-            default: by = new Boundary_SS_200(width, n_);
-        }
+
+        PlateBoundaries boundaries = PlateBoundaries.create(input, m_, n_);
+        Boundary bx = boundaries.x();
+        Boundary by = boundaries.y();
 
         // Initialisierung der Matrizen
         // Achtung: An dieser Stelle wäre in anderen Programmiersprachen ein Nullsetzen
@@ -136,7 +109,7 @@ public class Vibration {
         // gelöst wird das Problem (K+lambda*M)*x=0,
         // wobei lambda=w_0^2 entspricht und in der Massenmatrix die negativen
         // Einträge stehen, sodass die Lösung (K-w_0^2*M)*x=0 entspricht.
-        double[] eigenvalues = MatrixTools.getEigenValues(mmat, kmat, m_*n_, m_, n_, eigenvecs);       // calculate eigenvalues and eigenvalues with eLamX eigenvaluesolver-method eigenvaluescalc
+        double[] eigenvalues = new RitzBlocks(input, boundaries, m_, n_).getVibrationEigenValues(mmat, kmat, eigenvecs);
         
         // kleinsten positiven eigenwert aus array suchen nicht nötig, sollten nur positive eigenwerte sein
         result.setEigenForms(eigenvalues, eigenvecs);

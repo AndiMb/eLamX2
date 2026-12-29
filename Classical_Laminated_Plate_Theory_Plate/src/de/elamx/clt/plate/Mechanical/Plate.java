@@ -112,38 +112,44 @@ public class Plate {
         // Gegebenenfalls Nutzung von D-Tilde anstelle von D Matrix
         double [][] dmat = dMatServ.getDMatrix(laminat);
 
-        int k = -1; // Laufvariable (1. Index) für die Steifigkeitsmatrix
-        int l = -1; // Laufvariable (2. Index) für die Steifigkeitsmatrix
+        // Integrale in y-Richtung, i-Ansatz und p-Ansatz
+        double[][] y00 = Boundary.getMatrix(n, by::IXX);
+        double[][] y01 = Boundary.getMatrix(n, by::IXdX);
+        double[][] y02 = Boundary.getMatrix(n, by::IXdX2);
+        double[][] y11 = Boundary.getMatrix(n, by::IdXdX);
+        double[][] y12 = Boundary.getMatrix(n, by::IdXdX2);
+        double[][] y22 = Boundary.getMatrix(n, by::IdX2dX2);
+
         for (int pp = 0; pp < m; pp++){
-            for (int qq = 0; qq < n; qq++){
-                k++;
-                l=-1;
-                for (int ii = 0; ii < m; ii++){
-                    for (int jj = 0; jj < n; jj++){                        
-                        l++;
-                        kmat[k][l] += ( dmat[0][0]*(bx.IdX2dX2(ii,pp) * by.IXX(jj,qq))
-                                    +   dmat[0][1]*(bx.IXdX2(ii,pp)   * by.IXdX2(qq,jj)   + bx.IXdX2(pp,ii)  * by.IXdX2(jj,qq))
-                                    + 2*dmat[0][2]*(bx.IdXdX2(ii,pp)  * by.IXdX(qq,jj)    + bx.IdXdX2(pp,ii) * by.IXdX(jj,qq))
-                                    +   dmat[1][1]*(bx.IXX(ii,pp)     * by.IdX2dX2(jj,qq))
-                                    + 2*dmat[1][2]*(bx.IXdX(pp,ii)    * by.IdXdX2(jj,qq)  + bx.IXdX(ii,pp)   * by.IdXdX2(qq,jj))
-                                    + 4*dmat[2][2]*(bx.IdXdX(ii,pp)   * by.IdXdX(jj,qq)));
+            for (int ii = 0; ii < m; ii++){
+                double x00 = bx.IXX(ii,pp);
+                double x11 = bx.IdXdX(ii,pp);
+                double x22 = bx.IdX2dX2(ii,pp);
+                double x01 = bx.IXdX(ii,pp);
+                double x10 = bx.IXdX(pp,ii);
+                double x02 = bx.IXdX2(ii,pp);
+                double x20 = bx.IXdX2(pp,ii);
+                double x12 = bx.IdXdX2(ii,pp);
+                double x21 = bx.IdXdX2(pp,ii);
+                if (x00 == 0.0 && x11 == 0.0 && x22 == 0.0 && x01 == 0.0 && x10 == 0.0 && x02 == 0.0 && x20 == 0.0 && x12 == 0.0 && x21 == 0.0) {
+                    continue;
+                }
+                for (int qq = 0; qq < n; qq++){
+                    double[] row = kmat[pp*n + qq];
+                    int l = ii*n;
+                    for (int jj = 0; jj < n; jj++){
+                        row[l + jj] += ( dmat[0][0]*(x22 * y00[jj][qq])
+                                    +   dmat[0][1]*(x02 * y02[qq][jj] + x20 * y02[jj][qq])
+                                    + 2*dmat[0][2]*(x12 * y01[qq][jj] + x21 * y01[jj][qq])
+                                    +   dmat[1][1]*(x00 * y22[jj][qq])
+                                    + 2*dmat[1][2]*(x10 * y12[jj][qq] + x01 * y12[qq][jj])
+                                    + 4*dmat[2][2]*(x11 * y11[jj][qq]));
                     }
                 }
             }
         }
     }
     
-    /**
-     * Fügt die Eigenschaften der Platte der Steifigkeitsmatix basierend auf den
-     * Randbedingungen hinzu. Dabei werden die Werte auf die entsprechenden Terme
-     * addiert. Deshalb muss die Steifigkeitsmatrix am Anfang null gesetzt werden.
-     * @param laminat Laminat der Platte
-     * @param mmat Massenmatrix (m*n x m*n)
-     * @param m Anzahl der Terme für den Ritz-Ansatz in x-Richtung
-     * @param n Anzahl der Terme für den Ritz-Ansatz in y-Richtung
-     * @param bx Randbedingungsobjekt in x-Richtung
-     * @param by Randbedingungsobjekt in y-Richtung
-     */
     public void addMass(CLT_Laminate laminat, double[][] mmat, int m, int n, Boundary bx, Boundary by){
         
         // I1 (nur bei unsymmetrischem Aufbau ungleich null) kommt im Modell nicht vor, da es keine Verschiebungen in der Ebene enthält.

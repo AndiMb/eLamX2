@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plate;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
@@ -49,8 +50,10 @@ public class DeformationInput extends Input implements PropertyChangeListener{
     private final ArrayList<TransverseLoad> loads = new ArrayList<>();
     private double maxDisplacementInZ;
 
+    @SuppressWarnings("this-escape")
     public DeformationInput() {
-        this(500.0, 500.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, 10, 10);
+        this(500.0, 500.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, Ansatz.LEGENDRE.getDefaultTerms(), Ansatz.LEGENDRE.getDefaultTerms());
+        setAnsatz(Ansatz.LEGENDRE);
     }
 
     public DeformationInput(double length, double width, DMatrixService dMatService,
@@ -103,6 +106,7 @@ public class DeformationInput extends Input implements PropertyChangeListener{
     @Override
     public Input copy() {
         DeformationInput in = new DeformationInput(getLength(), getWidth(), getDMatrixService(), getBcx(), getBcy(), getM(), getN());
+        in.setAnsatz(getAnsatz());
         for (TransverseLoad l : loads){
             in.addLoad(l.getCopy());
         }

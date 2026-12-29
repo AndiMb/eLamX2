@@ -25,9 +25,11 @@
  */
 package de.elamx.clt.plate.view3d;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Deformation;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
@@ -37,6 +39,7 @@ import de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.failure.Puck;
+import java.util.Arrays;
 import org.junit.Test;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
@@ -98,6 +101,30 @@ public class DeformationPlateTest {
         double[][] d = service.getDMatrix(laminate);
         double moment = (bottom[0] * -2.0 - bottom[1]) / 6.0 + (top[0] + 2.0 * top[1]) / 6.0;
         assertEquals(d[0][0] * kappa[0] + d[0][1] * kappa[1], moment, 1e-9 * Math.abs(moment));
+    }
+
+    /** Durchsenkung, Krümmungen und Spannungen im Fenster hängen nicht vom Ansatz ab, auch nicht außerhalb der Mitte. */
+    @Test
+    public void bothShapeFunctionsGiveTheSameResults() {
+        CLT_Laminate laminate = TestLaminates.carbon(true, 0.25, 0.0, 90.0, 30.0);
+        double[][][] values = new double[2][][];
+        for (int type : new int[]{DeformationPlate.DISPLACEMENT_Z, DeformationPlate.LOCAL_STRESS_X, DeformationPlate.LOCAL_STRESS_Y, DeformationPlate.LOCAL_STRAIN_XY}) {
+            for (Ansatz ansatz : Ansatz.values()) {
+                DeformationInput input = new DeformationInput(A, 0.8 * A, new StandardDMatrixServiceImpl(), 1, 1, 14, 14);
+                input.setAnsatz(ansatz);
+                input.addLoad(new SurfaceLoad_const_full("p", 0.01));
+                values[ansatz.ordinal()] = new DeformationPlate(input, Deformation.calc(laminate, input)).getValues(type);
+            }
+            double max = 0.0;
+            for (double[] row : values[0]) {
+                for (double value : row) {
+                    max = Math.max(max, Math.abs(value));
+                }
+            }
+            for (int i = values[0].length / 4; i <= values[0].length / 2; i++) {
+                assertArrayEquals(Arrays.copyOfRange(values[1][i], 3, values[1][i].length - 3), Arrays.copyOfRange(values[0][i], 3, values[0][i].length - 3), 0.02 * max);
+            }
+        }
     }
 
     /** Grün heißt sicher: Ohne die Festigkeiten darf die Platte nicht so aussehen. */
