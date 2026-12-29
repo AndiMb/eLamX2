@@ -35,9 +35,14 @@ import de.elamx.laminate.Layer;
 import de.elamx.laminate.addFailureCriteria.MaxStress;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
+import java.nio.DoubleBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.Lookups;
@@ -50,7 +55,16 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = Optimizer.class)
 public class HauffeOptimizer extends Optimizer {
 
+    /** Größe des Zwischenspeichers in Zahlen, also höchstens etwa 16 MB */
+    private static final int MAX_CACHE_SIZE = 2_000_000;
+    /** Platzbedarf eines Eintrags ohne die Winkel, in Zahlen */
+    private static final int CACHE_ENTRY_SIZE = 20;
+
     private final OptimizationParameter params = new OptimizationParameter();
+    /** Bewertete Laminate, auch solche aus dem Zwischenspeicher */
+    private int numberOfCheckedLaminates;
+    /** Reservefaktoren zu den Winkeln der Lagen. Die Suche kommt oft auf dieselben Laminate zurück. */
+    private Map<DoubleBuffer, Double> reserveFactors;
 
     public HauffeOptimizer() {
         this(null);
@@ -62,6 +76,12 @@ public class HauffeOptimizer extends Optimizer {
 
     @Override
     public Laminat internalOptimize() {
+        try (ParallelEvaluation evaluation = new ParallelEvaluation()) {
+            return internalOptimize(evaluation);
+        }
+    }
+
+    private Laminat internalOptimize(ParallelEvaluation evaluation) {
         double[] angles = input.getAngles();
         ArrayList<MinimalReserveFactorCalculator> calculators = input.getCalculators();
 
@@ -81,8 +101,8 @@ public class HauffeOptimizer extends Optimizer {
 
         Laminat sdaLam = sda.internalOptimize();
 
-        int numberOfCheckedLaminates = sda.getResult().getNumberOfCheckedLaminates();
-        int numberOfConstraintEvals = sda.getResult().getNumberOfContraintEvaluations();
+        numberOfCheckedLaminates = sda.getResult().getNumberOfCheckedLaminates();
+        numberOfEvaluations.set(sda.getResult().getNumberOfContraintEvaluations());
 
         atomicLaminateCounter.decrementAndGet();
 
@@ -100,7 +120,6 @@ public class HauffeOptimizer extends Optimizer {
             laminat.addLayer(superLayer.getCopyWithoutListeners(superLayer.getAngle()));
 
             minResFac = getMinimalReserveFactor(laminat);
-            numberOfConstraintEvals += calculators.size();
 
             numberOfCheckedLaminates++;
             
@@ -112,7 +131,7 @@ public class HauffeOptimizer extends Optimizer {
         params.setMinLayerNum(laminat.getLayers().size() - 1);
         
         result.setNewResults(sdaLam.getCopyWithoutListener(false),
-                             numberOfConstraintEvals,
+                             numberOfEvaluations.get(),
                              numberOfCheckedLaminates,
                              sda.getResult().getMinReserveFactor());
 
@@ -131,18 +150,16 @@ public class HauffeOptimizer extends Optimizer {
         }
 
         eltern[0] = new Individuum(sdaLam.getLayers().size(), tmpAngles);
-        evalObjectiv(input, eltern[0], baseLayer, isSymmetricLaminateNeeded);
-        numberOfConstraintEvals += calculators.size();
-        numberOfCheckedLaminates++;
+        // Die Lagen der Eltern und Kinder sind höchstens so viele
+        reserveFactors = createCache(MAX_CACHE_SIZE / (params.getMaxLayerNum() + CACHE_ENTRY_SIZE));
+        evalObjectives(eltern, 0, 1, evaluation, baseLayer, isSymmetricLaminateNeeded);
         
-        eltern[0] = permuteIndividuum(eltern[0], baseLayer, isSymmetricLaminateNeeded);
+        eltern[0] = permuteIndividuum(eltern[0], evaluation, baseLayer, isSymmetricLaminateNeeded);
 
         for (int ii = 1; ii < eltern.length; ii++) {
             eltern[ii] = getNewIndividuum(angles);
-            evalObjectiv(input, eltern[ii], baseLayer, isSymmetricLaminateNeeded);
-            numberOfConstraintEvals += calculators.size();
-            numberOfCheckedLaminates++;
         }
+        evalObjectives(eltern, 1, eltern.length, evaluation, baseLayer, isSymmetricLaminateNeeded);
 
         Individuum bestIndiv = null;
         int stopGenCounter = 0;
@@ -157,11 +174,7 @@ public class HauffeOptimizer extends Optimizer {
             GEP.permutation(eltern, kinder, 40, 49);
             GEP.angleShifts(params, eltern, kinder, 50, 59, angles);
 
-            for (Individuum indiv : kinder) {
-                evalObjectiv(input, indiv, baseLayer, isSymmetricLaminateNeeded);
-                numberOfConstraintEvals += calculators.size();
-                numberOfCheckedLaminates++;
-            }
+            evalObjectives(kinder, 0, kinder.length, evaluation, baseLayer, isSymmetricLaminateNeeded);
 
             oldBestIndiv = bestIndiv;
             bestIndiv = GEP.selection(eltern, kinder);
@@ -176,7 +189,7 @@ public class HauffeOptimizer extends Optimizer {
             }
             
             result.setNewResults(IndividuumToLaminat(bestIndiv, baseLayer, isSymmetricLaminateNeeded),
-                             numberOfConstraintEvals,
+                             numberOfEvaluations.get(),
                              numberOfCheckedLaminates,
                              bestIndiv.getMinReserveFactor(),
                              generationOfLastChange);
@@ -193,10 +206,8 @@ public class HauffeOptimizer extends Optimizer {
 
                 for (int jj = 1; jj < eltern.length; jj++) {
                     eltern[jj] = getNewIndividuum(angles);
-                    evalObjectiv(input, eltern[jj], baseLayer, isSymmetricLaminateNeeded);
-                    numberOfConstraintEvals += calculators.size();
-                    numberOfCheckedLaminates++;
                 }
+                evalObjectives(eltern, 1, eltern.length, evaluation, baseLayer, isSymmetricLaminateNeeded);
             }
 
             if (stopGenCounter == params.getStopGens()) {
@@ -224,27 +235,68 @@ public class HauffeOptimizer extends Optimizer {
 
     private Individuum getNewIndividuum(double[] possibleAngles) {
 
-        int numLayer = params.getMinLayerNum() + (int) ((params.getMaxLayerNum() - params.getMinLayerNum()) * Math.random());
+        int numLayer = params.getMinLayerNum() + (int) ((params.getMaxLayerNum() - params.getMinLayerNum()) * GEP.random.nextDouble());
 
         double[] angles = new double[params.getMaxLayerNum()];
 
         for (int ii = 0; ii < angles.length; ii++) {
-            angles[ii] = possibleAngles[(int) (possibleAngles.length * Math.random())];
+            angles[ii] = possibleAngles[(int) (possibleAngles.length * GEP.random.nextDouble())];
         }
 
         return new Individuum(numLayer, angles);
     }
 
-    private void evalObjectiv(OptimizationInput input, Individuum indiv, DataLayer baseLayer, boolean isSymmetryNeeded) {
+    /**
+     * Bewertet die Individuen von {@code start} bis vor {@code end}. Gleiche
+     * Laminate werden nur einmal berechnet und zählen nur einmal als
+     * ausgewertete Nebenbedingung.
+     */
+    private void evalObjectives(Individuum[] indivs, int start, int end, ParallelEvaluation evaluation, DataLayer baseLayer, boolean isSymmetryNeeded) {
 
-        Laminat laminat = IndividuumToLaminat(indiv, baseLayer, isSymmetryNeeded);
+        Map<DoubleBuffer, Double> known = new HashMap<>();
+        Map<DoubleBuffer, Supplier<Laminat>> open = new LinkedHashMap<>();
+        for (int ii = start; ii < end; ii++) {
+            Individuum indiv = indivs[ii];
+            DoubleBuffer key = getKey(indiv);
+            Double minResFac = reserveFactors.get(key);
+            if (minResFac != null) {
+                known.put(key, minResFac);
+            } else {
+                open.putIfAbsent(key, () -> IndividuumToLaminat(indiv, baseLayer, isSymmetryNeeded));
+            }
+        }
 
-        double minResFac = getMinimalReserveFactor(laminat);
+        double[] results = evaluation.getMinimalReserveFactors(new ArrayList<>(open.values()));
+        int index = 0;
+        for (DoubleBuffer key : open.keySet()) {
+            known.put(key, results[index]);
+            reserveFactors.put(key, results[index++]);
+        }
 
-        double objective = (double) indiv.getNumLayers() + 100.0 * ((1.0 - Math.min(1.0, minResFac)) > 0.0 ? 1.0 : 0.0);
+        for (int ii = start; ii < end; ii++) {
+            double minResFac = known.get(getKey(indivs[ii]));
+            double objective = (double) indivs[ii].getNumLayers() + 100.0 * ((1.0 - Math.min(1.0, minResFac)) > 0.0 ? 1.0 : 0.0);
 
-        indiv.setObjective(objective);
-        indiv.setMinReserveFactor(minResFac);
+            indivs[ii].setObjective(objective);
+            indivs[ii].setMinReserveFactor(minResFac);
+            numberOfCheckedLaminates++;
+        }
+    }
+
+    /** Die Winkel der Lagen; Puffer sind gleich, wenn ihr Inhalt gleich ist. */
+    private static DoubleBuffer getKey(Individuum indiv) {
+        return DoubleBuffer.wrap(Arrays.copyOf(indiv.getAngles(), indiv.getNumLayers()));
+    }
+
+    /** Ist der Zwischenspeicher voll, entfällt der am längsten nicht gebrauchte Eintrag. */
+    @SuppressWarnings("serial")
+    static <K, V> Map<K, V> createCache(int maxEntries) {
+        return new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > maxEntries;
+            }
+        };
     }
 
     private Laminat IndividuumToLaminat(Individuum indiv, DataLayer baseLayer, boolean isSymmetryNeeded) {
@@ -263,18 +315,19 @@ public class HauffeOptimizer extends Optimizer {
         return laminat;
     }
 
-    private Individuum permuteIndividuum(Individuum indiv, DataLayer baseLayer, boolean isSymmetryNeeded) {
+    private Individuum permuteIndividuum(Individuum indiv, ParallelEvaluation evaluation, DataLayer baseLayer, boolean isSymmetryNeeded) {
         double[] angles = input.getAngles();
         Individuum bestIndiv = indiv;
         for (int layNum = 0; layNum < indiv.getNumLayers(); layNum++) {
-            Individuum checkIndiv = bestIndiv.copy();
+            Individuum[] checkIndivs = new Individuum[angles.length];
             for (int angleNum = 0; angleNum < angles.length; angleNum++) {
-                checkIndiv.getAngles()[layNum] = angles[angleNum];
-                evalObjectiv(input, checkIndiv, baseLayer, isSymmetryNeeded);
+                checkIndivs[angleNum] = bestIndiv.copy();
+                checkIndivs[angleNum].getAngles()[layNum] = angles[angleNum];
+            }
+            evalObjectives(checkIndivs, 0, checkIndivs.length, evaluation, baseLayer, isSymmetryNeeded);
+            for (Individuum checkIndiv : checkIndivs) {
                 if (checkIndiv.getMinReserveFactor() > bestIndiv.getMinReserveFactor()) {
-                    bestIndiv = checkIndiv.copy();
-                    bestIndiv.setMinReserveFactor(checkIndiv.getMinReserveFactor());
-                    bestIndiv.setObjective(checkIndiv.getObjective());
+                    bestIndiv = checkIndiv;
                 }
             }
         }

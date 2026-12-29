@@ -69,16 +69,31 @@ public class Buckling {
         int m = Math.max(input.getM(), Math.min(2 * input.getM(), MAX_TERMS));
         int n = Math.max(input.getN(), Math.min(2 * input.getN(), MAX_TERMS));
         if (m > input.getM() || n > input.getN()) {
-            double[][] kmat = new double[m * n][m * n];
-            double[][] kgmat = new double[m * n][m * n];
-            fillMatrices(laminat, input, m, n, kmat, kgmat);
             try {
-                result.setRefinedEigenValue(MatrixTools.getSmallestPositiveEigenValue(kgmat, kmat), m, n);
+                result.setRefinedEigenValue(calcSmallestPositiveEigenValue(laminat, input, m, n), m, n);
             } catch (ArithmeticException ex) {
                 // Das eigentliche Ergebnis gilt trotzdem, nur seine Genauigkeit bleibt offen
             }
         }
         return result;
+    }
+
+    /**
+     * Nur der kleinste positive Eigenwert, ohne Eigenformen. Das geht viel
+     * schneller als {@link #calc}.
+     *
+     * @return NaN, wenn es keinen positiven Eigenwert gibt
+     * @throws ArithmeticException wie {@link #calc}
+     */
+    static double calcSmallestPositiveEigenValue(CLT_Laminate laminat, BucklingInput input) {
+        return calcSmallestPositiveEigenValue(laminat, input, input.getM(), input.getN());
+    }
+
+    private static double calcSmallestPositiveEigenValue(CLT_Laminate laminat, BucklingInput input, int m, int n) {
+        double[][] kmat = new double[m * n][m * n];
+        double[][] kgmat = new double[m * n][m * n];
+        fillMatrices(laminat, input, m, n, kmat, kgmat);
+        return MatrixTools.getSmallestPositiveEigenValue(kgmat, kmat);
     }
 
     /**

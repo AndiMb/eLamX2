@@ -51,8 +51,6 @@ public class PressureVesselInput {
     private double radius = 1.0;
     private int radiusType = RADIUSTYPE_MEAN;
     
-    private boolean notify = true;
-
     public PressureVesselInput() {
     }
 
@@ -106,14 +104,6 @@ public class PressureVesselInput {
         strains.setKappa_xy(0.0);
     }
 
-    public boolean isNotify() {
-        return notify;
-    }
-
-    public void setNotify(boolean notify) {
-        this.notify = notify;
-    }
-    
     @SuppressWarnings("this-escape")
     private transient final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
@@ -136,9 +126,7 @@ public class PressureVesselInput {
     }
     
     private void firePropertyChange(String propertyName, Object oldValue, Object newValue){
-        if (notify) {
-            propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue);
-        }
+        propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue);
     }
     
     public void fireIndexedPropertyChange(String propertyName, int index, boolean oldValue, boolean newValue) {

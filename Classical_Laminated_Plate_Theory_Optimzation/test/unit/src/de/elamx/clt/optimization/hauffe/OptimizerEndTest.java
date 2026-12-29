@@ -78,11 +78,11 @@ public class OptimizerEndTest {
             assertCancelled(optimizer, 5, laminat -> 0.001 * laminat.getNumberofLayers());
         }
         // in den Generationen
-        assertCancelled(OPTIMIZERS[1], 2000, laminat -> 0.2 * laminat.getNumberofLayers());
+        assertCancelled(OPTIMIZERS[1], 300, laminat -> 0.2 * laminat.getNumberofLayers());
     }
 
     private static void assertCancelled(Optimizer optimizer, int evaluation, ToDoubleFunction<Laminat> rule) {
-        OptimizationInput input = Rule.input(Rule.interruptedAt(evaluation, rule), 0.0, 90.0);
+        OptimizationInput input = Rule.input(Rule.interruptedAt(evaluation, rule), 0.0, 45.0, -45.0, 90.0);
         assertThrows(CancellationException.class, () -> optimizer.getInstance(input).optimize(false));
         assertTrue(Thread.interrupted());
     }

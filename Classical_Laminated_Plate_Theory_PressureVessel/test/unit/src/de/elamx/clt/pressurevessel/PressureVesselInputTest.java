@@ -27,24 +27,9 @@ package de.elamx.clt.pressurevessel;
 
 import static org.junit.Assert.assertEquals;
 
-import java.beans.PropertyChangeListener;
 import org.junit.Test;
 
 public class PressureVesselInputTest {
-
-    /** Der Optimierer schaltet die Ereignisse kurz ab. Ein Fenster muss sich auch dann abmelden können. */
-    @Test
-    public void listenerCanBeRemovedWithoutEvents() {
-        int[] events = new int[1];
-        PropertyChangeListener listener = evt -> events[0]++;
-        PressureVesselInput input = new PressureVesselInput();
-        input.addPropertyChangeListener(listener);
-        input.setNotify(false);
-        input.removePropertyChangeListener(listener);
-        input.setNotify(true);
-        input.setPressure(2.0);
-        assertEquals(0, events[0]);
-    }
 
     @Test
     public void copyHasAllProperties() {

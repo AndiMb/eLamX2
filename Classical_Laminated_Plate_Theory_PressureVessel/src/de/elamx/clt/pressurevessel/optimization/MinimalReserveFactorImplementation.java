@@ -54,8 +54,8 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
 
     @Override
     public double getMinimalReserveFactor(Laminat laminat) {
-        boolean oldNotify = input.isNotify();
-        input.setNotify(false);
+        // Lasten und Verzerrungen stehen in der Eingabe selbst, mehrere Threads brauchen daher je eine eigene
+        PressureVesselInput input = this.input.copy();
         CLT_Laminate clt_lam = laminat.getLookup().lookup(CLT_Laminate.class);
         if (clt_lam == null) {
             clt_lam = new CLT_Laminate(laminat);
@@ -73,8 +73,6 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
             minimalReserveFactor = Math.min(minimalReserveFactor, r.getRr_lower().getMinimalReserveFactor());
             minimalReserveFactor = Math.min(minimalReserveFactor, r.getRr_upper().getMinimalReserveFactor());
         }
-
-        input.setNotify(oldNotify);
 
         return minimalReserveFactor;
     }

@@ -31,6 +31,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToDoubleFunction;
 
 /** Nebenbedingung aus einer Formel. */
@@ -47,12 +48,17 @@ final class Rule implements MinimalReserveFactorCalculator {
         return new OptimizationInput(angles, 0.125, material, null, new ArrayList<>(Collections.singletonList(new Rule(reserveFactor))), false);
     }
 
-    /** Dieselbe Regel, die Rechnung wird aber bei der angegebenen Auswertung abgebrochen. */
+    /**
+     * Dieselbe Regel, die Rechnung wird aber bei der angegebenen Auswertung
+     * abgebrochen, auch wenn die in einem Hilfsthread läuft. Der Optimierer
+     * muss im Thread des Aufrufs laufen.
+     */
     static ToDoubleFunction<Laminat> interruptedAt(int evaluation, ToDoubleFunction<Laminat> reserveFactor) {
-        int[] counter = new int[1];
+        AtomicInteger counter = new AtomicInteger();
+        Thread optimizer = Thread.currentThread();
         return laminat -> {
-            if (++counter[0] == evaluation) {
-                Thread.currentThread().interrupt();
+            if (counter.incrementAndGet() == evaluation) {
+                optimizer.interrupt();
             }
             return reserveFactor.applyAsDouble(laminat);
         };
