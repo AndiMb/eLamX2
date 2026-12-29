@@ -1,0 +1,138 @@
+/*
+ *  This program developed in Java is based on the netbeans platform and is used
+ *  to design and to analyse composite structures by means of analytical and 
+ *  numerical methods.
+ * 
+ *  Further information can be found here:
+ *  http://www.elamx.de
+ *    
+ *  Copyright (C) 2026 Technische Universität Dresden - Andreas Hauffe
+ * 
+ *  This file is part of eLamX².
+ *
+ *  eLamX² is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  eLamX² is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with eLamX².  If not, see <http://www.gnu.org/licenses/>.
+ */
+package de.elamx.batchrun;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.netbeans.api.sendopts.CommandException;
+import org.netbeans.api.sendopts.CommandLine;
+
+public class BatchRunTest {
+
+    private static final File EXAMPLES = new File(System.getProperty("example.files"));
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    private final ByteArrayOutputStream errors = new ByteArrayOutputStream();
+
+    @BeforeClass
+    public static void startModules() {
+        LayerRepository.startModules();
+    }
+
+    @Before
+    public void resetExits() {
+        TestLifecycle.exits = 0;
+    }
+
+    private void run(String... arguments) throws CommandException {
+        CommandLine.getDefault().process(arguments, InputStream.nullInputStream(), new ByteArrayOutputStream(), errors, folder.getRoot());
+    }
+
+    private String runExample(String name, String... options) throws Exception {
+        String[] arguments = new String[options.length + 2];
+        arguments[0] = "-i" + new File(EXAMPLES, name).getAbsolutePath();
+        arguments[1] = "-oaus.txt"; // gilt ab dem Ordner des Aufrufs
+        System.arraycopy(options, 0, arguments, 2, options.length);
+        run(arguments);
+        assertEquals(1, TestLifecycle.exits);
+        return Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+    }
+
+    private static int count(String text, String part) {
+        return text.split(java.util.regex.Pattern.quote(part), -1).length - 1;
+    }
+
+    @Test
+    public void writesTextAndHdf5() throws Exception {
+        String text = runExample("batchexample1.elamx", "-haus.h5");
+        assertEquals(2, count(text, "LAMINATE INFORMATION"));
+        assertEquals(2, count(text, "LAST PLY FAILURE"));
+        byte[] hdf5 = Files.readAllBytes(folder.getRoot().toPath().resolve("aus.h5"));
+        assertEquals("\u0089HDF\r\n", new String(hdf5, 0, 6, StandardCharsets.ISO_8859_1));
+        assertEquals("", errors.toString());
+    }
+
+    @Test
+    public void readsReducedInput() throws Exception {
+        String text = runExample("reducedInputExample1.elamxb", "-b");
+        assertEquals(3, count(text, "LAMINATE INFORMATION"));
+        assertEquals(3, count(text, "LAST PLY FAILURE"));
+    }
+
+    @Test
+    public void outputTypeIsANameOrANumber() throws Exception {
+        String standard = runExample("batchexample1.elamx", "-t0");
+        for (String type : new String[]{"-t1", "-t99", "-tshort"}) {
+            resetExits();
+            String text = runExample("batchexample1.elamx", type);
+            assertTrue(type, text.startsWith("Header"));
+            assertEquals(type, 2, count(text, "LAST PLY FAILURE")); // hat nur die eine Ausgabeart
+        }
+        for (String type : new String[]{"-t-1", "-tStandard"}) {
+            resetExits();
+            assertEquals(type, count(standard, "\n"), count(runExample("batchexample1.elamx", type), "\n"));
+        }
+    }
+
+    @Test
+    public void mistakesEndWithAnExitCode() throws IOException {
+        String input = "-i" + new File(EXAMPLES, "batchexample1.elamx").getAbsolutePath();
+        folder.newFile("kaputt.elamx");
+        String[][] calls = {{input, "-tabc"}, {input, "-o"}, {input, "-ofehlt/aus.txt"}, {input, "-hfehlt/aus.h5"},
+            {"-ifehlt.elamx"}, {"-ikaputt.elamx"}, {"-b", "-ikaputt.elamx"}, {"-oaus.txt"}};
+        for (String[] call : calls) {
+            errors.reset();
+            CommandException ex = assertThrows(String.join(" ", call), CommandException.class, () -> run(call));
+            assertEquals(1, ex.getExitCode());
+            assertFalse(errors.toString().isBlank());
+        }
+        assertEquals(0, TestLifecycle.exits);
+    }
+
+    @Test
+    public void openFilesAreClosedAfterAnError() throws Exception {
+        String input = "-i" + new File(EXAMPLES, "batchexample1.elamx").getAbsolutePath();
+        assertThrows(CommandException.class, () -> run(input, "-oaus.txt", "-hfehlt/aus.h5"));
+        // Unter Windows ließe sich eine offene Datei nicht löschen
+        assertTrue(new File(folder.getRoot(), "aus.txt").delete());
+    }
+}

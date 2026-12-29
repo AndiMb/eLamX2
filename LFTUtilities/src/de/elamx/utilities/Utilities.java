@@ -141,9 +141,7 @@ public class Utilities {
     }
     
     public static String centeredText(String text, int totalWidth) {
-        int textLength = text.length();
-        int padding = (totalWidth - textLength) / 2;
-        int deltaPadding = (totalWidth - textLength) % 2;
-        return String.format("%" + padding + "s%s%" + (padding+deltaPadding) + "s", "*".repeat(padding), text, "*".repeat(padding+deltaPadding));
+        int stars = Math.max(0, totalWidth - text.length());
+        return "*".repeat(stars / 2) + text + "*".repeat(stars - stars / 2);
     }
 }

@@ -27,12 +27,13 @@ package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 
 import de.elamx.clt.CLT_LastPlyFailureResult;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
+import de.elamx.core.BatchOutputWriter;
 import java.io.PrintStream;
 
 /**
  *
  * @author Andreas Hauffe
  */
-public interface LastPlyFailureOutputWriterService {
+public interface LastPlyFailureOutputWriterService extends BatchOutputWriter {
     public void writeResults(PrintStream out, LastPlyFailureModuleData data, CLT_LastPlyFailureResult result);
 }

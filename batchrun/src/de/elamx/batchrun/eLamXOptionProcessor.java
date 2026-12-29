@@ -25,6 +25,9 @@
  */
 package de.elamx.batchrun;
 
+import de.elamx.core.BatchOutputWriter;
+import de.elamx.filesupport.LoadReport;
+import de.elamx.filesupport.ProjectOpener;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.reducedinput.ReducedInputHandler;
 import de.elamx.core.BatchRunService;
@@ -34,35 +37,31 @@ import de.elamx.filesupport.NewFileCreator;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.eLamXLookup;
-import de.elamx.utilities.SecureXml;
+import java.awt.GraphicsEnvironment;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParser;
 import org.netbeans.api.sendopts.CommandException;
 import org.netbeans.spi.sendopts.Env;
 import org.netbeans.spi.sendopts.Option;
 import org.netbeans.spi.sendopts.OptionProcessor;
 import org.openide.*;
-import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 import org.openide.util.Lookup;
+import org.openide.util.NbBundle;
 import org.openide.util.lookup.ServiceProvider;
-import org.xml.sax.SAXException;
 
 /**
  *
@@ -93,111 +92,146 @@ public class eLamXOptionProcessor extends OptionProcessor {
      *
      * @param env Umgebung
      * @param maps Optionen
-     * @throws CommandException
+     * @throws CommandException wenn etwas nicht gelesen, berechnet oder
+     * geschrieben werden konnte
      */
     @Override
     protected void process(Env env, Map<Option, String[]> maps) throws CommandException {
         /*
-        Öffnen der über die Option "-i" übergebenen *.elamx-Datei und Laden
-        in das globale Lookup.
+        Läuft eLamX schon mit demselben Benutzerverzeichnis, reicht NetBeans den
+        Aufruf dorthin weiter. Die Ausgabe geht dann über eine Verbindung statt
+        auf die Konsole. Das Projekt in der Oberfläche darf nicht ersetzt werden.
          */
-        File inputFile = null;
-        if (maps.containsKey(inputOption)) {
-            String fileName = maps.get(inputOption)[0];
-            inputFile = new File(fileName);
-            if (maps.containsKey(reducedInputOption)) {
-                // Neue eLamX-Datei anlegen
-                NewFileCreator.create();
+        if (env.getOutputStream() != System.out && !GraphicsEnvironment.isHeadless()) {
+            throw error(env, "Batch.alreadyRunning");
+        }
+        try {
+            run(env, maps);
+        } catch (IOException ex) {
+            Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.INFO, null, ex);
+            throw error(env, "Batch.failed", ex.getLocalizedMessage());
+        } catch (RuntimeException ex) {
+            Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
+            throw error(env, "Batch.failed", ex);
+        } finally {
+            /*
+            Falls sich Änderungen hinsichtlich des Inputs und somit in der 
+            eLamX-Datei ergeben haben sollten, diese ignorieren und des Änderungs-
+            status auf false setzen. Aktuell muss eine Änderung des Inputs ein
+            Fehler sein. Da die Datei nicht modifiziert werden sollte.
+             */
+            eLamXLookup.getDefault().setModified(false);
+        }
 
-                // Einlesen der reduzierten Eingabedatei
-                try {
-                    SAXParser saxParser = SecureXml.newSAXParser();
-                    ReducedInputHandler handler = new ReducedInputHandler();
-                    saxParser.parse(inputFile, handler);
-                } catch (ParserConfigurationException | SAXException | IOException ex) {
-                    Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
-                }
-            } else {
-                if (inputFile.exists() && inputFile.isFile()) {
-                    FileObject fo = FileUtil.toFileObject(inputFile);
-                    eLamXLookup.getDefault().setFileObject(fo);
-                }
+        // Beenden von eLamX
+        LifecycleManager.getDefault().exit();
+    }
+
+    private static CommandException error(Env env, String key, Object... parameters) {
+        String message = NbBundle.getMessage(eLamXOptionProcessor.class, key, parameters);
+        env.getErrorStream().println(message);
+        return new CommandException(1, message);
+    }
+
+    /** @return Wert der Option, {@code null}, wenn sie nicht angegeben ist */
+    private static String getValue(Map<Option, String[]> maps, Option option, String name) throws IOException {
+        if (!maps.containsKey(option)) {
+            return null;
+        }
+        String[] values = maps.get(option);
+        if (values == null || values.length == 0 || values[0].isEmpty()) {
+            throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.noValue", name));
+        }
+        return values[0];
+    }
+
+    private static File getFile(Env env, String name) {
+        File file = new File(name);
+        return FileUtil.normalizeFile(file.isAbsolute() ? file : new File(env.getCurrentDirectory(), name));
+    }
+
+    private void run(Env env, Map<Option, String[]> maps) throws IOException {
+        String inputName = getValue(maps, inputOption, "-i");
+        String outputName = getValue(maps, outputOption, "-o");
+        String hdf5Name = getValue(maps, hdf5OutputOption, "-h");
+        String type = getValue(maps, outputTypeOption, "-t");
+
+        if (inputName == null) {
+            throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.noValue", "-i"));
+        }
+        Collection<? extends GeneralOutputWriterService> writerServices = Lookup.getDefault().lookupAll(GeneralOutputWriterService.class);
+        String outputType = BatchOutputWriter.STANDARD_TYPE;
+        if (type != null) {
+            outputType = BatchOutputWriter.findType(writerServices, type);
+            if (outputType == null) {
+                throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.unknownType", type,
+                        String.join(", ", BatchOutputWriter.getTypes(writerServices))));
             }
         }
 
-        // Setzen des Output-Streams auf STD-Out
-        PrintStream out = System.out;
-        /*
-        Wenn eine Ausgabedatei mit der Option "-o" übergeben wurde, dann
-        Öffnen des OutputStreams.
-         */
-        if (maps.containsKey(outputOption)) {
-            String fileName = maps.get(outputOption)[0];
-            File outputFile = new File(fileName);
-            try {
-                out = new PrintStream(outputFile);
-            } catch (FileNotFoundException ex) {
-                Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
+        File inputFile = getFile(env, inputName);
+        String md5checksum = getMD5(inputFile);
+        load(inputFile, maps.containsKey(reducedInputOption));
+        for (String message : LoadReport.drain()) {
+            env.getErrorStream().println(message);
+        }
+
+        PrintStream out = outputName == null ? System.out : new PrintStream(getFile(env, outputName), StandardCharsets.UTF_8);
+        try (HDF5Writer hdf5out = hdf5Name == null ? null : openHDF5(getFile(env, hdf5Name))) {
+            write(inputFile, md5checksum, out, BatchOutputWriter.find(writerServices, outputType), hdf5out, outputType);
+            if (outputName != null && out.checkError()) {
+                throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.notWritten", outputName));
+            }
+        } finally {
+            if (out != System.out) {
+                out.close();
             }
         }
+    }
 
-        int outputType = 0;
-        if (maps.containsKey(outputTypeOption)) {
-            outputType = Integer.parseInt(maps.get(outputTypeOption)[0]);
+    private static HDF5Writer openHDF5(File file) throws IOException {
+        try {
+            return new HDF5Writer(file);
+        } catch (IOException ex) {
+            throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.notWritten", file) + " " + ex.getLocalizedMessage(), ex);
         }
+    }
 
-        List<GeneralOutputWriterService> writerServices = new ArrayList<>(Lookup.getDefault().lookupAll(GeneralOutputWriterService.class));
-        GeneralOutputWriterService writerService = writerServices.get(Math.min(Math.max(outputType, 0), writerServices.size() - 1));
-
-        /*
-        Wenn eine hdf5-Ausgabedatei mit der Option "-h" definiert wurde, dann
-        Öffnen des hdf5-Writers
-         */
-        HDF5Writer hdf5out = null;
-        if (maps.containsKey(hdf5OutputOption)) {
-            String hdf5FileName = maps.get(hdf5OutputOption)[0];
-            try {
-                hdf5out = new HDF5Writer(new File(hdf5FileName));
-            } catch (IOException ex) {
-                throw (CommandException) new CommandException(1, "HDF5-Datei kann nicht angelegt werden: " + hdf5FileName).initCause(ex);
-            }
+    private static String getMD5(File inputFile) throws IOException {
+        if (!inputFile.isFile()) {
+            throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.noFile", inputFile));
         }
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(Files.readAllBytes(inputFile.toPath())));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
 
-        int hdf5OutputType = 0;
-        List<HDF5OutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5OutputWriterService.class));
-        HDF5OutputWriterService hdf5WriterService = hdf5WriterServices.get(Math.min(Math.max(hdf5OutputType, 0), hdf5WriterServices.size() - 1));
+    private static void load(File inputFile, boolean reducedInput) throws IOException {
+        if (reducedInput) {
+            // Neue eLamX-Datei anlegen
+            NewFileCreator.create();
+            // Einlesen der reduzierten Eingabedatei
+            ReducedInputHandler.load(inputFile);
+        } else {
+            FileUtil.refreshFor(inputFile);
+            ProjectOpener.load(FileUtil.toFileObject(inputFile));
+        }
+    }
 
-        // Schreiben des Headers
+    private static void write(File inputFile, String md5checksum, PrintStream out, GeneralOutputWriterService writerService,
+            HDF5Writer hdf5out, String outputType) {
         Date date = new Date();
-        
-        String md5checksum = null;
-        if (inputFile != null) {
-            byte[] data = null;
-            try {
-                data = Files.readAllBytes(inputFile.toPath());
-            } catch (IOException ex) {
-                throw (CommandException) new CommandException(1, "Eingabedatei kann nicht gelesen werden: " + inputFile).initCause(ex);
-            }
-            byte[] hash = null;
-            try {
-                hash = MessageDigest.getInstance("MD5").digest(data);
-            } catch (NoSuchAlgorithmException ex) {
-                Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
-            }
-            md5checksum = HexFormat.of().formatHex(hash);            
-        }
-        
         writerService.writeHeader(out, inputFile, md5checksum, date);
 
-        // Schreiben des Headers der hdf5-Datei
+        HDF5OutputWriterService hdf5WriterService = null;
         if (hdf5out != null) {
+            hdf5WriterService = Lookup.getDefault().lookup(HDF5OutputWriterService.class);
             hdf5WriterService.writeHeader(hdf5out, inputFile, md5checksum, date);
-        }
 
-        // Schleife über alle in der eLamX-Datei enthaltenen Materialien
-        if (hdf5out != null) {
+            // Schleife über alle in der eLamX-Datei enthaltenen Materialien
             for (Material mat : eLamXLookup.getDefault().lookupAll(Material.class)) {
-                // Schreiben der Materialinformationen in hdf5-Datei
                 hdf5WriterService.writeMaterialInformation(hdf5out, mat);
             }
         }
@@ -217,26 +251,5 @@ public class eLamXOptionProcessor extends OptionProcessor {
                 tos.performBatchTasksAndOutput(lam, out, hdf5out, outputType);
             }
         }
-
-        // Schließen des OutputStreams
-        if (out != System.out) {
-            out.close();
-        }
-
-        // Schließen der hdf5-Datei
-        if (hdf5out != null) {
-            hdf5out.close();
-        }
-
-        /*
-        Falls sich Änderungen hinsichtlich des Inputs und somit in der 
-        eLamX-Datei ergeben haben sollten, diese ignorieren und des Änderungs-
-        status auf false setzen. Aktuell muss eine Änderung des Inputs ein
-        Fehler sein. Da die Datei nicht modifiziert werden sollte.
-         */
-        eLamXLookup.getDefault().setModified(false);
-
-        // Beenden von eLamX
-        LifecycleManager.getDefault().exit();
     }
 }

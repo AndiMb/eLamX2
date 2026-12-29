@@ -39,6 +39,11 @@ import org.openide.util.lookup.ServiceProvider;
 public class CalculationOutputWriterServiceImpl implements CalculationOutputWriterService{
 
     @Override
+    public String getOutputType() {
+        return "short";
+    }
+
+    @Override
     public void writeResults(PrintStream out, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results) {
         out.println("Calculation Output for " + data.getLaminat().getName());
     }

@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 
+import de.elamx.core.BatchOutputWriter;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
@@ -33,9 +34,7 @@ import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -47,7 +46,7 @@ import org.openide.util.lookup.ServiceProvider;
 public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends LastPlyFailureModuleData> col = laminate.getLookup().lookupAll(LastPlyFailureModuleData.class);
         if (col.isEmpty()) {
             return;
@@ -57,13 +56,11 @@ public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
             clt_lam = new CLT_Laminate(laminate);
         }
 
-        List<LastPlyFailureOutputWriterService> writerServices = new ArrayList<>(Lookup.getDefault().lookupAll(LastPlyFailureOutputWriterService.class));
-        LastPlyFailureOutputWriterService outputWriter = writerServices.get(Math.min(Math.max(outputType, 0),writerServices.size()-1));
+        LastPlyFailureOutputWriterService outputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(LastPlyFailureOutputWriterService.class), outputType);
 
         HDF5LastPlyFailureOutputWriterService hdf5OutputWriter = null;
         if (hdf5writer != null) {
-            List<HDF5LastPlyFailureOutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5LastPlyFailureOutputWriterService.class));
-            hdf5OutputWriter = hdf5WriterServices.get(Math.min(Math.max(outputType, 0), hdf5WriterServices.size() - 1));
+            hdf5OutputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(HDF5LastPlyFailureOutputWriterService.class), outputType);
         }
 
         for (LastPlyFailureModuleData data : col) {

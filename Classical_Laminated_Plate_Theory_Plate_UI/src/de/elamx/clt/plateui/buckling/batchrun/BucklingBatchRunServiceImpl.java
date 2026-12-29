@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
+import de.elamx.core.BatchOutputWriter;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.Buckling;
@@ -33,10 +34,8 @@ import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
@@ -50,7 +49,7 @@ public class BucklingBatchRunServiceImpl implements BatchRunService{
     
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends BucklingModuleData> col = laminate.getLookup().lookupAll(BucklingModuleData.class);
         if (col.isEmpty()){
             return;
@@ -60,13 +59,11 @@ public class BucklingBatchRunServiceImpl implements BatchRunService{
             clt_lam = new CLT_Laminate(laminate);
         }
         
-        List<BucklingOutputWriterService> writerServices = new ArrayList<>(Lookup.getDefault().lookupAll(BucklingOutputWriterService.class));
-        BucklingOutputWriterService outputWriter = writerServices.get(Math.min(Math.max(outputType, 0),writerServices.size()-1));
+        BucklingOutputWriterService outputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(BucklingOutputWriterService.class), outputType);
 
         HDF5BucklingOutputWriterService hdf5OutputWriter = null;
         if (hdf5writer != null) {
-            List<HDF5BucklingOutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5BucklingOutputWriterService.class));
-            hdf5OutputWriter = hdf5WriterServices.get(Math.min(Math.max(outputType, 0), hdf5WriterServices.size() - 1));
+            hdf5OutputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(HDF5BucklingOutputWriterService.class), outputType);
         }
 
         double minEV = Double.MAX_VALUE;

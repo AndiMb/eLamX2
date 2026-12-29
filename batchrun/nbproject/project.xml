@@ -131,6 +131,11 @@
                         <compile-dependency/>
                     </test-dependency>
                     <test-dependency>
+                        <code-name-base>de.elamx.batchrun.output</code-name-base>
+                        <recursive/>
+                        <compile-dependency/>
+                    </test-dependency>
+                    <test-dependency>
                         <code-name-base>de.elamx.clt</code-name-base>
                         <recursive/>
                         <compile-dependency/>
