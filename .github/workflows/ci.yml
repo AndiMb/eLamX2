@@ -114,6 +114,19 @@ jobs:
           installed="$(cygpath -u "$target")"
           .github/scripts/smoke-test.sh "$installed/bin/elamx64.exe" "$installed/jre/release"
 
+      # Module (NBM) für das Update-Center im Programm, siehe README
+      - name: Update-Pakete bauen
+        if: runner.os == 'Linux'
+        run: ant $ANT_ARGS update-center
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: update-pakete
+          path: build/updates/*
+          if-no-files-found: error
+          retention-days: 7
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paket-${{ matrix.name }}
@@ -149,6 +162,12 @@ jobs:
           mv "$RUNNER_TEMP/SHA256SUMS.txt" .
           cat SHA256SUMS.txt
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: update-pakete
+          path: updates
+
       - name: Release-Entwurf anlegen
         if: github.ref_type == 'tag'
         run: |
@@ -160,7 +179,7 @@ jobs:
           if [ -z "$draft" ]; then
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/* updates/* --clobber
 
       - name: Nightly ersetzen
         if: github.ref_type == 'branch'
