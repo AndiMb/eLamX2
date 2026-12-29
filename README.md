@@ -34,7 +34,7 @@ A documentation of the theory and usage of eLamX² can be found in the [wiki](ht
 
 ### Updates
 
-The update center of eLamX² loads its packages from the latest GitHub release. The CI builds them with `ant update-center` and attaches them to the release of every tag `v*`: one NBM file per module and a catalog with the SHA-512 checksum of each file. eLamX² does not install a package that does not match its checksum.
+The update center of eLamX² loads its packages from the latest GitHub release. The CI builds them with `ant update-center` for every tag `v*`. The catalog with the address and the SHA-512 checksum of each package is attached to the release itself, the packages (one NBM file per module) to the pre-release `updates-<version>`, so that they do not hide the downloads. eLamX² does not install a package that does not match its checksum.
 
 - A module is only offered as an update if its `OpenIDE-Module-Specification-Version` was raised.
 - Updates replace the modules of eLamX², but neither the Java runtime nor the NetBeans Platform. When the platform changes, change `updates.catalog` in `nbproject/project.properties` and the address in `Core/src/de/elamx/core/Bundle.properties`, so that older installations are not offered modules that do not fit.

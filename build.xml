@@ -69,7 +69,7 @@
         <delete file="${build.updates.dir}/updates.xml"/>
         <delete dir="${build.updates.dir}/licenses"/>
         <makeupdatedesc desc="${build.updates.dir}/${updates.catalog}" automaticgrouping="true" uselicenseurl="false"
-                        distbase="https://github.com/AndiMb/eLamX2/releases/download/v${elamxversion}">
+                        distbase="https://github.com/AndiMb/eLamX2/releases/download/updates-${elamxversion}">
             <fileset dir="${build.updates.dir}" includes="*.nbm"/>
             <updaterjar>
                 <resources refid="updater.jar"/>
@@ -249,17 +249,20 @@
             </concat>
         </loadresource>
         
-        <echo level="info">Start creating JRE from ${java.home}/jmods</echo>
+        <!-- Für ein anderes Betriebssystem (macOS unter Linux) die Module dieses Systems angeben -->
+        <property name="jlink.jmods" value="${java.home}/jmods"/>
+        <property name="jlink.strip" value="--strip-debug"/>
+        <echo level="info">Start creating JRE from ${jlink.jmods}</echo>
 
         <exec executable="${java.home}/bin/jlink${jlinkext}" failonerror="true">
             <env key="JAVA_HOME" path="${java.home}"/>
-            <arg value="--strip-debug"/>
+            <arg value="${jlink.strip}"/>
             <arg value="--no-header-files"/>
             <arg value="--no-man-pages"/>
             <arg value="--output"/>
             <arg value="${temp.dir.rest}/${elamxjdk.dir}"/>
             <arg value="--module-path"/>
-            <arg value="${java.home}/jmods"/>
+            <arg value="${jlink.jmods}"/>
             <arg value="--add-modules"/>
             <arg value="${jlink-modules}"/>
             <arg value="--include-locales=${jlink-locales}"/>
