@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.stiffenerui;
 
+import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.Input;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plateui.stiffenerui.wizard.StiffenerPropertiesWizardIterator;
@@ -32,6 +33,8 @@ import java.awt.Component;
 import java.beans.PropertyVetoException;
 import java.text.MessageFormat;
 import javax.swing.ActionMap;
+import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
 import javax.swing.JPopupMenu;
 import org.netbeans.swing.outline.DefaultOutlineModel;
 import org.openide.DialogDisplayer;
@@ -86,6 +89,13 @@ public class StiffenerPanel extends javax.swing.JPanel implements ExplorerManage
         outlineView.getNodePopupFactory().setShowQuickFilter(false);
         if (input != null) {
             explorerManager.setRootContext(new StiffenersNode(input));
+        }
+        if (input instanceof BucklingInput buckling) {
+            JCheckBox loadCheckBox = new JCheckBox(NbBundle.getMessage(StiffenerPanel.class, "StiffenerPanel.stiffenerLoadCheckBox.text"), buckling.isStiffenerLoad());
+            loadCheckBox.setToolTipText(NbBundle.getMessage(StiffenerPanel.class, "StiffenerPanel.stiffenerLoadCheckBox.toolTipText"));
+            loadCheckBox.addActionListener(e -> buckling.setStiffenerLoad(loadCheckBox.isSelected()));
+            loadCheckBox.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+            add(loadCheckBox, java.awt.BorderLayout.PAGE_START);
         }
     }
 

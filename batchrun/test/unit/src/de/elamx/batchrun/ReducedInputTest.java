@@ -36,6 +36,8 @@ import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.NewFileCreator;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.ELamXObject;
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.reducedinput.ReducedInputHandler;
@@ -43,6 +45,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import org.junit.After;
 import org.junit.Before;
@@ -133,6 +136,23 @@ public class ReducedInputTest {
             assertEquals(constant, laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
             assertEquals(constant, laminate.getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput().isKeepHygrothermalConstant());
         }
+    }
+
+    @Test
+    public void shapeFunctionsOfBuckling() throws IOException {
+        String buckling = "<buckling name=\"B\"><loadcase>A</loadcase><length>500</length><width>400</width><bcx>0</bcx><bcy>1</bcy><n>8</n>%s</buckling></laminate>";
+        for (String ansatz : new String[]{"", "<ansatz>beam</ansatz>", "<ansatz> Legendre </ansatz>"}) {
+            eLamXLookup.getDefault().lookupAll(Laminat.class).forEach(eLamXLookup.getDefault()::remove);
+            load(FILE.replace("</laminate>", String.format(buckling, ansatz)));
+            assertEquals(List.of(), LoadReport.drain());
+            Collection<? extends BucklingModuleData> data = eLamXLookup.getDefault().lookup(Laminat.class).getLookup().lookupAll(BucklingModuleData.class);
+            assertEquals(2, data.size()); // das unsymmetrische Laminat rechnet auch mit D tilde
+            for (BucklingModuleData b : data) {
+                assertEquals(ansatz.contains("L") ? Ansatz.LEGENDRE : Ansatz.BEAM, b.getBucklingInput().getAnsatz());
+            }
+        }
+        eLamXLookup.getDefault().lookupAll(Laminat.class).forEach(eLamXLookup.getDefault()::remove);
+        assertThrows(IOException.class, () -> load(FILE.replace("</laminate>", String.format(buckling, "<ansatz>sinus</ansatz>"))));
     }
 
     @Test

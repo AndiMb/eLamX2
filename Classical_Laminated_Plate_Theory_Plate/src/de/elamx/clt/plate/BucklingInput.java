@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plate;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
@@ -40,12 +41,17 @@ public class BucklingInput extends Input{
     public static final String PROP_NX = "nx";
     public static final String PROP_NY = "ny";
     public static final String PROP_NXY = "nxy";
+    public static final String PROP_STIFFENERLOAD = "stiffenerLoad";
     private double nx;
     private double ny;
     private double nxy;
+    private boolean stiffenerLoad = false;
 
+    @SuppressWarnings("this-escape")
     public BucklingInput() {
-        this(500.0, 500.0, 1.0, 0.0, 0.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, 10, 10);
+        this(500.0, 500.0, 1.0, 0.0, 0.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, Ansatz.LEGENDRE.getDefaultTerms(), Ansatz.LEGENDRE.getDefaultTerms());
+        setAnsatz(Ansatz.LEGENDRE);
+        stiffenerLoad = true;
     }
 
     public BucklingInput(double length, double width, double nx, double ny, double nxy, DMatrixService dMatService,
@@ -104,9 +110,29 @@ public class BucklingInput extends Input{
         firePropertyChange(PROP_NXY, oldNxy, nxy);
     }
 
+    /**
+     * Die Steifen werden mit der Platte gedehnt und tragen dadurch selbst
+     * Längskraft, N = E*A*eps. Die Dehnung folgt aus nx, ny und nxy und der
+     * Scheibensteifigkeit des Laminats. nx, ny und nxy sind weiterhin nur die
+     * Kraftflüsse in der Haut, die Kraft der Steifen kommt dazu. Ohne diese
+     * Angabe bleibt die Steife beim Mitbeulen unbelastet, die Beullast ist dann
+     * zu hoch.
+     */
+    public boolean isStiffenerLoad() {
+        return stiffenerLoad;
+    }
+
+    public void setStiffenerLoad(boolean stiffenerLoad) {
+        boolean oldStiffenerLoad = this.stiffenerLoad;
+        this.stiffenerLoad = stiffenerLoad;
+        firePropertyChange(PROP_STIFFENERLOAD, oldStiffenerLoad, stiffenerLoad);
+    }
+
     @Override
     public Input copy() {
-        Input in = new BucklingInput(getLength(), getWidth(), nx, ny, nxy, getDMatrixService(), getBcx(), getBcy(), getM(), getN());
+        BucklingInput in = new BucklingInput(getLength(), getWidth(), nx, ny, nxy, getDMatrixService(), getBcx(), getBcy(), getM(), getN());
+        in.setAnsatz(getAnsatz());
+        in.setStiffenerLoad(stiffenerLoad);
         for (StiffenerProperties ss : getStiffenerProperties()){
             in.addStiffenerProperty(ss.getCopy());
         }

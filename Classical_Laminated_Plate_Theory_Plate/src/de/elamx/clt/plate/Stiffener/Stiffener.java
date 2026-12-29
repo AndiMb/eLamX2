@@ -27,6 +27,7 @@ package de.elamx.clt.plate.Stiffener;
 
 import de.elamx.clt.plate.Boundary.Boundary;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
+import java.util.function.IntToDoubleFunction;
 
 /**
  *
@@ -58,8 +59,24 @@ public abstract class Stiffener {
         return props_;
     }
 
+    /** Werte der Ansatzfunktionen an der Steife. */
+    static double[] getValues(int number, IntToDoubleFunction function) {
+        double[] values = new double[number];
+        for (int i = 0; i < number; i++) {
+            values[i] = function.applyAsDouble(i);
+        }
+        return values;
+    }
+
     public abstract void addStiffness(double[][] kmat, int m, int n, Boundary bx, Boundary by);
     
+    /**
+     * Arbeit der Längskraft der Steife, wenn sie sich mit der Platte biegt.
+     *
+     * @param force Längskraft, für Druck negativ
+     */
+    public abstract void addLoad(double[][] kgmat, double force, int m, int n, Boundary bx, Boundary by);
+
     public abstract void addMass(double[][] mmat, int m, int n, Boundary bx, Boundary by);
     
     public void addStiffnessAndMass(double[][] kmat, double[][] mmat, int m, int n, Boundary bx, Boundary by) {

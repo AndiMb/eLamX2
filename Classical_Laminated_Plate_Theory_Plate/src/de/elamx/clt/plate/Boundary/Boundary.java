@@ -81,6 +81,13 @@ public abstract class Boundary {
         }
     }
 
+    /** Für Ansätze ohne Balken-Eigenformen, die Integrale belegt die abgeleitete Klasse. */
+    Boundary(double length){
+        a_ = length;
+        ca_ = null;
+        cb_ = null;
+    }
+
     /**
      * Beiwert ca des Anteils, der bei x = a am größten ist. Wo sich c3 und c4
      * fast aufheben, reichen ihre 16 Stellen dafür nicht. Dann wird er aus dem
@@ -95,6 +102,12 @@ public abstract class Boundary {
     }
 
     public double getA(){return a_;}
+
+    /**
+     * Symmetrie der Ansatzfunktion zur Mitte: 1 gerade, -1 ungerade, 0 keine
+     * oder nicht bekannt.
+     */
+    public int getParity(int i){return 0;}
 
     protected abstract void initArrays();
 
@@ -260,6 +273,23 @@ public abstract class Boundary {
         return IdX2dX2_[i][p]/a_/a_/a_;
     }
 
+    /** Integral zweier Ansatzfunktionen, etwa {@code by::IXX}. */
+    public interface Integral {
+        double get(int i, int p);
+    }
+
+    /** Werte eines Integrals für die ersten Ansatzfunktionen, zum schnellen Füllen der Matrizen. */
+    public static double[][] getMatrix(int number, Integral integral){
+        double[][] matrix = new double[number][number];
+        for (int i = 0; i < number; i++){
+            for (int p = 0; p < number; p++){
+                matrix[i][p] = integral.get(i, p);
+            }
+        }
+        return matrix;
+    }
+
+    // Beiwerte der Balken-Eigenformen, andere Ansätze haben sie nicht
     public double getCv(int i){return cv_[i];}
     public double getC1(int i){return c1_[i];}
     public double getC2(int i){return c2_[i];}

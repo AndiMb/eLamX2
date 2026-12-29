@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plate;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
@@ -36,8 +37,10 @@ import org.openide.util.Lookup;
  */
 public class VibrationInput extends Input{
 
+    @SuppressWarnings("this-escape")
     public VibrationInput() {
-        this(500.0, 500.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, 10, 10);
+        this(500.0, 500.0, Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), 0, 0, Ansatz.LEGENDRE.getDefaultTerms(), Ansatz.LEGENDRE.getDefaultTerms());
+        setAnsatz(Ansatz.LEGENDRE);
     }
 
     public VibrationInput(double length, double width, DMatrixService dMatService, int bcx, int bcy, int m, int n) {
@@ -47,6 +50,7 @@ public class VibrationInput extends Input{
     @Override
     public Input copy() {
         VibrationInput in = new VibrationInput(getLength(), getWidth(), getDMatrixService(), getBcx(), getBcy(), getM(), getN());
+        in.setAnsatz(getAnsatz());
         for (StiffenerProperties ss : getStiffenerProperties()){
             in.addStiffenerProperty(ss.getCopy());
         }

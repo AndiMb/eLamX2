@@ -25,6 +25,9 @@
  */
 package de.elamx.clt.plateui.deformation.optimizationservices;
 
+import de.elamx.clt.plateui.buckling.optimizationservices.AnsatzPropertyEditorSupport;
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.MinimalDeformationReserveFactorImpl;
@@ -134,6 +137,11 @@ public class DeformationConstraintDefinitionNode extends AbstractNode implements
             mProp.setDisplayName(NbBundle.getMessage(InputPanel.class, "InputPanel.jLabel8.text"));
             mProp.setPropertyEditorClass(TermPropertyEditorSupport.class);
             geometryProp.put(mProp);
+            
+            PropertySupport.Reflection<Ansatz> ansatzProp = new PropertySupport.Reflection<>(data.getInput(), Ansatz.class, DeformationInput.PROP_ANSATZ);
+            ansatzProp.setDisplayName(AnsatzComboBox.getLabel());
+            ansatzProp.setPropertyEditorClass(AnsatzPropertyEditorSupport.class);
+            geometryProp.put(ansatzProp);
             
             
         } catch (NoSuchMethodException ex) {

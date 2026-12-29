@@ -120,6 +120,24 @@ public class BatchRunTest {
         assertEquals("", errors.toString());
     }
 
+    /** Nur Legendre-Polynome und mittragende Steifen stehen in der Ausgabe, alte Dateien behalten ihren Text. */
+    @Test
+    public void namesTheShapeFunctionsOfBuckling() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        int plates = count(xml, "<buckling ");
+        assertTrue(plates > 0);
+        for (String ansatz : new String[]{"", "<ansatz>LEGENDRE</ansatz>"}) {
+            File input = folder.newFile("eingabe" + ansatz.length() + ".elamx");
+            Files.writeString(input.toPath(), xml.replaceAll("(?s)(<buckling .*?</n>)", "$1" + ansatz));
+            run("-i" + input, "-oaus.txt", "-haus.h5");
+            String text = Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+            assertEquals(plates, count(text, "critical load\n") + count(text, "critical load\r\n"));
+            assertEquals(ansatz.isEmpty() ? 0 : plates, count(text, "Shape functions: Legendre polynomials"));
+            String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+            assertEquals(!ansatz.isEmpty(), hdf5.contains("shape functions"));
+        }
+    }
+
     /** Sandwiches gehören zu keinem Laminat und folgen am Ende. */
     @Test
     public void calculatesSandwiches() throws Exception {

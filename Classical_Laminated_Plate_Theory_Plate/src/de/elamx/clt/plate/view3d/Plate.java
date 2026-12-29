@@ -29,12 +29,7 @@ import de.view3d.scene.ColorRGBA;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
 import de.elamx.clt.plate.Boundary.Boundary;
-import de.elamx.clt.plate.Boundary.Boundary_CC_200;
-import de.elamx.clt.plate.Boundary.Boundary_CF_200;
-import de.elamx.clt.plate.Boundary.Boundary_FF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SC_200;
-import de.elamx.clt.plate.Boundary.Boundary_SF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SS_200;
+import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Input;
 import de.view3d.View3DProperties;
 import java.util.List;
@@ -93,54 +88,10 @@ public abstract class Plate <T extends Input>{
         m = input.getM();
         n = input.getN();
 
-        // create new object boundary x-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        switch (input.getBcx()) {
-            case 0:
-                bx = new Boundary_SS_200(length, m);
-                break;
-            case 1:
-                bx = new Boundary_CC_200(length, m);
-                break;
-            case 2:
-                bx = new Boundary_CF_200(length, m);
-                break;
-            case 3:
-                bx = new Boundary_FF_200(length, m);
-                break;
-            case 4:
-                bx = new Boundary_SC_200(length, m);
-                break;
-            case 5:
-                bx = new Boundary_SF_200(length, m);
-                break;
-            default:
-                bx = new Boundary_SS_200(length, m);
-        }
-        // create new object boundary y-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        switch (input.getBcy()) {
-            case 0:
-                by = new Boundary_SS_200(width, n);
-                break;
-            case 1:
-                by = new Boundary_CC_200(width, n);
-                break;
-            case 2:
-                by = new Boundary_CF_200(width, n);
-                break;
-            case 3:
-                by = new Boundary_FF_200(width, n);
-                break;
-            case 4:
-                by = new Boundary_SC_200(width, n);
-                break;
-            case 5:
-                by = new Boundary_SF_200(width, n);
-                break;
-            default:
-                by = new Boundary_SS_200(width, n);
-        }
+
+        PlateBoundaries boundaries = PlateBoundaries.create(input, m, n);
+        bx = boundaries.x();
+        by = boundaries.y();
 
         // Netzerzeugung
 

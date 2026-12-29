@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.BucklingResult;
@@ -73,6 +74,14 @@ public class HDF5BucklingOutputWriterServiceImpl implements HDF5BucklingOutputWr
         termNumber.put("n (y)", data.getBucklingInput().getN());
         
         hdf5writer.writeCompound(inputGroup.concat("/term number"), termNumber);        
+
+        // Nur bei neuen Einstellungen, damit bestehende Ausgaben gleich bleiben
+        if (data.getBucklingInput().getAnsatz() != Ansatz.BEAM) {
+            hdf5writer.write(inputGroup.concat("/shape functions"), "Legendre polynomials");
+        }
+        if (data.getBucklingInput().isStiffenerLoad() && !data.getBucklingInput().getStiffenerProperties().isEmpty()) {
+            hdf5writer.write(inputGroup.concat("/stiffeners carry load"), "yes");
+        }
 
         double[][] dmat = data.getBucklingInput().getDMatrixService().getDMatrix(data.getLaminat().getLookup().lookup(CLT_Laminate.class));
         String dMatrixOption = data.getBucklingInput().getDMatrixService().getBatchRunOutput();

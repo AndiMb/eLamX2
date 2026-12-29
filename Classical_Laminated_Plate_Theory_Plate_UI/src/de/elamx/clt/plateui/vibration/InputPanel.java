@@ -76,6 +76,9 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             bcyComboBox.addItemListener(this);
             DMatrixSelection.fill(dMatrixComboBox, input.getDMatrixService());
             dMatrixComboBox.addItemListener(this);
+            ansatzComboBox.setSelectedItem(input.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
+            ansatzComboBox.addItemListener(this);
             termsSpinnerX.setEditor(new DecimalSpinnerEditor(termsSpinnerX));
             termsSpinnerY.setEditor(new DecimalSpinnerEditor(termsSpinnerY));
             termsSpinnerX.setValue(input.getM());
@@ -108,6 +111,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         showDMatrixButton = new javax.swing.JButton();
         jLabel6 = new javax.swing.JLabel();
         termsSpinnerY = new javax.swing.JSpinner();
+        ansatzLabel = new javax.swing.JLabel();
+        ansatzComboBox = new de.elamx.clt.plateui.AnsatzComboBox();
+
+        org.openide.awt.Mnemonics.setLocalizedText(ansatzLabel, de.elamx.clt.plateui.AnsatzComboBox.getLabel());
 
         org.openide.awt.Mnemonics.setLocalizedText(jLabel1, org.openide.util.NbBundle.getMessage(InputPanel.class, "InputPanel.jLabel1.text")); // NOI18N
 
@@ -174,6 +181,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(ansatzLabel)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(ansatzComboBox, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addComponent(DmatrixOptionsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -223,6 +234,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
                     .addComponent(jLabel6)
                     .addComponent(termsSpinnerY, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(ansatzLabel)
+                    .addComponent(ansatzComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(DmatrixOptionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -233,6 +248,8 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
     }//GEN-LAST:event_showDMatrixButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private de.elamx.clt.plateui.AnsatzComboBox ansatzComboBox;
+    private javax.swing.JLabel ansatzLabel;
     private javax.swing.JPanel DmatrixOptionsPanel;
     private javax.swing.JComboBox<Integer> bcxComboBox;
     private javax.swing.JComboBox<Integer> bcyComboBox;
@@ -275,6 +292,9 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             input.setBcy(bcyComboBox.getSelectedIndex());
         } else if (o == dMatrixComboBox) {
             input.setDMatrixService(dMatrixComboBox.getItemAt(dMatrixComboBox.getSelectedIndex()));
+        } else if (o == ansatzComboBox) {
+            input.setAnsatz(ansatzComboBox.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
         }
     }
 }

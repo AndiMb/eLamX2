@@ -25,6 +25,7 @@
  */
 package de.elamx.sandwichui;
 
+import de.elamx.core.FormPanel;
 import de.elamx.laminate.ELamXObject;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
@@ -36,9 +37,7 @@ import de.elamx.sandwich.SandwichInput;
 import de.elamx.sandwich.Structure;
 import java.awt.CardLayout;
 import java.awt.Component;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.Dimension;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
@@ -93,35 +92,35 @@ final class InputPanel extends JTabbedPane implements LookupListener, PropertyCh
         eLamXLookup.getDefault().removePropertyChangeListener(this);
     }
 
-    private static String text(String key) {
+    static String text(String key) {
         return NbBundle.getMessage(InputPanel.class, "InputPanel." + key);
     }
 
     /** Zeilen aus Beschriftung und Feld */
-    private static final class Form extends JPanel {
+    private static final class Form extends FormPanel {
 
-        private int row;
-
-        Form() {
-            super(new GridBagLayout());
+        /** Zahlenfeld oder gleich breite Auswahl */
+        void add(String key, JComponent field) {
+            addRow(label(key, field), field);
         }
 
-        void add(String key, JComponent field) {
+        /** Auswahl mit langen Einträgen. Sie füllt den Platz, verbreitert die Spalte aber nicht. */
+        void addWide(String key, JComboBox<?> box) {
+            box.setPreferredSize(new Dimension(120, box.getPreferredSize().height));
+            addWideRow(label(key, box), box);
+        }
+
+        private static JLabel label(String key, JComponent field) {
             JLabel label = new JLabel(text(key));
             label.setLabelFor(field);
-            String tip = NbBundle.getMessage(InputPanel.class, "InputPanel." + key + ".tip");
+            String tip = text(key + ".tip");
             label.setToolTipText(tip.isEmpty() ? null : tip);
-            field.setToolTipText(tip.isEmpty() ? null : tip);
-            add(label, new GridBagConstraints(0, row, 1, 1, 0.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.NONE, new Insets(3, 8, 3, 8), 0, 0));
-            add(field, new GridBagConstraints(1, row++, 1, 1, 1.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.HORIZONTAL, new Insets(3, 0, 3, 8), 0, 0));
+            field.setToolTipText(label.getToolTipText());
+            return label;
         }
 
-        void addWide(JComponent component) {
-            add(component, new GridBagConstraints(0, row++, 2, 1, 1.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.HORIZONTAL, new Insets(3, 8, 3, 8), 0, 0));
-        }
-
-        Form fill() {
-            add(new JLabel(), new GridBagConstraints(0, row, 2, 1, 1.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.BOTH, new Insets(0, 0, 0, 0), 0, 0));
+        Form arranged() {
+            arrange();
             return this;
         }
     }
@@ -153,13 +152,11 @@ final class InputPanel extends JTabbedPane implements LookupListener, PropertyCh
 
     private JComponent createStructure() {
         Form form = new Form();
-        form.add("structure", comboBox(Structure.values(), input.getStructure(), s -> text("structure." + s), input::setStructure));
+        form.addWide("structure", comboBox(Structure.values(), input.getStructure(), s -> text("structure." + s), input::setStructure));
         addQuantities(form, Quantity.LENGTH, Quantity.WIDTH);
         Function<Laminat, String> name = l -> l == null ? text("noLaminate") : l.getName();
         upper.setRenderer(renderer(name));
         lower.setRenderer(renderer(name));
-        // Ein langer Name soll die Spalte nicht verbreitern
-        upper.setPrototypeDisplayValue(null);
         upper.setName("upper");
         lower.setName("lower");
         upper.addActionListener(e -> select(data::setUpperLaminate, upper));
@@ -167,12 +164,12 @@ final class InputPanel extends JTabbedPane implements LookupListener, PropertyCh
         mirrored.setName("mirrored");
         mirrored.setToolTipText(text("mirrored.tip"));
         mirrored.addActionListener(e -> data.setMirrored(mirrored.isSelected()));
-        form.add("upper", upper);
+        form.addWide("upper", upper);
         form.addWide(mirrored);
-        form.add("lower", lower);
+        form.addWide("lower", lower);
         addQuantities(form, Quantity.CORE_THICKNESS);
         form.add("mesh", comboBox(MeshQuality.values(), input.getMesh(), m -> text("mesh." + m), input::setMesh));
-        return form.fill();
+        return form.arranged();
     }
 
     private void select(Consumer<Laminat> target, JComboBox<Laminat> box) {
@@ -189,14 +186,14 @@ final class InputPanel extends JTabbedPane implements LookupListener, PropertyCh
                 selected.getValues().forEach(input::set);
             }
         });
-        form.add("template", template);
+        form.addWide("template", template);
         for (Quantity quantity : Quantity.values()) {
             if (quantity.isCoreProperty()) {
                 addQuantities(form, quantity);
             }
         }
         addQuantities(form, Quantity.CORE_ANGLE);
-        return form.fill();
+        return form.arranged();
     }
 
     private JComponent createPlateLoads() {
@@ -208,13 +205,13 @@ final class InputPanel extends JTabbedPane implements LookupListener, PropertyCh
             form.add("edge" + e, box);
         }
         addQuantities(form, Quantity.PRESSURE, Quantity.NX, Quantity.NY, Quantity.NXY);
-        return form.fill();
+        return form.arranged();
     }
 
     private JComponent createBendingLoads() {
         Form form = new Form();
         addQuantities(form, Quantity.SUPPORT_SPAN, Quantity.LOAD_SPAN, Quantity.FORCE, Quantity.PAD_WIDTH);
-        return form.fill();
+        return form.arranged();
     }
 
     private void update() {

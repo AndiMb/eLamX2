@@ -19,6 +19,11 @@
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace max="-2" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
+                  <Group type="102" alignment="0" attributes="0">
+                      <Component id="ansatzLabel" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="ansatzComboBox" max="32767" attributes="0"/>
+                  </Group>
                   <Component id="DmatrixOptionsPanel" max="32767" attributes="0"/>
                   <Group type="102" attributes="0">
                       <Group type="103" groupAlignment="0" attributes="0">
@@ -80,6 +85,11 @@
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component id="jLabel6" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="termsSpinnerY" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                  <Component id="ansatzLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                  <Component id="ansatzComboBox" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace max="-2" attributes="0"/>
               <Component id="DmatrixOptionsPanel" min="-2" max="-2" attributes="0"/>
@@ -268,6 +278,15 @@
           <SpinnerModel initial="10" maximum="20" minimum="1" numberType="java.lang.Integer" stepSize="1" type="number"/>
         </Property>
       </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="ansatzLabel">
+      <Properties>
+        <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+          <Connection code="de.elamx.clt.plateui.AnsatzComboBox.getLabel()" type="code"/>
+        </Property>
+      </Properties>
+    </Component>
+    <Component class="de.elamx.clt.plateui.AnsatzComboBox" name="ansatzComboBox">
     </Component>
   </SubComponents>
 </Form>

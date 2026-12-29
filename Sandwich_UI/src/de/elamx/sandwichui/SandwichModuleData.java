@@ -71,6 +71,15 @@ public final class SandwichModuleData extends ELamXObject implements PropertyCha
         setUpperLaminate(upperLaminate);
     }
 
+    /** @return Kopie mit denselben Laminaten, ohne Ergebnis */
+    public SandwichModuleData copy() {
+        SandwichModuleData copy = new SandwichModuleData(input.copy(), upperLaminate);
+        copy.setLowerLaminate(lowerLaminate);
+        copy.setMirrored(mirrored);
+        copy.setName(getName());
+        return copy;
+    }
+
     public SandwichInput getInput() {
         return input;
     }

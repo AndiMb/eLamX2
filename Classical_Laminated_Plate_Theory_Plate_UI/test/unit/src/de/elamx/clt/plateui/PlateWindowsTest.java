@@ -31,6 +31,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Input;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.buckling.CLT_BucklingTopComponent;
@@ -43,6 +44,7 @@ import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.modules.eLamXModuleData;
+import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -54,7 +56,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JSpinner;
 import org.junit.Before;
 import org.junit.Test;
 import org.openide.DialogDescriptor;
@@ -145,6 +149,8 @@ public class PlateWindowsTest {
         EventQueue.invokeAndWait(() -> {
             assertNotNull(result.get());
             MESSAGES.clear();
+            // Mit Legendre-Polynomen schwingt auch eine ganz freie Platte
+            input.setAnsatz(Ansatz.BEAM);
             input.setBcx(3);
             input.setBcy(3);
             calculationButton().doClick(0);
@@ -187,6 +193,35 @@ public class PlateWindowsTest {
         });
         calculate(data);
         EventQueue.invokeAndWait(() -> assertEquals(2, eigenvalues().getSelectedIndex()));
+    }
+
+    /** Die Auswahl der Ansatzfunktionen begrenzt die Terme und erreicht die Eingaben. */
+    @Test
+    public void shapeFunctionsLimitTheTerms() throws Exception {
+        BucklingModuleData data = new BucklingModuleData(laminat);
+        EventQueue.invokeAndWait(() -> {
+            window = new CLT_BucklingTopComponent(data);
+            List<AnsatzComboBox> boxes = new ArrayList<>();
+            collect(window, AnsatzComboBox.class, boxes);
+            assertEquals(Ansatz.LEGENDRE, boxes.get(0).getAnsatz());
+            List<JSpinner> spinners = new ArrayList<>();
+            collect(boxes.get(0).getParent(), JSpinner.class, spinners);
+            assertEquals(2, spinners.size());
+            assertEquals(Ansatz.LEGENDRE.getDefaultTerms(), spinners.get(0).getValue());
+            spinners.get(0).setValue(28);
+            assertEquals(28, data.getBucklingInput().getM());
+            boxes.get(0).setSelectedItem(Ansatz.BEAM);
+            assertEquals(Ansatz.BEAM, data.getBucklingInput().getAnsatz());
+            assertEquals(20, data.getBucklingInput().getM());
+            assertEquals(Ansatz.LEGENDRE.getDefaultTerms(), data.getBucklingInput().getN());
+            List<JCheckBox> loads = new ArrayList<>();
+            List<StiffenerPanel> stiffeners = new ArrayList<>();
+            collect(window, StiffenerPanel.class, stiffeners);
+            collect(stiffeners.get(0), JCheckBox.class, loads);
+            assertTrue(loads.get(0).isSelected());
+            loads.get(0).doClick(0);
+            assertFalse(data.getBucklingInput().isStiffenerLoad());
+        });
     }
 
     @SuppressWarnings("rawtypes")

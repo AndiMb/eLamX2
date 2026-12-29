@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.deformation;
 
+import de.elamx.clt.plateui.LoadSaveAnsatz;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
@@ -81,6 +82,8 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         loadSurfaceLoad_const_full(DeformationElement, input);
 
+        LoadSaveAnsatz.load(DeformationElement, input);
+
         LoadSaveStiffeners.loadStiffeners(DeformationElement, input);
 
         return input;
@@ -118,6 +121,8 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         XmlValues.add(doc, dataElement, "n", input.getN());
         
         LoadSaveDMatrixService.storeDMatrixService(doc, dataElement, input.getDMatrixService());
+
+        LoadSaveAnsatz.store(doc, dataElement, input);
         
         XmlValues.add(doc, dataElement, "maxDisplacement", input.getMaxDisplacementInZ());
 

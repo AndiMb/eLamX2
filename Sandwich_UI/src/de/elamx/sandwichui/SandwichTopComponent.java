@@ -26,9 +26,10 @@
 package de.elamx.sandwichui;
 
 import de.elamx.clt.calculation.InputCheck;
+import de.elamx.clt.plateui.View3DOutput;
 import de.elamx.core.Calculation;
+import de.elamx.core.ControlColumn;
 import de.elamx.core.RawDataExportService;
-import de.elamx.core.SnapshotService;
 import de.elamx.laminate.ELamXObject;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.sandwich.SandwichCalculator;
@@ -37,12 +38,7 @@ import de.view3d.View3D;
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.io.IOException;
-import java.io.Writer;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
@@ -51,7 +47,7 @@ import org.openide.util.lookup.AbstractLookup;
 import org.openide.util.lookup.InstanceContent;
 import org.openide.windows.TopComponent;
 
-/** Fenster eines Sandwiches: Eingabe rechts, Struktur in 3D, darunter die Nachweise. */
+/** Fenster eines Sandwiches: Struktur in 3D, rechts Eingabe und Ergebnis. */
 @TopComponent.Description(
         preferredID = "SandwichTopComponent",
         iconBase = "de/elamx/sandwichui/resources/sandwich.png",
@@ -62,22 +58,12 @@ public final class SandwichTopComponent extends TopComponent implements Property
     private final SandwichModuleData data;
     private final View3D view3D = new View3D();
     private final InputPanel inputPanel;
-    private final ResultView resultView;
-    private final ReservePanel reservePanel = new ReservePanel();
+    private final ResultPanel resultPanel;
+    private final InfoPanel infoPanel = new InfoPanel();
     private final JButton calculateButton = new JButton(NbBundle.getMessage(SandwichTopComponent.class, "SandwichTopComponent.calculate"));
     private final InstanceContent content = new InstanceContent();
     private final Lookup.Result<SandwichModuleData> all = eLamXLookup.getDefault().lookupResult(SandwichModuleData.class);
-    private final RawDataExportService export = new RawDataExportService() {
-        @Override
-        public void export(Writer writer) throws IOException {
-            view3D.exportQuadArrays(writer);
-        }
-
-        @Override
-        public String getFileExtension() {
-            return "vtk";
-        }
-    };
+    private final RawDataExportService export = View3DOutput.vtkExport(view3D);
     private Calculation calculation;
 
     public SandwichTopComponent(SandwichModuleData data) {
@@ -85,36 +71,20 @@ public final class SandwichTopComponent extends TopComponent implements Property
         setLayout(new BorderLayout());
         setToolTipText(NbBundle.getMessage(SandwichTopComponent.class, "HINT_SandwichTopComponent"));
         inputPanel = new InputPanel(data);
-        resultView = new ResultView(data, view3D);
-
-        JPanel buttons = new JPanel(new BorderLayout());
-        buttons.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        buttons.add(calculateButton);
-        JPanel lower = new JPanel(new BorderLayout());
-        lower.add(buttons, BorderLayout.NORTH);
-        lower.add(resultView, BorderLayout.CENTER);
-        JPanel controls = new JPanel(new BorderLayout());
-        controls.add(inputPanel, BorderLayout.CENTER);
-        controls.add(lower, BorderLayout.SOUTH);
-        JScrollPane scroll = new JScrollPane(controls);
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        JPanel center = new JPanel(new BorderLayout());
-        center.add(view3D, BorderLayout.CENTER);
-        center.add(reservePanel, BorderLayout.SOUTH);
-        add(center, BorderLayout.CENTER);
-        add(scroll, BorderLayout.LINE_END);
+        resultPanel = new ResultPanel(data, view3D);
+        add(view3D, BorderLayout.CENTER);
+        add(ControlColumn.create(inputPanel, calculateButton, resultPanel, infoPanel), BorderLayout.EAST);
 
         calculateButton.setName("calculate");
         calculateButton.addActionListener(e -> calculate());
         setName(data.getName());
         content.add(data);
-        content.add((SnapshotService) file -> view3D.saveScreenshot(file, "png"));
+        content.add(View3DOutput.snapshot(view3D));
         associateLookup(new AbstractLookup(content));
         if (data.getResult() != null) {
             content.add(export);
         }
-        reservePanel.show(data.getResult());
+        infoPanel.show(data.getResult());
         data.addPropertyChangeListener(this);
         all.addLookupListener(this);
         all.allInstances();
@@ -143,7 +113,7 @@ public final class SandwichTopComponent extends TopComponent implements Property
                 if (calculation != null) {
                     calculation.cancel();
                 }
-                resultView.update();
+                resultPanel.update();
             }
             case SandwichModuleData.PROP_RESULT -> {
                 if (evt.getOldValue() != null) {
@@ -151,9 +121,9 @@ public final class SandwichTopComponent extends TopComponent implements Property
                 }
                 if (evt.getNewValue() != null) {
                     content.add(export);
-                    resultView.update();
                 }
-                reservePanel.show(data.getResult());
+                resultPanel.update();
+                infoPanel.show(data.getResult());
             }
             case ELamXObject.PROP_NAME -> setName(data.getName());
             default -> {

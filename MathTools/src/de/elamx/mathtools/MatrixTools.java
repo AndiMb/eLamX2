@@ -31,6 +31,7 @@ import java.util.Comparator;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.concurrent.CancellationException;
+import java.util.stream.IntStream;
 
 /**
  *
@@ -142,31 +143,45 @@ public class MatrixTools {
      * @throws ArithmeticException wenn A nicht positiv definit ist
      */
     private static double[][] getCholesky(double[][] A, int nm) {
-        int i, j, ii;
-        double h;
-        double[] tempVec;
         double[][] L = new double[nm][nm];
-
-        for (i = 0; i < nm; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j <= i - 1; j++) {
-                h += tempVec[j] * tempVec[j];
+        int[] first = getFirst(A);
+        for (int i = 0; i < nm; i++) {
+            double[] row = L[i];
+            double h = 0.0;
+            for (int j = first[i]; j < i; j++) {
+                h += row[j] * row[j];
             }
             h = A[i][i] - h;
             if (!(h > 0.0)) {   // so wird auch NaN erkannt
                 throw new ArithmeticException(getMessage("MatrixTools.notPositiveDefinite", i + 1));
             }
-            L[i][i] = Math.sqrt(h);
-            for (ii = i + 1; ii < nm; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
+            row[i] = Math.sqrt(h);
+            for (int ii = i + 1; ii < nm; ii++) {
+                if (first[ii] <= i) {
+                    double[] other = L[ii];
+                    h = 0.0;
+                    for (int j = Math.max(first[i], first[ii]); j < i; j++) {
+                        h += other[j] * row[j];
+                    }
+                    other[i] = (A[ii][i] - h) / row[i];
                 }
-                L[ii][i] = (A[ii][i] - h) / tempVec[i];
             }
         }
         return L;
+    }
+
+    /**
+     * Erste von null verschiedene Spalte jeder Zeile. Links davon bleibt die
+     * Cholesky-Zerlegung null, diese Rechenschritte lassen sich auslassen.
+     */
+    private static int[] getFirst(double[][] A) {
+        int[] first = new int[A.length];
+        for (int i = 0; i < A.length; i++) {
+            while (first[i] < i && A[i][first[i]] == 0.0) {
+                first[i]++;
+            }
+        }
+        return first;
     }
 
     /**
@@ -183,6 +198,12 @@ public class MatrixTools {
     public static double getSmallestPositiveEigenValue(double[][] Kg, double[][] K) {
         int nm = K.length;
         double[][] L = getCholesky(K, nm);
+        int[] first = getFirst(L);
+        int[][] nonZero = new int[nm][];
+        for (int i = 0; i < nm; i++) {
+            double[] row = Kg[i];
+            nonZero[i] = IntStream.range(0, nm).filter(k -> row[k] != 0.0).toArray();
+        }
         int maxSteps = Math.min(nm, 500);
         double[][] basis = new double[maxSteps][];
         double[] diagonal = new double[maxSteps];
@@ -204,7 +225,7 @@ public class MatrixTools {
                 throw new CancellationException();
             }
             basis[step] = v;
-            double[] w = applyInverse(Kg, L, v);
+            double[] w = applyInverse(Kg, nonZero, L, first, v);
             double norm = Math.sqrt(dot(w, w));
             size = Math.max(size, norm);
             diagonal[step] = dot(w, v);
@@ -235,19 +256,24 @@ public class MatrixTools {
     }
 
     /** -inv(L)*Kg*inv(L^t)*v */
-    private static double[] applyInverse(double[][] Kg, double[][] L, double[] v) {
+    private static double[] applyInverse(double[][] Kg, int[][] nonZero, double[][] L, int[] first, double[] v) {
         int nm = v.length;
         double[] x = v.clone();
         for (int i = nm - 1; i >= 0; i--) {
-            x[i] /= L[i][i];
-            for (int j = 0; j < i; j++) {
-                x[j] -= L[i][j] * x[i];
+            double[] row = L[i];
+            x[i] /= row[i];
+            for (int j = first[i]; j < i; j++) {
+                x[j] -= row[j] * x[i];
             }
         }
         double[] y = new double[nm];
         for (int i = 0; i < nm; i++) {
-            double h = -dot(Kg[i], x);
-            for (int j = 0; j < i; j++) {
+            double h = 0.0;
+            for (int k : nonZero[i]) {
+                h += Kg[i][k] * x[k];
+            }
+            h = -h;
+            for (int j = first[i]; j < i; j++) {
                 h -= L[i][j] * y[j];
             }
             y[i] = h / L[i][i];

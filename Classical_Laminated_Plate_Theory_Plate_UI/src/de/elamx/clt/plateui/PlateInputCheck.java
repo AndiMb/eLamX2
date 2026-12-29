@@ -25,6 +25,9 @@
  */
 package de.elamx.clt.plateui;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plate.Boundary.PlateBoundaries;
+import de.elamx.clt.plate.VibrationInput;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.calculation.InputCheck;
 import de.elamx.clt.plate.DeformationInput;
@@ -46,8 +49,13 @@ public final class PlateInputCheck {
      * @return {@code false}, wenn nicht gerechnet werden kann
      */
     public static boolean check(Input input, CLT_Laminate laminate) {
-        if (input.getBcx() == FREE && input.getBcy() == FREE) {
+        // Eine bewegliche Platte schwingt trotzdem, die Legendre-Polynome bilden die Bewegungen genau ab
+        boolean rigidModes = input instanceof VibrationInput && input.getAnsatz() == Ansatz.LEGENDRE;
+        if (!rigidModes && input.getBcx() == FREE && input.getBcy() == FREE) {
             return InputCheck.reject(NbBundle.getMessage(PlateInputCheck.class, "Warning.ffff-boundaryconditions"));
+        }
+        if (!rigidModes && input.getAnsatz() == Ansatz.LEGENDRE && PlateBoundaries.isMovable(input.getBcx(), input.getBcy())) {
+            return InputCheck.reject(NbBundle.getMessage(PlateInputCheck.class, "Warning.movable"));
         }
         if (!InputCheck.checkLaminate(laminate, input.getDMatrixService().needsSymmetricLaminate())) {
             return false;
