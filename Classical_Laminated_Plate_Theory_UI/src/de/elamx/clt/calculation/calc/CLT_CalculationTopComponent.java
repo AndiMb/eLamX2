@@ -41,18 +41,12 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
-import java.awt.Point;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
 import java.awt.event.MouseWheelListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.IOException;
 import java.io.Writer;
 import java.text.NumberFormat;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import javax.swing.Action;
 import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
@@ -76,7 +70,6 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
 
     private final InstanceContent ic = new InstanceContent();
 
-    public final static Set<CalculationModuleData> uniqueCalculationData = new HashSet<CalculationModuleData>();
     private final CalculationModuleData data;
     private final CLT_Laminate clt_lam;
     private final Lookup.Result<CalculationModuleData> result;
@@ -118,11 +111,7 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
 
         popupMenu = Utilities.actionsToPopup(Utilities.actionsForPath("eLamXActions/LayerResultContainer").toArray(new Action[0]), lu);
 
-        MouseListener popupListener = new PopupListener();
-        // Add the listener to the JTable:
-        table.addMouseListener(popupListener);
-        // Add the listener specifically to the header:
-        table.getTableHeader().addMouseListener(popupListener);
+        table.addMouseListener(new LayerResultPopupListener(table, tabModel::getLayerResultContainerForRow, ic, popupMenu));
     }
 
     /**
@@ -244,7 +233,6 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         data.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
         tabModel.clear();
-        uniqueCalculationData.remove(data);
     }
 
     @Override
@@ -392,7 +380,7 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
     private class RawDataExportImpl implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
+        public void export(Writer fw) throws IOException {
             ResultWriter.writeResults(fw, data.getLaminat(), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
         }
 
@@ -401,30 +389,5 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
             return "txt";
         }
 
-    }
-
-    class PopupListener extends MouseAdapter {
-
-        @Override
-        public void mousePressed(MouseEvent e) {
-            Point point = e.getPoint();
-            int currentRow = table.rowAtPoint(point);
-            table.setRowSelectionInterval(currentRow, currentRow);
-            int selectedRow = table.getSelectedRow();
-            LayerResultContainer res = ((ResultTableModel) table.getModel()).getLayerResultContainerForRow(selectedRow);
-            ic.set(Collections.singleton(res), null);
-            showPopup(e);
-        }
-
-        @Override
-        public void mouseReleased(MouseEvent e) {
-            showPopup(e);
-        }
-
-        private void showPopup(MouseEvent e) {
-            if (e.isPopupTrigger()) {
-                popupMenu.show(e.getComponent(), e.getX(), e.getY());
-            }
-        }
     }
 }

@@ -44,9 +44,7 @@ import java.text.ParsePosition;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JFrame;
@@ -82,7 +80,6 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
     private static final DecimalFormat thicknessFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
     private static final DecimalFormat angleFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
 
-    public final static Set<Laminat> uniqueLaminates = new HashSet<>();
     private final Laminat laminat;
     private final ExplorerManager explorerManager = new ExplorerManager();
     private final Lookup.Result<Laminat> laminatResult;
@@ -677,7 +674,6 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
 
     @Override
     public void componentClosed() {
-        uniqueLaminates.remove(laminat);
         laminat.removePropertyChangeListener(this);
         laminatResult.removeLookupListener(this);
     }

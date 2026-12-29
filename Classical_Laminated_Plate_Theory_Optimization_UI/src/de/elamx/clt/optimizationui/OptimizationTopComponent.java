@@ -26,26 +26,25 @@
 package de.elamx.clt.optimizationui;
 
 import de.elamx.clt.optimization.OptimizationInput;
-import de.elamx.clt.optimization.OptimizationResult;
 import de.elamx.clt.optimization.Optimizer;
 import de.elamx.clt.optimizationui.actions.OptimizationEditWizardAction;
+import de.elamx.core.Calculation;
 import de.elamx.core.GlobalProperties;
-import de.elamx.core.LaminatStringGenerator;
+import de.elamx.laminate.ELamXObject;
 import de.elamx.laminate.Laminat;
+import de.elamx.laminate.LayerMaterial;
 import de.elamx.laminate.eLamXLookup;
-import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.text.DecimalFormat;
 import java.text.NumberFormat;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -56,14 +55,12 @@ import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.eLamXChartPanel;
 import org.jfree.eLamXNumberTickUnitSource;
-import org.netbeans.api.progress.ProgressHandle;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
@@ -77,19 +74,21 @@ import org.openide.windows.TopComponent;
 )
 public final class OptimizationTopComponent extends TopComponent implements PropertyChangeListener, LookupListener {
 
-    private static final RequestProcessor RP = new RequestProcessor("Interruptible", 1, true);
-    private volatile RequestProcessor.Task last;
+    private static final Logger LOG = Logger.getLogger(OptimizationTopComponent.class.getName());
 
-    public final static Set<OptimizationModuleData> uniqueOptimizationModuleData = new HashSet<OptimizationModuleData>();
+    private Calculation calculation = null;
+    // Meldungen eines abgebrochenen Laufs treffen verspätet ein und zählen nicht mehr.
+    private OptimizationRun activeRun = null;
 
     private NumberFormat thicknessFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
     private NumberFormat angleFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
+    private NumberFormat reserveFactorFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
 
     private final OptimizationModuleData data;
     
     private final Lookup.Result<OptimizationModuleData> result;
     
-    private Laminat lastLaminat = null;
+    private LayerMaterial observedMaterial = null;
     
     protected static final AtomicInteger atomicLaminateCounter = new AtomicInteger(0);
     
@@ -105,11 +104,11 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         setToolTipText(NbBundle.getMessage(OptimizationTopComponent.class, "HINT_Optimization1TopComponent"));
         updateInputSummaryLabels();
         associateLookup(Lookups.singleton(data));
-        data.getOptimizationInput().addPropertyChangeListener(data);
         result = eLamXLookup.getDefault().lookupResult(OptimizationModuleData.class);
         result.addLookupListener(this);
         data.getOptimizationInput().addPropertyChangeListener(this);
         data.addPropertyChangeListener(this);
+        observeMaterial();
         
         initChart();
     }
@@ -431,40 +430,31 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
 
         optimizationButton.setEnabled(false);
         editButton.setEnabled(false);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(OptimizationTopComponent.class, "Task.optimization"), null);
+        clearResult();
+        numLayersDataset.addSeries(new XYSeries(NbBundle.getMessage(OptimizationTopComponent.class, "OptimizationChart.yaxis.caption")));
+        minResFacDataset.addSeries(new XYSeries(NbBundle.getMessage(OptimizationTopComponent.class, "OptimizationChart.yaxis2.caption")));
 
-        last = RP.post(new Runnable() {
-            @Override
-            public void run() {
-                ph.start();
-                numLayersDataset.removeAllSeries();
-                numLayersDataset.addSeries(new XYSeries(NbBundle.getMessage(OptimizationTopComponent.class, "OptimizationChart.yaxis.caption")));
-                minResFacDataset.removeAllSeries();
-                minResFacDataset.addSeries(new XYSeries(NbBundle.getMessage(OptimizationTopComponent.class, "OptimizationChart.yaxis2.caption")));
-                for (int ii = 0; ii < 1; ii++) {
-                    Optimizer optimizer = data.getOptimizer().getInstance(data.getOptimizationInput());
-                    OptimizationResult result = optimizer.getResult();
-                    result.addPropertyChangeListener(new OptimizationResultListener());
-                    optimizer.optimize(false);
-                }
-                EventQueue.invokeLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        optimizationButton.setEnabled(true);
-                        editButton.setEnabled(true);
-                        exportBestLaminat();
-                        lastLaminat = null;
-                        ph.finish();
-                    }
-                });
+        OptimizationRun[] self = new OptimizationRun[1];
+        OptimizationRun run = new OptimizationRun(data, progress -> EventQueue.invokeLater(() -> {
+            if (activeRun == self[0]) {
+                showProgress(progress);
             }
-        });
+        }));
+        self[0] = run;
+        activeRun = run;
+        calculation = Calculation.start(NbBundle.getMessage(OptimizationTopComponent.class, "Task.optimization"),
+                () -> optimize(run),
+                best -> exportBestLaminat(run, best),
+                () -> {
+                    activeRun = null;
+                    calculation = null;
+                    optimizationButton.setEnabled(true);
+                    editButton.setEnabled(true);
+                });
     }//GEN-LAST:event_optimizationButtonActionPerformed
 
     private void cancelButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cancelButtonActionPerformed
-        if (last != null) {
-            last.cancel();
-        }
+        cancelCalculation();
     }//GEN-LAST:event_cancelButtonActionPerformed
 
     private void editButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_editButtonActionPerformed
@@ -510,13 +500,11 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
 
     @Override
     public void componentClosed() {
-        if (last != null) {
-            last.cancel();
-        }
+        cancelCalculation();
+        observedMaterial.removePropertyChangeListener(this);
         result.removeLookupListener(this);
         data.getOptimizationInput().removePropertyChangeListener(this);
         data.removePropertyChangeListener(this);
-        uniqueOptimizationModuleData.remove(data);
     }
 
     void writeProperties(java.util.Properties p) {
@@ -534,6 +522,67 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         updateInputSummaryLabels();
+        if (!ELamXObject.PROP_NAME.equals(evt.getPropertyName())) {
+            observeMaterial();
+            // Das Ergebnis gehört zu den alten Eingaben.
+            cancelCalculation();
+            clearResult();
+        }
+    }
+
+    private void observeMaterial() {
+        if (observedMaterial != null) {
+            observedMaterial.removePropertyChangeListener(this);
+        }
+        observedMaterial = data.getOptimizationInput().getMaterial();
+        observedMaterial.addPropertyChangeListener(this);
+    }
+
+    private void cancelCalculation() {
+        if (calculation != null) {
+            calculation.cancel();
+        }
+    }
+
+    private void clearResult() {
+        numLayersDataset.removeAllSeries();
+        minResFacDataset.removeAllSeries();
+        numConstEvalLabel.setText("0");
+        numLayersLabel.setText("0");
+        minResFacLabel.setText("0.0");
+        bestLaminateLabel.setText("<html>-</html>");
+    }
+
+    private void showProgress(OptimizationRun.Progress progress) {
+        numConstEvalLabel.setText("" + progress.constraintEvaluations);
+        numLayersLabel.setText("" + progress.numberOfLayers);
+        bestLaminateLabel.setText("<html>" + progress.laminate + "</html>");
+        minResFacLabel.setText(reserveFactorFormat.format(progress.minReserveFactor));
+        numLayersDataset.getSeries(0).add(progress.constraintEvaluations, progress.numberOfLayers);
+        minResFacDataset.getSeries(0).add(progress.constraintEvaluations, progress.minReserveFactor);
+    }
+
+    /**
+     * Läuft im Rechenthread. Die Rechenkerne melden Eingaben ohne Lösung mit
+     * diesen Ausnahmen; der Nutzer bekommt ihren Text statt eines Programmfehlers.
+     */
+    private Laminat optimize(OptimizationRun run) {
+        try {
+            return run.call();
+        } catch (CancellationException ex) {
+            throw ex;
+        } catch (ArithmeticException | IllegalArgumentException | IllegalStateException ex) {
+            if (ex.getLocalizedMessage() == null) {
+                throw ex;
+            }
+            LOG.log(Level.INFO, null, ex);
+            EventQueue.invokeLater(() -> {
+                if (activeRun == run) {
+                    DialogDisplayer.getDefault().notifyLater(new NotifyDescriptor.Message(ex.getLocalizedMessage(), NotifyDescriptor.ERROR_MESSAGE));
+                }
+            });
+            throw (CancellationException) new CancellationException().initCause(ex);
+        }
     }
 
     @Override
@@ -543,30 +592,12 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         }
     }
     
-    private void exportBestLaminat(){
-        Laminat laminat = lastLaminat;
-        
-        if (laminat == null){
+    private void exportBestLaminat(OptimizationRun run, Laminat best) {
+        if (best == null) {
             return;
         }
-        
-        Collection<? extends MRFC_ModuleDataGenerator> dataGens = Lookup.getDefault().lookupAll(MRFC_ModuleDataGenerator.class);
-
-        laminat = laminat.getCopy(false);
-        
-        laminat.setName(NbBundle.getMessage(Optimizer.class, "Optimized_Laminate") + " " + atomicLaminateCounter.incrementAndGet());
-
-        boolean test;
-        for (MinimalReserveFactorCalculator calcs : data.getOptimizationInput().getCalculators()) {
-            for (MRFC_ModuleDataGenerator gen : dataGens) {
-                test = gen.generateELamXModuleData(laminat, calcs);
-                if (test) {
-                    break;
-                }
-            }
-        }
-        
-        eLamXLookup.getDefault().add(laminat);
+        eLamXLookup.getDefault().add(run.createLaminate(best,
+                NbBundle.getMessage(Optimizer.class, "Optimized_Laminate") + " " + atomicLaminateCounter.incrementAndGet()));
     }
 
     private void initChart() {
@@ -611,30 +642,5 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         chartPanel = new eLamXChartPanel(chart);
 
         chartHolderPanel.add(chartPanel, BorderLayout.CENTER);
-    }
-
-    private class OptimizationResultListener implements PropertyChangeListener {
-
-        DecimalFormat dfRF = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
-        //long lastChangeTime = 0;
-        //long delta = 100;
-
-        @Override
-        public void propertyChange(final PropertyChangeEvent evt) {
-            EventQueue.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                    OptimizationResult result = (OptimizationResult) evt.getSource();
-                    lastLaminat = result.getBestLaminate();
-                    numConstEvalLabel.setText("" + result.getNumberOfContraintEvaluations());
-                    numLayersLabel.setText("" + result.getBestLaminate().getNumberofLayers());
-                    bestLaminateLabel.setText("<html>" + LaminatStringGenerator.getLaminatAsHTMLString(result.getBestLaminate()) + "</html>");
-                    minResFacLabel.setText(dfRF.format(result.getMinReserveFactor()));
-                    numLayersDataset.getSeries(0).add(result.getNumberOfContraintEvaluations(), result.getBestLaminate().getNumberofLayers());
-                    minResFacDataset.getSeries(0).add(result.getNumberOfContraintEvaluations(), result.getMinReserveFactor());
-                }
-            });
-        }
-
     }
 }

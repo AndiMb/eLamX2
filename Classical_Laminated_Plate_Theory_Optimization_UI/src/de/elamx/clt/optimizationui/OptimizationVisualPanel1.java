@@ -112,13 +112,10 @@ public final class OptimizationVisualPanel1 extends JPanel {
         failureComboBox.setSelectedItem(selectedItem);
     }
 
+    /** @return {@code null}, wenn der Text keine Zahl ist */
     public Double getThickness() {
-        ParsePosition pos = new ParsePosition(0);
-        double thickness = thicknessFormat.parse(thicknessField.getText(), pos).doubleValue();
-        if (pos.getErrorIndex() != -1 || pos.getIndex() != thicknessField.getText().length()) {
-            return null;
-        }
-        return thickness;
+        Number thickness = thicknessFormat.parse(thicknessField.getText(), new ParsePosition(0));
+        return thickness == null ? null : thickness.doubleValue();
     }
 
     public void setThickness(Double thickness) {

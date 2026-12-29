@@ -53,6 +53,7 @@ import org.openide.nodes.NodeEvent;
 import org.openide.nodes.NodeListener;
 import org.openide.nodes.NodeMemberEvent;
 import org.openide.nodes.NodeReorderEvent;
+import org.openide.nodes.NodeTransfer;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
 import org.openide.util.Exceptions;
@@ -61,6 +62,7 @@ import org.openide.util.NbBundle;
 import org.openide.util.Utilities;
 import org.openide.util.WeakListeners;
 import org.openide.util.actions.Presenter;
+import org.openide.util.datatransfer.ExTransferable;
 import org.openide.util.datatransfer.PasteType;
 import org.openide.util.lookup.Lookups;
 
@@ -202,7 +204,7 @@ public class LaminateNode extends AbstractNode implements PropertyChangeListener
             generalProp.put(offsetProp);
             generalProp.put(layerNumProp);
         } catch (NoSuchMethodException ex) {
-            ex.printStackTrace();
+            Exceptions.printStackTrace(ex);
         }
 
         sheet.put(generalProp);
@@ -262,11 +264,11 @@ public class LaminateNode extends AbstractNode implements PropertyChangeListener
                     try {
                         eLamXModuleData data = (eLamXModuleData) t.getTransferData(eLamXModuleDataFlavor.ELAMXMODULEDATA_FLAVOR);
                         laminate.getLookup().add(data.copy(laminate));
-                        // Nur Kopieren bisher vorgesehen
-                        /*final Node node = NodeTransfer.node(t, NodeTransfer.DND_MOVE + NodeTransfer.CLIPBOARD_CUT);
-                        if (node != null) {
-                            node.destroy();
-                        }*/
+                        if (NodeTransfer.node(t, NodeTransfer.CLIPBOARD_CUT) != null) {
+                            data.getLaminat().getLookup().remove(data);
+                            // Zwischenablage leeren, sonst ließe sich das Original erneut einfügen.
+                            return ExTransferable.EMPTY;
+                        }
                     } catch (UnsupportedFlavorException ex) {
                         Exceptions.printStackTrace(ex);
                     }

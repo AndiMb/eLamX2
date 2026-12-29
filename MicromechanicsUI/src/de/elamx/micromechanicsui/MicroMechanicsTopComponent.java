@@ -25,7 +25,6 @@
  */
 package de.elamx.micromechanicsui;
 
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.eLamXLookup;
@@ -45,7 +44,6 @@ import java.io.File;
 import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -132,6 +130,8 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
 
         updateFiberComboBox();
         updateMatrixComboBox();
+        fiberBox.addActionListener(evt -> displayModels());
+        matrixBox.addActionListener(evt -> displayModels());
 
         Lookup lkp = Lookups.forPath("elamx/micromechmodel");
         Collection<? extends MicroMechModel> c = lkp.lookupAll(MicroMechModel.class);
@@ -344,7 +344,9 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
     // End of variables declaration//GEN-END:variables
     @Override
     public void componentOpened() {
-        // TODO add custom code on component opening
+        // Das Fenster wird wiederverwendet; componentClosed hat die Listener abgemeldet.
+        updateFiberComboBox();
+        updateMatrixComboBox();
     }
 
     @Override
@@ -500,6 +502,9 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
             }
         });
         DefaultComboBoxModel<Fiber> fiberModel = new DefaultComboBoxModel<>(fibers.toArray(new Fiber[fibers.size()]));
+        if (fibers.contains((Fiber) fiberBox.getSelectedItem())) {
+            fiberModel.setSelectedItem(fiberBox.getSelectedItem());
+        }
         fiberBox.setModel(fiberModel);
         model = fiberBox.getModel();
         for (int ii = 0; ii < model.getSize(); ii++){
@@ -525,6 +530,9 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
             }
         });
         DefaultComboBoxModel<Matrix> matrixModel = new DefaultComboBoxModel<>(matrices.toArray(new Matrix[matrices.size()]));
+        if (matrices.contains((Matrix) matrixBox.getSelectedItem())) {
+            matrixModel.setSelectedItem(matrixBox.getSelectedItem());
+        }
         matrixBox.setModel(matrixModel);
         model = matrixBox.getModel();
         for (int ii = 0; ii < model.getSize(); ii++){
@@ -701,44 +709,41 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }
     }
 
+    /** Schreibt die Kurven tabulatorgetrennt, mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, XYSeriesCollection dataset) throws IOException {
+        int numSeries = dataset.getSeriesCount();
+        if (numSeries == 0) {
+            String message = NbBundle.getMessage(MicroMechanicsTopComponent.class, "MicroMechanicsTopComponent.export.noCurves");
+            throw Exceptions.attachLocalizedMessage(new IOException(message), message);
+        }
+        String ls = System.getProperty("line.separator");
+        fw.write("Phi [%]");
+        for (int ii = 0; ii < numSeries; ii++) {
+            fw.write("\t" + dataset.getSeries(ii).getKey().toString());
+        }
+        fw.write(ls);
+        int numRows = dataset.getSeries(0).getItemCount();
+        for (int row = 0; row < numRows; row++) {
+            fw.write(String.valueOf(dataset.getSeries(0).getX(row).doubleValue()));
+            for (int ii = 0; ii < numSeries; ii++) {
+                fw.write("\t" + dataset.getSeries(ii).getY(row).doubleValue());
+            }
+            fw.write(ls);
+        }
+    }
+
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            try {
-                DecimalFormat df_phi = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-                DecimalFormat df_value;
-                if (Nue12Button.isSelected()) {
-                    df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_POISSONRATIO);
-                } else {
-                    df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STIFFNESS);
-                }
-                String ls = System.getProperty("line.separator");
-                fw.write("Phi [%]");
-
-                int numSeries = dataset.getSeriesCount();
-                for (int ii = 0; ii < numSeries; ii++) {
-                    fw.write("\t" + dataset.getSeries(ii).getKey().toString());
-                }
-                fw.write(ls);
-                int numRows = dataset.getSeries(0).getItemCount();
-                for (int row = 0; row < numRows; row++) {
-                    fw.write(df_phi.format(dataset.getSeries(0).getX(row)));
-                    for (int ii = 0; ii < numSeries; ii++) {
-                        fw.write("\t" + df_value.format(dataset.getSeries(ii).getY(row)));
-                    }
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, dataset);
         }
 
         @Override

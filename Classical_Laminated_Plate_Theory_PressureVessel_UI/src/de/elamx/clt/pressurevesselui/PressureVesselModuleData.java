@@ -64,7 +64,9 @@ public class PressureVesselModuleData extends eLamXModuleData implements Propert
 
     @Override
     public PressureVesselModuleData copy(Laminat laminate) {
-        return new PressureVesselModuleData(laminate, input.copy());
+        PressureVesselModuleData copy = new PressureVesselModuleData(laminate, input.copy());
+        copy.setName(getName());
+        return copy;
     }
     
 }

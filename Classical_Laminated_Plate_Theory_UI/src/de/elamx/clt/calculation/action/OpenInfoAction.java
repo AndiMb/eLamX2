@@ -26,6 +26,7 @@
 package de.elamx.clt.calculation.action;
 
 import de.elamx.clt.calculation.info.CLT_InfoTopComponent;
+import de.elamx.core.OpenWindows;
 import de.elamx.laminate.Laminat;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -33,7 +34,6 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
 
 @ActionID(category = "Laminate",
 id = "de.elamx.clt.calculation.OpenInfoAction")
@@ -52,16 +52,10 @@ public final class OpenInfoAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_InfoTopComponent.uniqueLaminates.add(context)) {
+        if (!OpenWindows.activate(CLT_InfoTopComponent.class, Laminat.class, context)) {
             CLT_InfoTopComponent letc = new CLT_InfoTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
-                if (tc instanceof CLT_InfoTopComponent && tc.getLookup().lookup(Laminat.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }
