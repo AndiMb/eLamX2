@@ -54,7 +54,6 @@
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="ansatzComboBox" max="32767" attributes="0"/>
                   </Group>
-                  <Component id="stiffenerLoadCheckBox" alignment="0" max="32767" attributes="0"/>
                   <Component id="DmatrixOptionsPanel" alignment="1" max="32767" attributes="0"/>
               </Group>
               <EmptySpace max="-2" attributes="0"/>
@@ -114,8 +113,6 @@
                   <Component id="ansatzLabel" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="ansatzComboBox" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
-              <EmptySpace max="-2" attributes="0"/>
-              <Component id="stiffenerLoadCheckBox" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="32767" attributes="0"/>
               <Component id="DmatrixOptionsPanel" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="32767" attributes="0"/>
@@ -371,19 +368,6 @@
       </Properties>
     </Component>
     <Component class="de.elamx.clt.plateui.AnsatzComboBox" name="ansatzComboBox">
-    </Component>
-    <Component class="javax.swing.JCheckBox" name="stiffenerLoadCheckBox">
-      <Properties>
-        <Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
-          <ResourceString bundle="de/elamx/clt/plateui/buckling/Bundle.properties" key="InputPanel.stiffenerLoadCheckBox.text" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
-        </Property>
-        <Property name="toolTipText" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
-          <ResourceString bundle="de/elamx/clt/plateui/buckling/Bundle.properties" key="InputPanel.stiffenerLoadCheckBox.toolTipText" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
-        </Property>
-      </Properties>
-      <Events>
-        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="stiffenerLoadCheckBoxActionPerformed"/>
-      </Events>
     </Component>
   </SubComponents>
 </Form>

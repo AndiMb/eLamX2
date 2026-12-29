@@ -44,6 +44,7 @@ import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.modules.eLamXModuleData;
+import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -214,7 +215,9 @@ public class PlateWindowsTest {
             assertEquals(20, data.getBucklingInput().getM());
             assertEquals(Ansatz.LEGENDRE.getDefaultTerms(), data.getBucklingInput().getN());
             List<JCheckBox> loads = new ArrayList<>();
-            collect(boxes.get(0).getParent(), JCheckBox.class, loads);
+            List<StiffenerPanel> stiffeners = new ArrayList<>();
+            collect(window, StiffenerPanel.class, stiffeners);
+            collect(stiffeners.get(0), JCheckBox.class, loads);
             assertTrue(loads.get(0).isSelected());
             loads.get(0).doClick(0);
             assertFalse(data.getBucklingInput().isStiffenerLoad());
