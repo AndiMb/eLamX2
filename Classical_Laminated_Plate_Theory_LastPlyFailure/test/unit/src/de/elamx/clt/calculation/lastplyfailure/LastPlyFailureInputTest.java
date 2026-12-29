@@ -30,6 +30,7 @@ import static org.junit.Assert.assertEquals;
 
 import de.elamx.clt.Loads;
 import java.beans.Introspector;
+import java.beans.PropertyChangeListener;
 import java.beans.PropertyDescriptor;
 import java.util.List;
 import org.junit.Test;
@@ -48,6 +49,19 @@ public class LastPlyFailureInputTest {
         assertEquals(4, checkProperties(input, copy) - 1);     // dazu notify
         assertEquals(8, checkProperties(input.getLoad(), copy.getLoad()));
         assertArrayEquals(input.isUseStrains(), copy.isUseStrains());
+    }
+
+    @Test
+    public void listenerCanBeRemovedWhileMuted() {
+        LastPlyFailureInput input = new LastPlyFailureInput();
+        int[] events = new int[1];
+        PropertyChangeListener listener = evt -> events[0]++;
+        input.addPropertyChangeListener(listener);
+        input.setNotify(false);
+        input.removePropertyChangeListener(listener);
+        input.setNotify(true);
+        input.setJ_a(2.0);
+        assertEquals(0, events[0]);
     }
 
     private static void setNumbers(Object object) throws Exception {
