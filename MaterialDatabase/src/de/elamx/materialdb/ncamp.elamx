@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Mittelwerte unidirektionaler Lagen aus den öffentlichen NCAMP-Berichten (National Center for
+  Advanced Materials Performance, Wichita State University). Gelesen von MaterialDataBase; das
+  Format ist das einer eigenen Datenbankdatei.
+  Umrechnung: 1 ksi = 6,894757 MPa, gerundet auf vier Stellen. 0 heißt: im Bericht nicht angegeben.
+-->
+<elamx version="1">
+  <materials>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IM7' | EP-'8552'" uuid="8552-IM7-CTD">
+      <Epar>155600.0</Epar><Enor>10070.0</Enor><nue12>0.27</nue12><G>5929.0</G><rho>1.58E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2464.0</RParTen><RParCom>2044.0</RParCom><RNorTen>66.19</RNorTen><RNorCom>381.3</RNorCom><RShear>114.2</RShear>
+      <fibreType>C</fibreType><fibreName>IM7</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>57.30</phi><type>0</type>
+      <condition>-65 °F (-54 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2009-028 Rev B (2019), Table 3-3, p. 37, condition CTD: Hexcel 8552/IM7 unidirectional tape, 190 g/m², material specification NMS 128/2. E1 and 0° strengths normalized to a ply thickness of 0.183 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 is the maximum shear strength, the report has no value at 5 % strain. Density and fibre volume: NCAMP CAM-RP-2009-015 Rev B, p. 30. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IM7' | EP-'8552'" uuid="8552-IM7-RTD">
+      <Epar>158500.0</Epar><Enor>8963.0</Enor><nue12>0.316</nue12><G>4688.0</G><rho>1.58E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2501.0</RParTen><RParCom>1716.0</RParCom><RNorTen>64.05</RNorTen><RNorCom>285.7</RNorCom><RShear>91.15</RShear>
+      <fibreType>C</fibreType><fibreName>IM7</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>57.30</phi><type>0</type>
+      <condition>70 °F (21 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2009-028 Rev B (2019), Table 3-3, p. 37, condition RTD: Hexcel 8552/IM7 unidirectional tape, 190 g/m², material specification NMS 128/2. E1 and 0° strengths normalized to a ply thickness of 0.183 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2009-015 Rev B, p. 30. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IM7' | EP-'8552'" uuid="8552-IM7-ETW">
+      <Epar>165500.0</Epar><Enor>5585.0</Enor><nue12>0.393</nue12><G>2137.0</G><rho>1.58E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2299.0</RParTen><RParCom>1193.0</RParCom><RNorTen>24.06</RNorTen><RNorCom>131.1</RNorCom><RShear>38.2</RShear>
+      <fibreType>C</fibreType><fibreName>IM7</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>57.30</phi><type>0</type>
+      <condition>250 °F (121 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2009-028 Rev B (2019), Table 3-3, p. 37, condition ETW: Hexcel 8552/IM7 unidirectional tape, 190 g/m², material specification NMS 128/2. E1 and 0° strengths normalized to a ply thickness of 0.183 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2009-015 Rev B, p. 30. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'AS4' | EP-'8552'" uuid="8552-AS4-CTD">
+      <Epar>125300.0</Epar><Enor>10340.0</Enor><nue12>0.275</nue12><G>5585.0</G><rho>1.59E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2034.0</RParTen><RParCom>1708.0</RParCom><RNorTen>67.09</RNorTen><RNorCom>355.0</RNorCom><RShear>0.0</RShear>
+      <fibreType>C</fibreType><fibreName>AS4</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>59.56</phi><type>0</type>
+      <condition>-65 °F (-54 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2010-008 Rev D (2011), Table 3-3, p. 37, condition CTD: Hexcel 8552/AS4 unidirectional tape, 190 g/m², material specification NMS 128/1. E1 and 0° strengths normalized to a ply thickness of 0.188 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; no shear strength in the report. Density and fibre volume: NCAMP CAM-RP-2010-002 Rev A, p. 32. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'AS4' | EP-'8552'" uuid="8552-AS4-RTD">
+      <Epar>127300.0</Epar><Enor>9239.0</Enor><nue12>0.302</nue12><G>4826.0</G><rho>1.59E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>1996.0</RParTen><RParCom>1398.0</RParCom><RNorTen>63.91</RNorTen><RNorCom>267.9</RNorCom><RShear>91.56</RShear>
+      <fibreType>C</fibreType><fibreName>AS4</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>59.56</phi><type>0</type>
+      <condition>70 °F (21 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2010-008 Rev D (2011), Table 3-3, p. 37, condition RTD: Hexcel 8552/AS4 unidirectional tape, 190 g/m², material specification NMS 128/1. E1 and 0° strengths normalized to a ply thickness of 0.188 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2010-002 Rev A, p. 32. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'AS4' | EP-'8552'" uuid="8552-AS4-ETW">
+      <Epar>129300.0</Epar><Enor>5585.0</Enor><nue12>0.366</nue12><G>2344.0</G><rho>1.59E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>1687.0</RParTen><RParCom>1036.0</RParCom><RNorTen>24.06</RNorTen><RNorCom>135.9</RNorCom><RShear>37.99</RShear>
+      <fibreType>C</fibreType><fibreName>AS4</fibreName><matrixType>EP</matrixType><matrixName>8552</matrixName><phi>59.56</phi><type>0</type>
+      <condition>250 °F (121 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2010-008 Rev D (2011), Table 3-3, p. 37, condition ETW: Hexcel 8552/AS4 unidirectional tape, 190 g/m², material specification NMS 128/1. E1 and 0° strengths normalized to a ply thickness of 0.188 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2010-002 Rev A, p. 32. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T650' | EP-'5320-1'" uuid="5320-1-T650-CTD">
+      <Epar>139400.0</Epar><Enor>10240.0</Enor><nue12>0.325</nue12><G>5778.0</G><rho>1.574E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2024.0</RParTen><RParCom>1732.0</RParCom><RNorTen>75.67</RNorTen><RNorCom>354.4</RNorCom><RShear>118.6</RShear>
+      <fibreType>C</fibreType><fibreName>T650</fibreName><matrixType>EP</matrixType><matrixName>5320-1</matrixName><phi>61.88</phi><type>0</type>
+      <condition>-65 °F (-54 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2013-001 Rev A (2017), Table 3-3, p. 35, condition CTD: Solvay Cycom 5320-1/T650 unidirectional tape, 145 g/m², material specification NMS 532/5. E1 and 0° strengths normalized to a ply thickness of 0.140 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 is the maximum shear strength, the report has no value at 5 % strain. Density and fibre volume: NCAMP CAM-RP-2013-002 Rev A, p. 24. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T650' | EP-'5320-1'" uuid="5320-1-T650-RTD">
+      <Epar>138500.0</Epar><Enor>9177.0</Enor><nue12>0.326</nue12><G>4950.0</G><rho>1.574E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2062.0</RParTen><RParCom>1635.0</RParCom><RNorTen>69.61</RNorTen><RNorCom>274.1</RNorCom><RShear>93.09</RShear>
+      <fibreType>C</fibreType><fibreName>T650</fibreName><matrixType>EP</matrixType><matrixName>5320-1</matrixName><phi>61.88</phi><type>0</type>
+      <condition>70 °F (21 °C), dry</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2013-001 Rev A (2017), Table 3-3, p. 35, condition RTD: Solvay Cycom 5320-1/T650 unidirectional tape, 145 g/m², material specification NMS 532/5. E1 and 0° strengths normalized to a ply thickness of 0.140 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2013-002 Rev A, p. 24. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T650' | EP-'5320-1'" uuid="5320-1-T650-ETW1">
+      <Epar>138100.0</Epar><Enor>8363.0</Enor><nue12>0.334</nue12><G>3771.0</G><rho>1.574E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>1882.0</RParTen><RParCom>1365.0</RParCom><RNorTen>58.14</RNorTen><RNorCom>174.0</RNorCom><RShear>56.3</RShear>
+      <fibreType>C</fibreType><fibreName>T650</fibreName><matrixType>EP</matrixType><matrixName>5320-1</matrixName><phi>61.88</phi><type>0</type>
+      <condition>180 °F (82 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2013-001 Rev A (2017), Table 3-4, p. 36, condition ETW1: Solvay Cycom 5320-1/T650 unidirectional tape, 145 g/m², material specification NMS 532/5. E1 and 0° strengths normalized to a ply thickness of 0.140 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2013-002 Rev A, p. 24. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T650' | EP-'5320-1'" uuid="5320-1-T650-ETW2">
+      <Epar>138500.0</Epar><Enor>5792.0</Enor><nue12>0.337</nue12><G>2241.0</G><rho>1.574E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>1892.0</RParTen><RParCom>1235.0</RParCom><RNorTen>32.61</RNorTen><RNorCom>133.5</RNorCom><RShear>35.43</RShear>
+      <fibreType>C</fibreType><fibreName>T650</fibreName><matrixType>EP</matrixType><matrixName>5320-1</matrixName><phi>61.88</phi><type>0</type>
+      <condition>250 °F (121 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2013-001 Rev A (2017), Table 3-3, p. 35, condition ETW2: Solvay Cycom 5320-1/T650 unidirectional tape, 145 g/m², material specification NMS 532/5. E1 and 0° strengths normalized to a ply thickness of 0.140 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2013-002 Rev A, p. 24. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T1100G' | EP-'3960'" uuid="3960-T1100GC-CTA">
+      <Epar>169000.0</Epar><Enor>10180.0</Enor><nue12>0.3217</nue12><G>5855.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>3573.0</RParTen><RParCom>2068.0</RParCom><RNorTen>55.81</RNorTen><RNorCom>338.6</RNorCom><RShear>113.2</RShear>
+      <fibreType>C</fibreType><fibreName>T1100G</fibreName><matrixType>EP</matrixType><matrixName>3960</matrixName><phi>0.0</phi><type>0</type>
+      <condition>-65 °F (-54 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2023-002 Rev B (2026), Table 3-3, p. 34, condition CTA: Toray 3960/T1100G unidirectional slit tape, 192 g/m², material specification NMS 397/3. E1 and 0° strengths normalized to a ply thickness of 0.178 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T1100G' | EP-'3960'" uuid="3960-T1100GC-RTA">
+      <Epar>170100.0</Epar><Enor>9170.0</Enor><nue12>0.3344</nue12><G>5059.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>3638.0</RParTen><RParCom>1935.0</RParCom><RNorTen>64.8</RNorTen><RNorCom>262.1</RNorCom><RShear>92.6</RShear>
+      <fibreType>C</fibreType><fibreName>T1100G</fibreName><matrixType>EP</matrixType><matrixName>3960</matrixName><phi>0.0</phi><type>0</type>
+      <condition>70 °F (21 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2023-002 Rev B (2026), Table 3-3, p. 34, condition RTA: Toray 3960/T1100G unidirectional slit tape, 192 g/m², material specification NMS 397/3. E1 and 0° strengths normalized to a ply thickness of 0.178 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T1100G' | EP-'3960'" uuid="3960-T1100GC-ETW1">
+      <Epar>176100.0</Epar><Enor>7660.0</Enor><nue12>0.3365</nue12><G>3736.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>3478.0</RParTen><RParCom>1769.0</RParCom><RNorTen>46.08</RNorTen><RNorCom>164.6</RNorCom><RShear>58.42</RShear>
+      <fibreType>C</fibreType><fibreName>T1100G</fibreName><matrixType>EP</matrixType><matrixName>3960</matrixName><phi>0.0</phi><type>0</type>
+      <condition>180 °F (82 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2023-002 Rev B (2026), Table 3-3, p. 34, condition ETW1: Toray 3960/T1100G unidirectional slit tape, 192 g/m², material specification NMS 397/3. E1 and 0° strengths normalized to a ply thickness of 0.178 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T1100G' | EP-'3960'" uuid="3960-T1100GC-ETW2">
+      <Epar>176400.0</Epar><Enor>4824.0</Enor><nue12>0.3715</nue12><G>2282.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>3373.0</RParTen><RParCom>1384.0</RParCom><RNorTen>27.03</RNorTen><RNorCom>106.5</RNorCom><RShear>36.22</RShear>
+      <fibreType>C</fibreType><fibreName>T1100G</fibreName><matrixType>EP</matrixType><matrixName>3960</matrixName><phi>0.0</phi><type>0</type>
+      <condition>250 °F (121 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2023-002 Rev B (2026), Table 3-3, p. 34, condition ETW2: Toray 3960/T1100G unidirectional slit tape, 192 g/m², material specification NMS 397/3. E1 and 0° strengths normalized to a ply thickness of 0.178 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IMS65' | EP-'EP2190'" uuid="EP2190-IMS65-CTA">
+      <Epar>156400.0</Epar><Enor>9742.0</Enor><nue12>0.3219</nue12><G>5570.0</G><rho>1.553E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2903.0</RParTen><RParCom>1674.0</RParCom><RNorTen>70.81</RNorTen><RNorCom>349.6</RNorCom><RShear>94.39</RShear>
+      <fibreType>C</fibreType><fibreName>IMS65</fibreName><matrixType>EP</matrixType><matrixName>EP2190</matrixName><phi>56.57</phi><type>0</type>
+      <condition>-67 °F (-55 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2022-002 Rev - (2025), Table 3-3, p. 39, condition CTA: Syensqo (Solvay) EP2190/IMS65 unidirectional tape, 145 g/m², material specification NMS 219/1. E1 and 0° strengths normalized to a ply thickness of 0.142 mm, other values as measured; 0° tension measured directly, 0° compression measured directly; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2022-001 Rev -, p. 39. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IMS65' | EP-'EP2190'" uuid="EP2190-IMS65-RTA">
+      <Epar>157300.0</Epar><Enor>8653.0</Enor><nue12>0.3299</nue12><G>4173.0</G><rho>1.553E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2969.0</RParTen><RParCom>1504.0</RParCom><RNorTen>76.81</RNorTen><RNorCom>284.8</RNorCom><RShear>73.29</RShear>
+      <fibreType>C</fibreType><fibreName>IMS65</fibreName><matrixType>EP</matrixType><matrixName>EP2190</matrixName><phi>56.57</phi><type>0</type>
+      <condition>75 °F (24 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2022-002 Rev - (2025), Table 3-3, p. 39, condition RTA: Syensqo (Solvay) EP2190/IMS65 unidirectional tape, 145 g/m², material specification NMS 219/1. E1 and 0° strengths normalized to a ply thickness of 0.142 mm, other values as measured; 0° tension measured directly, 0° compression measured directly; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2022-001 Rev -, p. 39. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IMS65' | EP-'EP2190'" uuid="EP2190-IMS65-ETA3">
+      <Epar>158900.0</Epar><Enor>7433.0</Enor><nue12>0.3301</nue12><G>2967.0</G><rho>1.553E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2768.0</RParTen><RParCom>988.0</RParCom><RNorTen>54.65</RNorTen><RNorCom>191.3</RNorCom><RShear>47.97</RShear>
+      <fibreType>C</fibreType><fibreName>IMS65</fibreName><matrixType>EP</matrixType><matrixName>EP2190</matrixName><phi>56.57</phi><type>0</type>
+      <condition>250 °F (121 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2022-002 Rev - (2025), Table 3-3, p. 39, condition ETA3: Syensqo (Solvay) EP2190/IMS65 unidirectional tape, 145 g/m², material specification NMS 219/1. E1 and 0° strengths normalized to a ply thickness of 0.142 mm, other values as measured; 0° tension measured directly, 0° compression measured directly; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2022-001 Rev -, p. 39. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IMS65' | EP-'EP2190'" uuid="EP2190-IMS65-ETW1">
+      <Epar>156300.0</Epar><Enor>7681.0</Enor><nue12>0.3416</nue12><G>2874.0</G><rho>1.553E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2648.0</RParTen><RParCom>1169.0</RParCom><RNorTen>37.01</RNorTen><RNorCom>201.0</RNorCom><RShear>43.15</RShear>
+      <fibreType>C</fibreType><fibreName>IMS65</fibreName><matrixType>EP</matrixType><matrixName>EP2190</matrixName><phi>56.57</phi><type>0</type>
+      <condition>180 °F (82 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2022-002 Rev - (2025), Table 3-3, p. 39, condition ETW1: Syensqo (Solvay) EP2190/IMS65 unidirectional tape, 145 g/m², material specification NMS 219/1. E1 and 0° strengths normalized to a ply thickness of 0.142 mm, other values as measured; 0° tension measured directly, 0° compression measured directly; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2022-001 Rev -, p. 39. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'IMS65' | EP-'EP2190'" uuid="EP2190-IMS65-ETW2">
+      <Epar>156800.0</Epar><Enor>5944.0</Enor><nue12>0.3363</nue12><G>1918.0</G><rho>1.553E-9</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2495.0</RParTen><RParCom>910.8</RParCom><RNorTen>28.36</RNorTen><RNorCom>181.8</RNorCom><RShear>31.19</RShear>
+      <fibreType>C</fibreType><fibreName>IMS65</fibreName><matrixType>EP</matrixType><matrixName>EP2190</matrixName><phi>56.57</phi><type>0</type>
+      <condition>225 °F (107 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2022-002 Rev - (2025), Table 3-3, p. 39, condition ETW2: Syensqo (Solvay) EP2190/IMS65 unidirectional tape, 145 g/m², material specification NMS 219/1. E1 and 0° strengths normalized to a ply thickness of 0.142 mm, other values as measured; 0° tension measured directly, 0° compression measured directly; F12 at 5 % shear strain. Density and fibre volume: NCAMP CAM-RP-2022-001 Rev -, p. 39. No expansion coefficients in the reports.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T700GC' | PAEK-'TC1225'" uuid="TC1225-T700GC-CTA">
+      <Epar>134100.0</Epar><Enor>9722.0</Enor><nue12>0.3226</nue12><G>4773.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2661.0</RParTen><RParCom>1598.0</RParCom><RNorTen>112.5</RNorTen><RNorCom>279.0</RNorCom><RShear>94.73</RShear>
+      <fibreType>C</fibreType><fibreName>T700GC</fibreName><matrixType>PAEK</matrixType><matrixName>TC1225</matrixName><phi>0.0</phi><type>0</type>
+      <condition>-65 °F (-54 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2025-008 Rev A (2026), Table 3-3, p. 39, condition CTA: Toray Cetex TC1225 (LM PAEK)/T700G unidirectional slit tape, 145 g/m², material specification NMS 122/2. E1 and 0° strengths normalized to a ply thickness of 0.137 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T700GC' | PAEK-'TC1225'" uuid="TC1225-T700GC-RTA">
+      <Epar>133600.0</Epar><Enor>9074.0</Enor><nue12>0.3499</nue12><G>4245.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2716.0</RParTen><RParCom>1453.0</RParCom><RNorTen>97.01</RNorTen><RNorCom>226.6</RNorCom><RShear>71.43</RShear>
+      <fibreType>C</fibreType><fibreName>T700GC</fibreName><matrixType>PAEK</matrixType><matrixName>TC1225</matrixName><phi>0.0</phi><type>0</type>
+      <condition>70 °F (21 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2025-008 Rev A (2026), Table 3-3, p. 39, condition RTA: Toray Cetex TC1225 (LM PAEK)/T700G unidirectional slit tape, 145 g/m², material specification NMS 122/2. E1 and 0° strengths normalized to a ply thickness of 0.137 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T700GC' | PAEK-'TC1225'" uuid="TC1225-T700GC-ETA1">
+      <Epar>137600.0</Epar><Enor>7584.0</Enor><nue12>0.3305</nue12><G>2089.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2617.0</RParTen><RParCom>1144.0</RParCom><RNorTen>50.15</RNorTen><RNorCom>117.1</RNorCom><RShear>36.99</RShear>
+      <fibreType>C</fibreType><fibreName>T700GC</fibreName><matrixType>PAEK</matrixType><matrixName>TC1225</matrixName><phi>0.0</phi><type>0</type>
+      <condition>275 °F (135 °C), ambient</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2025-008 Rev A (2026), Table 3-3, p. 39, condition ETA1: Toray Cetex TC1225 (LM PAEK)/T700G unidirectional slit tape, 145 g/m², material specification NMS 122/2. E1 and 0° strengths normalized to a ply thickness of 0.137 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+    <material class="de.elamx.laminate.DefaultMaterial" name="C-'T700GC' | PAEK-'TC1225'" uuid="TC1225-T700GC-ETW">
+      <Epar>134000.0</Epar><Enor>5819.0</Enor><nue12>0.3602</nue12><G>1495.0</G><rho>0.0</rho>
+      <alphaTPar>0.0</alphaTPar><alphaTNor>0.0</alphaTNor><betaPar>0.0</betaPar><betaNor>0.0</betaNor>
+      <RParTen>2561.0</RParTen><RParCom>1120.0</RParCom><RNorTen>43.1</RNorTen><RNorCom>110.9</RNorCom><RShear>31.67</RShear>
+      <fibreType>C</fibreType><fibreName>T700GC</fibreName><matrixType>PAEK</matrixType><matrixName>TC1225</matrixName><phi>0.0</phi><type>0</type>
+      <condition>275 °F (135 °C), wet</condition><basis>mean</basis>
+      <source>NCAMP NCP-RP-2025-008 Rev A (2026), Table 3-3, p. 39, condition ETW: Toray Cetex TC1225 (LM PAEK)/T700G unidirectional slit tape, 145 g/m², material specification NMS 122/2. E1 and 0° strengths normalized to a ply thickness of 0.137 mm, other values as measured; 0° tension measured directly, 0° compression back-calculated from cross-ply; F12 at 5 % shear strain. No density, fibre volume or expansion coefficients in the report.</source>
+    </material>
+  </materials>
+</elamx>

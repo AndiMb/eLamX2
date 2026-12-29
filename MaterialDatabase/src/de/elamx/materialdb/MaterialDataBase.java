@@ -34,6 +34,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.UUID;
 import org.openide.filesystems.FileObject;
@@ -846,7 +847,15 @@ public class MaterialDataBase {
         materials[32].setType(ExtendedDefaultMaterial.TYPE_UD);
         materials[32].setSource("TabieiA Micromechanics Based Composite Material Model for Impact and Crashworthiness Explicit Finite Element Simulations (Materialdaten.xls, row 362)");
         materials[32].setCondition("RT");
-        return materials;
+        // Neuere Werkstoffe stehen in einer Datei im Format einer eigenen Datenbank
+        try (InputStream is = MaterialDataBase.class.getResourceAsStream("ncamp.elamx")) {
+            ExtendedDefaultMaterial[] ncamp = readMaterials(is);
+            ExtendedDefaultMaterial[] all = Arrays.copyOf(materials, materials.length + ncamp.length);
+            System.arraycopy(ncamp, 0, all, materials.length, ncamp.length);
+            return all;
+        } catch (IOException | SAXException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private static final int ACTELAMXFILEVERSION = 1;

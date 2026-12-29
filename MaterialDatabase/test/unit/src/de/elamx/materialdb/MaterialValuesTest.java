@@ -79,4 +79,25 @@ public class MaterialValuesTest {
         }
         throw new AssertionError("NCT 321");
     }
+
+    /** NCAMP NCP-RP-2009-028 Rev B, Tabelle 3-3, Mittelwerte bei 70 °F trocken in ksi und Msi. */
+    @Test
+    public void ncampValuesMatchTheReport() {
+        double ksi = 6.894757;
+        for (ExtendedDefaultMaterial material : MaterialDataBase.getMaterials()) {
+            if (material.getSource().startsWith("NCAMP NCP-RP-2009-028 Rev B") && material.getSource().contains("condition RTD")) {
+                assertEquals(22.99e3 * ksi, material.getEpar(), 50.0);
+                assertEquals(1.30e3 * ksi, material.getEnor(), 1.0);
+                assertEquals(0.68e3 * ksi, material.getG(), 1.0);
+                assertEquals(362.69 * ksi, material.getRParTen(), 0.5);
+                assertEquals(248.94 * ksi, material.getRParCom(), 0.5);
+                assertEquals(9.29 * ksi, material.getRNorTen(), 0.05);
+                assertEquals(41.44 * ksi, material.getRNorCom(), 0.05);
+                assertEquals(13.22 * ksi, material.getRShear(), 0.05);
+                assertEquals(ExtendedDefaultMaterial.BASIS_MEAN, material.getBasis());
+                return;
+            }
+        }
+        throw new AssertionError("8552/IM7");
+    }
 }
