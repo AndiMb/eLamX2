@@ -29,7 +29,6 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -75,26 +74,7 @@ public abstract class Export<T extends ExportOptions> {
     }
     
     public ArrayList<Layer> getAllLayers(){
-        ArrayList<Layer> layers = laminat.getLayers();
-        ArrayList<Layer> layTemp = new ArrayList<>(layers.size());
-        
-        layTemp.addAll(layers);
-        
-        if (laminat.isSymmetric()){
-            int start = layers.size()-1;
-            if (laminat.isWithMiddleLayer()) {
-                start--;
-            }
-            for (int ii = start; ii >= 0; ii--){
-                layTemp.add(layers.get(ii));
-            }
-        }
-
-        if (laminat.isInvertZ()) {
-            Collections.reverse(layTemp);
-        }
-        
-        return layTemp;
+        return laminat.getAllLayers();
     }
 
     public String export() {
