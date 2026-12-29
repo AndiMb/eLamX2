@@ -96,6 +96,16 @@ public abstract class DMatrixService {
         return new double[3][3];
     }
     
+    /**
+     * Gibt an, ob die Matrix nie weicher wird, wenn eine Lage durch eine 
+     * steifere ersetzt wird. Nur dann lässt sich die Beullast nach oben 
+     * abschätzen.
+     * @return {@code true}, wenn das bewiesen ist
+     */
+    public boolean growsWithLayerStiffness() {
+        return false;
+    }
+    
     public abstract boolean needsSymmetricLaminate();
     
     public abstract String getBatchRunOutput();

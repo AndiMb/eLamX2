@@ -34,6 +34,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -47,6 +48,11 @@ public class BranchAndBoundOptimizer extends Optimizer{
     private Laminat bestLam;
     private double bestReserveFactor;
     private int numberOfCheckedLaminates;
+    
+    /** Sicherheit gegen Rundung: Gleich gute Laminate werden nie ausgelassen. */
+    private static final double BOUND_TOLERANCE = 1.0E-6;
+    /** So gut ist das gesuchte Laminat der aktuellen Lagenzahl mindestens. */
+    private double requiredReserveFactor;
 
     public BranchAndBoundOptimizer() {
         this(null);
@@ -92,6 +98,9 @@ public class BranchAndBoundOptimizer extends Optimizer{
         bestLam = laminat;
         bestReserveFactor = -Double.MAX_VALUE;
         for (int numberOfLayers = 1; bestReserveFactor < 1.0; numberOfLayers++) {
+            // Unter 1 ist ein Laminat unzulässig. Bei der Lagenzahl des Sequential
+            // Decision Approach ist dessen Laminat schon bekannt.
+            requiredReserveFactor = numberOfLayers == sda.getResult().getBestLaminate().getLayers().size() ? sda.getResult().getMinReserveFactor() : 1.0;
             search(laminat, new double[numberOfLayers], 0, baseLayer);
             updateResult();
         }
@@ -104,7 +113,8 @@ public class BranchAndBoundOptimizer extends Optimizer{
     /**
      * Tiefensuche über alle Laminate einer Lagenzahl. Gespeichert wird nur der
      * aktuelle Pfad; mit allen Laminaten einer Stufe wächst der Speicher wie
-     * Winkelanzahl^Lagenzahl.
+     * Winkelanzahl^Lagenzahl. Zweige, in denen nach der Schranke der 
+     * Nebenbedingungen kein besseres Laminat liegen kann, entfallen.
      */
     private void search(Laminat empty, double[] path, int position, DataLayer baseLayer){
         if (position == path.length) {
@@ -125,10 +135,31 @@ public class BranchAndBoundOptimizer extends Optimizer{
             }
             return;
         }
+        if (position > 0 && !canImprove(empty, path, position, baseLayer)) {
+            return;
+        }
         for (double angle : input.getAngles()) {
             path[position] = angle;
             search(empty, path, position + 1, baseLayer);
         }
+    }
+    
+    private boolean canImprove(Laminat empty, double[] path, int position, DataLayer baseLayer){
+        Laminat begin = empty.getCopyWithoutListener(false);
+        for (int ii = 0; ii < position; ii++) {
+            begin.addLayer(baseLayer.getCopyWithoutListeners(path[ii]));
+        }
+        double required = Math.max(requiredReserveFactor, bestReserveFactor);
+        for (MinimalReserveFactorCalculator calcs : input.getCalculators()) {
+            if (Thread.currentThread().isInterrupted()){
+                throw new CancellationException();
+            }
+            double bound = calcs.getReserveFactorBound(begin, path.length - position, input.getAngles());
+            if (bound * (1.0 + BOUND_TOLERANCE) < required) {
+                return false;
+            }
+        }
+        return true;
     }
     
     private void updateResult(){

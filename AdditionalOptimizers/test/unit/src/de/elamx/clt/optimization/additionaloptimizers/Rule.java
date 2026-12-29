@@ -31,6 +31,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.function.BiFunction;
 import java.util.function.ToDoubleFunction;
 
 /** Nebenbedingung aus einer Formel. */
@@ -38,13 +39,20 @@ final class Rule implements MinimalReserveFactorCalculator {
 
     private final ToDoubleFunction<Laminat> reserveFactor;
 
-    private Rule(ToDoubleFunction<Laminat> reserveFactor) {
+    private final BiFunction<Laminat, Integer, Double> bound;
+
+    private Rule(ToDoubleFunction<Laminat> reserveFactor, BiFunction<Laminat, Integer, Double> bound) {
         this.reserveFactor = reserveFactor;
+        this.bound = bound;
     }
 
     static OptimizationInput input(ToDoubleFunction<Laminat> reserveFactor, double... angles) {
+        return boundedInput(reserveFactor, (begin, further) -> Double.POSITIVE_INFINITY, angles);
+    }
+
+    static OptimizationInput boundedInput(ToDoubleFunction<Laminat> reserveFactor, BiFunction<Laminat, Integer, Double> bound, double... angles) {
         DefaultMaterial material = new DefaultMaterial("cfk", "CFK", 140000.0, 9000.0, 0.3, 4600.0, 1.6e-9, false);
-        return new OptimizationInput(angles, 0.125, material, null, new ArrayList<>(Collections.singletonList(new Rule(reserveFactor))), false);
+        return new OptimizationInput(angles, 0.125, material, null, new ArrayList<>(Collections.singletonList(new Rule(reserveFactor, bound))), false);
     }
 
     /** Dieselbe Regel, die Rechnung wird aber bei der angegebenen Auswertung abgebrochen. */
@@ -61,6 +69,11 @@ final class Rule implements MinimalReserveFactorCalculator {
     @Override
     public double getMinimalReserveFactor(Laminat laminat) {
         return reserveFactor.applyAsDouble(laminat);
+    }
+
+    @Override
+    public double getReserveFactorBound(Laminat begin, int numberOfFurtherLayers, double[] angles) {
+        return bound.apply(begin, numberOfFurtherLayers);
     }
 
     @Override

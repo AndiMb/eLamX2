@@ -35,6 +35,21 @@ public interface MinimalReserveFactorCalculator {
     
     public double getMinimalReserveFactor(Laminat laminat);
     
+    /**
+     * Obere Schranke des Reservefaktors für alle Laminate, die mit den Lagen
+     * des übergebenen Laminats beginnen. Eine Suche darf damit ganze Zweige
+     * auslassen. Die Schranke muss für jede Wahl der weiteren Winkel gelten; 
+     * ist keine bekannt, ist sie unendlich.
+     * 
+     * @param begin Laminat mit den schon festgelegten Lagen, mindestens einer
+     * @param numberOfFurtherLayers Anzahl der Lagen, die noch folgen
+     * @param angles Winkel, die für die weiteren Lagen erlaubt sind
+     * @return kein Laminat dieses Zweigs hat einen größeren Reservefaktor
+     */
+    public default double getReserveFactorBound(Laminat begin, int numberOfFurtherLayers, double[] angles) {
+        return Double.POSITIVE_INFINITY;
+    }
+    
     public boolean isSymmetricLaminateNeeded();
     
     public MinimalReserveFactorCalculator getCopy();

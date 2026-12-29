@@ -57,6 +57,15 @@ public class SpecialOrthotropicDMatrixServiceImpl extends DMatrixService {
         return DwithZeroD12D16;
     }
 
+    /**
+     * Ohne D16 und D26 ist D der Mittelwert aus D und der an der x-Achse
+     * gespiegelten Matrix.
+     */
+    @Override
+    public boolean growsWithLayerStiffness() {
+        return true;
+    }
+
     @Override
     public boolean needsSymmetricLaminate() {
         return true;

@@ -74,6 +74,15 @@ public class DtildeDMatrixServiceImpl extends DMatrixService{
         return mat;
     }
 
+    /**
+     * D tilde ist das Schurkomplement der ABD-Matrix, also das Minimum der
+     * Energie über alle Dehnungen der Bezugsebene.
+     */
+    @Override
+    public boolean growsWithLayerStiffness() {
+        return true;
+    }
+
     @Override
     public boolean needsSymmetricLaminate() {
         return false;

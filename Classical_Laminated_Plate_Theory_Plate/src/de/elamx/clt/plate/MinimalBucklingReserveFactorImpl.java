@@ -65,6 +65,11 @@ public class MinimalBucklingReserveFactorImpl implements MinimalReserveFactorCal
         return smallestPositiveEigenvalue < 0.0 ? Double.POSITIVE_INFINITY : smallestPositiveEigenvalue;
     }
 
+    @Override
+    public double getReserveFactorBound(Laminat begin, int numberOfFurtherLayers, double[] angles) {
+        return BucklingBound.calc(begin, numberOfFurtherLayers, angles, input);
+    }
+
     public BucklingInput getInput() {
         return input;
     }

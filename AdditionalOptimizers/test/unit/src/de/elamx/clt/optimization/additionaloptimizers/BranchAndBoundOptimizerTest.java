@@ -99,6 +99,23 @@ public class BranchAndBoundOptimizerTest {
         assertTrue("" + expensive[0], expensive[0] < 100);
     }
 
+    /** Mit Schranke entfallen ganze Zweige, das Laminat bleibt dasselbe. */
+    @Test(timeout = 30000)
+    public void skipsBranchesBelowTheBound() {
+        BranchAndBoundOptimizer complete = new BranchAndBoundOptimizer(Rule.input(BranchAndBoundOptimizerTest::reserveFactor, ANGLES));
+        // Eine Lage bringt höchstens 1/5,5, dazu höchstens ein Paar außen
+        BranchAndBoundOptimizer bounded = new BranchAndBoundOptimizer(Rule.boundedInput(BranchAndBoundOptimizerTest::reserveFactor, (begin, further) -> {
+            double[] angles = begin.getLayers().stream().mapToDouble(Layer::getAngle).toArray();
+            boolean pair = angles[0] == 45.0 && (angles.length == 1 || angles[1] == -45.0);
+            return (angles.length + further + (pair ? 1.0 : 0.0)) / 5.5;
+        }, ANGLES));
+        Laminat expected = complete.internalOptimize();
+        Laminat found = bounded.internalOptimize();
+        assertArrayEquals(expected.getLayers().stream().mapToDouble(Layer::getAngle).toArray(), found.getLayers().stream().mapToDouble(Layer::getAngle).toArray(), 0.0);
+        assertEquals(complete.getResult().getMinReserveFactor(), bounded.getResult().getMinReserveFactor(), 0.0);
+        assertTrue("" + bounded.getResult().getNumberOfCheckedLaminates(), bounded.getResult().getNumberOfCheckedLaminates() < complete.getResult().getNumberOfCheckedLaminates() / 10);
+    }
+
     @Test(timeout = 30000)
     public void notReachable() {
         assertThrows(IllegalStateException.class, () -> new BranchAndBoundOptimizer(Rule.input(laminat -> 0.476, ANGLES)).optimize(false));
