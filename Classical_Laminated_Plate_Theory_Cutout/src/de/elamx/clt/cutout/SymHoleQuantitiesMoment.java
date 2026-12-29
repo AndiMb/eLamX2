@@ -67,7 +67,7 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         //(14) zum finden des größten Q
         double[] arr5 = new double[5];
         arr5[4] =    Dnorm[1][1];
-        arr5[3] = 4* Dnorm[0][2];
+        arr5[3] = 4* Dnorm[1][2];
         arr5[2] = 2*(Dnorm[0][1] + 2*Dnorm[2][2]);
         arr5[1] = 4* Dnorm[0][2];
         arr5[0] =    Dnorm[0][0];
