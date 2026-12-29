@@ -4,6 +4,8 @@
 <!-- If you delete this file and reopen the project it will be recreated. -->
 <project name="eLamX2" basedir="." xmlns:if="ant:if" xmlns:unless="ant:unless">
     <description>Builds the module suite eLamX.</description>
+    <!-- Muss vor dem Import stehen: Branding mit eingesetzter Versionsnummer, siehe -prepare-branding -->
+    <property name="branding.dir" location="build/branding"/>
     <import file="nbproject/build-impl.xml"/>
     
     <condition property="isWindows">
@@ -27,7 +29,21 @@
         </exec>
     </target>
     
-    <target name="build" depends="build_view3d,suite.build">
+    <target name="build" depends="-prepare-branding,build_view3d,suite.build">
+    </target>
+    
+    <!-- Die Version steht nur in nbproject/project.properties (elamxversion), hier wird sie in die Titel eingesetzt. -->
+    <target name="-prepare-branding">
+        <loadproperties srcFile="nbproject/project.properties">
+            <filterchain>
+                <linecontains><contains value="elamxversion="/></linecontains>
+            </filterchain>
+        </loadproperties>
+        <sync todir="${branding.dir}">
+            <fileset dir="branding"/>
+        </sync>
+        <replace dir="${branding.dir}" includes="**/Bundle*.properties" encoding="ISO-8859-1"
+                 token="@ELAMXVERSION@" value="${elamxversion}"/>
     </target>
     
     <target name="build_view3d">
@@ -120,11 +136,26 @@
         <chmod file="${linux-appimage-folder.usr.lib}/${app.name}/bin/${app.name}" perm="a+x"/>
         
         <!-- AppImage-Tool herunterladen -->
-        <get src="${appimagetool.url}" dest="${temp.dir.linux-appimage}/"/>
+        <get src="${appimagetool.url}" dest="${temp.dir.linux-appimage}/appimagetool-x86_64.AppImage"/>
+        <get src="${appimageruntime.url}" dest="${temp.dir.linux-appimage}/runtime-x86_64"/>
+        <checksum file="${temp.dir.linux-appimage}/appimagetool-x86_64.AppImage" algorithm="SHA-256" property="${appimagetool.sha256}" verifyproperty="appimagetool.ok"/>
+        <checksum file="${temp.dir.linux-appimage}/runtime-x86_64" algorithm="SHA-256" property="${appimageruntime.sha256}" verifyproperty="appimageruntime.ok"/>
+        <fail message="Prüfsumme von appimagetool oder der AppImage-Runtime stimmt nicht.">
+            <condition>
+                <not>
+                    <and>
+                        <istrue value="${appimagetool.ok}"/>
+                        <istrue value="${appimageruntime.ok}"/>
+                    </and>
+                </not>
+            </condition>
+        </fail>
         
         <!-- AppImage-Tool ausführen -->
         <chmod file="${temp.dir.linux-appimage}/appimagetool-x86_64.AppImage" perm="a+x"/>
-        <exec executable="./appimagetool-x86_64.AppImage" dir="${temp.dir.linux-appimage}">
+        <exec executable="./appimagetool-x86_64.AppImage" dir="${temp.dir.linux-appimage}" failonerror="true">
+            <arg value="--runtime-file"/>
+            <arg value="runtime-x86_64"/>
             <arg value="${app.name}.AppDir"/>
             <env key="ARCH" value="x86_64"/>
         </exec>

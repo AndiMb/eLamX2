@@ -1,0 +1,12 @@
+# Hält die per Commit-SHA festgelegten Actions aktuell
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

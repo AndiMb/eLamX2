@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Startet ein gebautes Paket im Batch-Modus und prüft Version, JRE und Ergebnis.
+# Aufruf: smoke-test.sh <Startdatei> <Datei "release" der mitgelieferten JRE>
+set -euo pipefail
+
+launcher="$1"
+release="$2"
+prop() { sed -n "s/^$1=//p" nbproject/project.properties | tr -d '\r'; }
+version="$(prop elamxversion)"
+minimum="$(prop elamxjdk.minversion)"
+
+java="$(sed -n 's/^JAVA_VERSION="\(.*\)".*/\1/p' "$release")"
+echo "JRE im Paket: $java (mindestens $minimum)"
+if [ -z "$java" ] || [ "$(printf '%s\n%s\n' "$minimum" "$java" | sort -V | head -n 1)" != "$minimum" ]; then
+  echo "::error::JRE $java ist älter als $minimum"
+  exit 1
+fi
+
+work="$(mktemp -d)"
+input="$PWD/Example_Files/batchexample1.elamx"
+if command -v cygpath > /dev/null; then
+  work="$(cygpath -m "$work")"
+  input="$(cygpath -m "$input")"
+fi
+"$launcher" --userdir "$work/userdir" --nosplash --nogui -J-Djava.awt.headless=true \
+  "-i$input" "-o$work/result.txt" < /dev/null
+
+grep -F "eLamX $version " "$work/result.txt" || { echo "::error::Version $version fehlt in der Ausgabe"; head -n 5 "$work/result.txt"; exit 1; }
+lines="$(wc -l < "$work/result.txt")"
+if [ "$lines" -lt 1000 ]; then
+  echo "::error::Unvollständiges Ergebnis ($lines Zeilen)"
+  exit 1
+fi
+echo "Start und Berechnung in Ordnung ($lines Zeilen)"
