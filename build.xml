@@ -57,6 +57,39 @@
         <ant antfile="View3DSuite/build.xml" inheritall="false" target="clean"/>
     </target>
     
+    <!-- Update-Pakete (NBM) samt Katalog mit Pruefsummen nach build/updates. Beides haengt am GitHub-Release v${elamxversion}. -->
+    <target name="update-center" depends="-prepare-branding,build_view3d,-check-catalog-url,nbms">
+        <ant antfile="View3DSuite/build.xml" inheritall="false" target="nbms">
+            <property name="nbm.target.cluster" value="${app.name}"/>
+        </ant>
+        <copy todir="${build.updates.dir}">
+            <fileset dir="View3DSuite/build/updates" includes="*.nbm"/>
+        </copy>
+        <!-- Der Katalog aus "nbms" kennt View3D nicht und verweist auf Lizenzdateien in einem Unterordner, den es im Release nicht gibt. -->
+        <delete file="${build.updates.dir}/updates.xml"/>
+        <delete dir="${build.updates.dir}/licenses"/>
+        <makeupdatedesc desc="${build.updates.dir}/${updates.catalog}" automaticgrouping="true" uselicenseurl="false"
+                        distbase="https://github.com/AndiMb/eLamX2/releases/download/v${elamxversion}">
+            <fileset dir="${build.updates.dir}" includes="*.nbm"/>
+            <updaterjar>
+                <resources refid="updater.jar"/>
+            </updaterjar>
+        </makeupdatedesc>
+    </target>
+
+    <target name="-check-catalog-url">
+        <property file="nbproject/project.properties"/>
+        <loadproperties srcFile="Core/src/de/elamx/core/Bundle.properties" prefix="core"/>
+        <fail message="Bundle.properties von Core und updates.catalog passen nicht zusammen: ${core.de_elamx_core_update_center}">
+            <condition>
+                <not>
+                    <equals arg1="${core.de_elamx_core_update_center}"
+                            arg2="https://github.com/AndiMb/eLamX2/releases/latest/download/${updates.catalog}"/>
+                </not>
+            </condition>
+        </fail>
+    </target>
+
     <target name="windows-installer" depends="-windows-installer-init,-build-zip-with_jre">
         
         <!-- Temporären Ordner anlegen -->
