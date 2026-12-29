@@ -87,17 +87,19 @@ public class ZTL extends Criterion {
         rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
 
         double value;
+        // Bei reiner Faserspannung sind beide Reservefaktoren bis auf Rundung gleich, es versagt die Faser
+        double limit = resFac * (1.0 + 1.0e-12);
 
         if (stresses[0] >= 0.0) {
             value = material.getRParTen() / stresses[0];
-            if (value < rf.getMinimalReserveFactor()) {
+            if (value <= limit) {
                 rf.setMinimalReserveFactor(value);
                 rf.setFailureName("FiberFailureTension");
                 rf.setFailureType(ReserveFactor.FIBER_FAILURE);
             }
         } else {
             value = -material.getRParCom() / stresses[0];
-            if (value < rf.getMinimalReserveFactor()) {
+            if (value <= limit) {
                 rf.setMinimalReserveFactor(value);
                 rf.setFailureName("FiberFailureCompression");
                 rf.setFailureType(ReserveFactor.FIBER_FAILURE);

@@ -125,6 +125,15 @@ public abstract class Criterion {
         this.color = color;
     }
 
+    /**
+     * Entscheidet zwischen Faser- und Matrixversagen. Kommt der Schub in beiden
+     * Bedingungen vor, sind die Reservefaktoren bei reinem Schub gleich; er
+     * zerstört die Matrix.
+     */
+    protected static boolean isMatrixFailure(double rfMatrix, double rfFibre, double shear) {
+        return rfMatrix < rfFibre || (rfMatrix == rfFibre && shear != 0.0);
+    }
+
     @Override
     public String toString() {
         return getDisplayName();

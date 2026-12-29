@@ -98,7 +98,7 @@ public class Hashin extends Criterion {
             M_S += stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
             resFac_Matrix = Math.sqrt(1 / (M_S));
 
-            if (resFac_Matrix < resFac_Fiber) {
+            if (isMatrixFailure(resFac_Matrix, resFac_Fiber, stresses[2])) {
                 rf.setMinimalReserveFactor(resFac_Matrix);
                 rf.setFailureName("MatrixFailureTension");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
@@ -123,7 +123,7 @@ public class Hashin extends Criterion {
 
             resFac_Matrix = (Math.sqrt(dTemp) - L) / (2.0 * Q);
 
-            if (resFac_Matrix < resFac_Fiber) {
+            if (isMatrixFailure(resFac_Matrix, resFac_Fiber, stresses[2])) {
                 rf.setMinimalReserveFactor(resFac_Matrix);
                 rf.setFailureName("MatrixFailureCompression");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);

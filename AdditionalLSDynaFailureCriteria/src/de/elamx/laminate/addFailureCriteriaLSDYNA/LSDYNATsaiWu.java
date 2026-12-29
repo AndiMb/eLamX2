@@ -93,7 +93,7 @@ public class LSDYNATsaiWu extends Criterion {
         double Q_2= stresses[1] * stresses[1] / material.getRNorTen() / material.getRNorCom() + stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
         double L_2 = (material.getRNorCom() - material.getRNorTen()) * stresses[1] / (material.getRNorCom() * material.getRNorTen());
         R_M = (Math.sqrt(L_2 * L_2 + 4.0 * Q_2) - L_2) / (2.0 * Q_2);
-        if (R_M < R_F) {
+        if (isMatrixFailure(R_M, R_F, stresses[2])) {
             rf.setMinimalReserveFactor(R_M);
             rf.setFailureName("MatrixFailure");
             rf.setFailureType(ReserveFactor.MATRIX_FAILURE);

@@ -95,7 +95,7 @@ public class LSDYNAChangChang extends Criterion {
             double M_S = stresses[1] * stresses[1] / material.getRNorTen() / material.getRNorTen();
             M_S += stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
             RF_M = Math.sqrt(1 / (M_S));
-            if (RF_M < R_F) {
+            if (isMatrixFailure(RF_M, R_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureTension");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
@@ -114,7 +114,7 @@ public class LSDYNAChangChang extends Criterion {
                 throw new ArithmeticException("illegal double value: " + dTemp);
             }
             RF_M = (Math.sqrt(dTemp) - L) / (2.0 * Q);
-            if (RF_M < R_F) {
+            if (isMatrixFailure(RF_M, R_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureCompression");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
