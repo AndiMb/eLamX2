@@ -28,6 +28,7 @@ package de.elamx.clt.optimization;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Input;
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.CLT_LaminateResult;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
@@ -53,16 +54,14 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
 
     @Override
     public double getMinimalReserveFactor(Laminat laminat) {
-        boolean oldNotify = input.isNotify();
-        input.setNotify(false);
         CLT_Laminate clt_lam = laminat.getLookup().lookup(CLT_Laminate.class);
         if (clt_lam == null) {
             clt_lam = new CLT_Laminate(laminat);
         }
 
-        CLT_Calculator.determineValues(clt_lam, input.getLoad(), input.getStrains(), input.isUseStrains());
+        CLT_LaminateResult laminateResult = CLT_Calculator.calculate(clt_lam, input.getLoad(), input.getStrains(), input.isUseStrains());
 
-        CLT_LayerResult[] results = CLT_Calculator.getLayerResults(clt_lam, input.getLoad(), input.getStrains());
+        CLT_LayerResult[] results = CLT_Calculator.getLayerResults(clt_lam, laminateResult.getLoads(), laminateResult.getStrains());
 
         double minimalReserveFactor = Double.MAX_VALUE;
 
@@ -70,8 +69,6 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
             minimalReserveFactor = Math.min(minimalReserveFactor, r.getRr_lower().getMinimalReserveFactor());
             minimalReserveFactor = Math.min(minimalReserveFactor, r.getRr_upper().getMinimalReserveFactor());
         }
-
-        input.setNotify(oldNotify);
 
         return minimalReserveFactor;
     }

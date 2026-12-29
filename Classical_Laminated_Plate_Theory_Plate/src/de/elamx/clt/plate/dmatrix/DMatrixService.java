@@ -84,6 +84,18 @@ public abstract class DMatrixService {
 
     public abstract double[][] getDMatrix(CLT_Laminate laminate);
     
+    /**
+     * Liefert die Matrix K, mit der sich die Dehnungen der Bezugsebene aus den
+     * Krümmungen ergeben: &epsilon;<sup>0</sup> = K &kappa;. Sie muss zu der
+     * Annahme passen, unter der {@link #getDMatrix} gilt. Ohne Kopplung
+     * zwischen Scheibe und Platte bleibt die Bezugsebene ungedehnt.
+     * @param laminate Laminat
+     * @return Matrix K (3x3)
+     */
+    public double[][] getMidplaneStrainMatrix(CLT_Laminate laminate) {
+        return new double[3][3];
+    }
+    
     public abstract boolean needsSymmetricLaminate();
     
     public abstract String getBatchRunOutput();

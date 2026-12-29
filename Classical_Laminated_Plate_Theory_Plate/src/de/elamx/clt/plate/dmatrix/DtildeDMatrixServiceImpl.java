@@ -59,6 +59,21 @@ public class DtildeDMatrixServiceImpl extends DMatrixService{
         return Dtilde;
     }
 
+    /**
+     * D tilde gilt für verschwindende Schnittkräfte, also &epsilon;<sup>0</sup> =
+     * -A<sup>-1</sup> B &kappa;.
+     */
+    @Override
+    public double[][] getMidplaneStrainMatrix(CLT_Laminate laminate) {
+        double[][] mat = MatrixTools.MatMult(MatrixTools.getInverse(laminate.getAMatrix()), laminate.getBMatrix());
+        for (double[] row : mat) {
+            for (int ii = 0; ii < row.length; ii++) {
+                row[ii] = -row[ii];
+            }
+        }
+        return mat;
+    }
+
     @Override
     public boolean needsSymmetricLaminate() {
         return false;

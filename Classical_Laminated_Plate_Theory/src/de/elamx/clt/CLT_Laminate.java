@@ -29,6 +29,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.mathtools.MatrixTools;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Diese Klasse repräsentiert ein gesamten Laminat bestehend aus 
@@ -181,7 +182,15 @@ public class CLT_Laminate extends CLT_Object{
             }
         }
 
-        ABDInv = MatrixTools.getInverse(ABD);
+        try {
+            ABDInv = MatrixTools.getInverse(ABD);
+        } catch (ArithmeticException ex) {
+            // Leeres Laminat oder Material ohne Steifigkeit: Die Nachgiebigkeit ist nicht definiert.
+            ABDInv = new double[6][6];
+            for (double[] row : ABDInv) {
+                Arrays.fill(row, Double.NaN);
+            }
+        }
     }
       
     private void calculateNonDimensionalParameters() {
@@ -645,10 +654,6 @@ public class CLT_Laminate extends CLT_Object{
     
     public MassMoments getMassMoments(){
         
-        if (!isSym){
-            return null;
-        }
-        
         double t, zm;
         double temp;
         double I0 = 0.0;
@@ -661,9 +666,6 @@ public class CLT_Laminate extends CLT_Object{
             t  = layer.getLayer().getThickness();
             zm = layer.getZm();
             temp = layer.getLayer().getMaterial().getRho()*t;
-            // Funktioniert das Ganz nur für Laminate, bei denen ober und unterhalb der Symmetrieebene dieselben Dichten und Dicken der Einzelschichten aufweisen?
-            // ist bei Wahl Symmetrie in eLamX ja gegeben
-            // die "Mass Moment of inertias" sollten also für symmetrische Laminate anwendbar sein, auch wenn die Schichten nicht dieselbe Dichte und Dicke haben
             I0 += temp;
             I1 += temp * zm;
             I2 += temp * (t*t/12.0 + zm*zm);

@@ -39,6 +39,7 @@ import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.StressStrainState;
+import de.elamx.mathtools.MatrixTools;
 import de.view3d.Arrow;
 import de.view3d.ArrowData;
 import java.awt.Color;
@@ -159,9 +160,10 @@ public class DeformationPlate extends Plate<DeformationInput> {
                     }
                 }
                 dZ[ii][jj] = zTemp;
-                kappa[0][ii][jj] = w2dx2;
-                kappa[1][ii][jj] = w2dy2;
-                kappa[2][ii][jj] = 2.0 * w2dxdy;
+                // Kirchhoff: u = -z*w' und damit kappa = -w''. Die z-Achse zeigt wie w nach oben.
+                kappa[0][ii][jj] = -w2dx2;
+                kappa[1][ii][jj] = -w2dy2;
+                kappa[2][ii][jj] = -2.0 * w2dxdy;
             }
         }
     }
@@ -307,12 +309,16 @@ public class DeformationPlate extends Plate<DeformationInput> {
     private double[][] getStressStrain(int type, double[][][] kappa) {
         CLT_Layer layer = result.getLaminate().getCLTLayers()[layerNumber];
 
+        double[][] midplaneStrain = input.getDMatrixService().getMidplaneStrainMatrix(result.getLaminate());
+
         double[][] values = new double[kappa[0].length][kappa[0][0].length];
 
         for (int ii = 0; ii < kappa[0].length; ii++) {
             for (int jj = 0; jj < kappa[0][0].length; jj++) {
 
-                double[] epskappa = new double[]{0.0, 0.0, 0.0, kappa[0][ii][jj], kappa[1][ii][jj], kappa[2][ii][jj]};
+                double[] k = new double[]{kappa[0][ii][jj], kappa[1][ii][jj], kappa[2][ii][jj]};
+                double[] eps = MatrixTools.MatVecMult(midplaneStrain, k);
+                double[] epskappa = new double[]{eps[0], eps[1], eps[2], k[0], k[1], k[2]};
 
                 StressStrainState sss = layer.getStressState(epskappa, 0.0, 0.0, position, false)[0];
 

@@ -1,0 +1,114 @@
+/*
+ *  This program developed in Java is based on the netbeans platform and is used
+ *  to design and to analyse composite structures by means of analytical and 
+ *  numerical methods.
+ * 
+ *  Further information can be found here:
+ *  http://www.elamx.de
+ *    
+ *  Copyright (C) 2026 Technische Universität Dresden - Andreas Hauffe
+ * 
+ *  This file is part of eLamX².
+ *
+ *  eLamX² is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  eLamX² is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with eLamX².  If not, see <http://www.gnu.org/licenses/>.
+ */
+package de.elamx.clt.plate.Boundary;
+
+import static org.junit.Assert.assertEquals;
+
+import de.elamx.clt.plate.Deformation;
+import de.elamx.clt.plate.DeformationInput;
+import de.elamx.clt.plate.Mechanical.PointLoad;
+import de.elamx.clt.plate.TestLaminates;
+import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
+import de.elamx.clt.plate.view3d.DeformationPlate;
+import java.util.function.DoubleUnaryOperator;
+import org.junit.Test;
+
+/** Die Ansatzfunktionen müssen zu ihren Integraltabellen passen, auch bei den höchsten einstellbaren Termen. */
+public class BoundaryTest {
+
+    private static final double A = 250.0;
+    private static final int TERMS = 20;
+
+    private static Boundary[] boundaries() {
+        return new Boundary[]{new Boundary_SS_200(A, TERMS), new Boundary_CC_200(A, TERMS), new Boundary_CF_200(A, TERMS),
+            new Boundary_FF_200(A, TERMS), new Boundary_SC_200(A, TERMS), new Boundary_SF_200(A, TERMS)};
+    }
+
+    @Test
+    public void functionsMatchTheIntegrals() {
+        for (Boundary b : boundaries()) {
+            for (int i = 0; i < TERMS; i++) {
+                int term = i;
+                String name = b.getClass().getSimpleName() + ", Term " + (i + 1);
+                double tolerance = 1e-9;
+                double cva = Math.max(1.0, b.getCv(i)) / A;
+                check(name, b.IX(i), integral(x -> b.wx(term, x)), tolerance * A);
+                check(name, b.IX(i), b.IX(i, A, 0.0), tolerance * A);
+                check(name, b.IXX(i, i), integral(x -> b.wx(term, x) * b.wx(term, x)), tolerance * A);
+                check(name, b.IdXdX(i, i), integral(x -> b.wdx(term, x) * b.wdx(term, x)), tolerance * A * cva * cva);
+                check(name, b.IdX2dX2(i, i), integral(x -> b.wdx2(term, x) * b.wdx2(term, x)), tolerance * A * Math.pow(cva, 4));
+                check(name, b.wdx2(i, A) - b.wdx2(i, 0.0), integral(x -> b.wdx3(term, x)), tolerance * cva * cva);
+            }
+        }
+    }
+
+    @Test
+    public void functionsFulfilTheConditionsAtTheEnd() {
+        for (int i = 0; i < TERMS; i++) {
+            Boundary cc = new Boundary_CC_200(A, TERMS);
+            assertEquals("Term " + (i + 1), 0.0, cc.wx(i, A), 1e-11);
+            assertEquals("Term " + (i + 1), 0.0, cc.wdx(i, A) * A / cc.getCv(i), 1e-11);
+            Boundary cf = new Boundary_CF_200(A, TERMS);
+            assertEquals("Term " + (i + 1), 0.0, cf.wdx2(i, A) * Math.pow(A / cf.getCv(i), 2), 1e-11);
+        }
+    }
+
+    /** Eingespannte Platte: Zwei zur Mitte symmetrische Einzellasten ergeben dieselbe Durchsenkung. */
+    @Test
+    public void pointLoadsAreSymmetric() {
+        for (int terms : new int[]{10, 16, 20}) {
+            double w = deflection(terms, 1.0);
+            assertEquals(terms + " Terme", w, deflection(terms, -1.0), 1e-9 * w);
+        }
+    }
+
+    private static double deflection(int terms, double side) {
+        DeformationInput input = new DeformationInput(500.0, 500.0, new StandardDMatrixServiceImpl(), 1, 1, terms, terms);
+        input.addLoad(new PointLoad("F", side * 200.0, side * 200.0, 10.0));
+        double max = 0.0;
+        for (double[] row : new DeformationPlate(input, Deformation.calc(TestLaminates.carbon(true, 0.125, 0.0, 90.0), input)).getValues(DeformationPlate.DISPLACEMENT_Z)) {
+            for (double value : row) {
+                max = Math.max(max, value);
+            }
+        }
+        return max;
+    }
+
+    private static void check(String name, double expected, double actual, double tolerance) {
+        assertEquals(name, expected, actual, tolerance);
+    }
+
+    /** Simpson */
+    private static double integral(DoubleUnaryOperator f) {
+        int steps = 20000;
+        double h = A / steps;
+        double sum = f.applyAsDouble(0.0) + f.applyAsDouble(A);
+        for (int i = 1; i < steps; i++) {
+            sum += (i % 2 == 0 ? 2.0 : 4.0) * f.applyAsDouble(i * h);
+        }
+        return sum * h / 3.0;
+    }
+}

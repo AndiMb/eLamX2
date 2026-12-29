@@ -227,9 +227,7 @@ public abstract class Input{
      * @param listener
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        if (notify) {
-            propertyChangeSupport.removePropertyChangeListener(listener);
-        }
+        propertyChangeSupport.removePropertyChangeListener(listener);
     }
 
     protected void firePropertyChange(String propertyName, Object oldValue, Object newValue) {
