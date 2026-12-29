@@ -104,6 +104,10 @@ public class OptimizationWizardPanel1 implements WizardDescriptor.ValidatingPane
 
     @Override
     public void validate() throws WizardValidationException {
+        Double thickness = getComponent().getThickness();
+        if (thickness == null || !(thickness > 0.0)) {
+            throw new WizardValidationException(null, NbBundle.getMessage(OptimizationVisualPanel1.class, "OptimizationVisualPanel1.error.thickness"), null);
+        }
         if (getComponent().getAngles() == null) {
             throw new WizardValidationException(null, NbBundle.getMessage(OptimizationVisualPanel1.class, "OptimizationVisualPanel1.error.angledef"), null);
         }
