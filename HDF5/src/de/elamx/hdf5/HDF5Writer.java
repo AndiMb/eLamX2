@@ -156,6 +156,11 @@ public final class HDF5Writer implements AutoCloseable {
         return unique;
     }
 
+    /** @return Name als ein Teil eines Pfades; ein "/" darin würde sonst eine weitere Gruppe öffnen */
+    public static String toPathName(String name) {
+        return name.replace('/', '_');
+    }
+
     /**
      * Wie {@link #createUniqueGroup(String)}; der Pfad ist danach über
      * {@link #getGroup(Object)} abrufbar.

@@ -116,6 +116,16 @@ public class BatchRunTest {
     }
 
     @Test
+    public void slashesInNamesOpenNoGroups() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        File input = folder.newFile("eingabe.elamx");
+        Files.writeString(input.toPath(), xml.replace("name=\"Neues Laminat\"", "name=\"[0/90]\""));
+        run("-i" + input, "-oaus.txt", "-haus.h5");
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        assertTrue(hdf5.contains("[0_90]"));
+    }
+
+    @Test
     public void namesTheLayersFromTheTop() throws Exception {
         String xml = new String(BatchRunTest.class.getResourceAsStream("alle-berechnungsarten.elamx").readAllBytes(), StandardCharsets.UTF_8);
         File input = folder.newFile("eingabe.elamx");

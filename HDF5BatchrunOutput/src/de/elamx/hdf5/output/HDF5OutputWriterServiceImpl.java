@@ -34,14 +34,13 @@ import de.elamx.laminate.LayerMaterial;
 import de.elamx.laminate.Material;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import org.openide.util.*;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -65,7 +64,7 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
             try {
                 hdf5writer.write("input file", new String(Files.readAllBytes(inputFile.toPath()), StandardCharsets.UTF_8));
             } catch (IOException ex) {
-                Logger.getLogger(HDF5OutputWriterServiceImpl.class.getName()).log(Level.SEVERE, null, ex);
+                throw new UncheckedIOException(ex);
             }
             hdf5writer.setAttribute("input file", "md5 checksum", inputFileMD5);
             hdf5writer.setAttribute("input file", "filename", inputFile.getName());
@@ -81,7 +80,7 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
             clt_laminate = new CLT_Laminate(laminate);
         }
 
-        String groupName = hdf5writer.createUniqueGroup("laminates/".concat(laminate.getName()), laminate);
+        String groupName = hdf5writer.createUniqueGroup("laminates/".concat(HDF5Writer.toPathName(laminate.getName())), laminate);
 
         hdf5writer.setAttribute("/".concat(groupName), "symmetric", laminate.isSymmetric());
         hdf5writer.setAttribute("/".concat(groupName), "total number of layers", laminate.getNumberofLayers());
@@ -182,7 +181,7 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
 
     @Override
     public void writeMaterialInformation(HDF5Writer hdf5writer, Material material) {
-        String groupName = hdf5writer.createUniqueGroup("materials/".concat(material.getName()), material);
+        String groupName = hdf5writer.createUniqueGroup("materials/".concat(HDF5Writer.toPathName(material.getName())), material);
 
         Map<String, Object> materialProperty = new LinkedHashMap<>();
 
