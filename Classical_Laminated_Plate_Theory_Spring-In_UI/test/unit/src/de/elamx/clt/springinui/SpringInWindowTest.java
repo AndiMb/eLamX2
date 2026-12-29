@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.springinui;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
@@ -34,12 +35,15 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.springin.SimpleRadfordSpringInModel;
 import de.elamx.clt.springin.SpringInModel;
+import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -49,8 +53,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import org.jfree.chart.ChartPanel;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class SpringInWindowTest {
 
@@ -69,6 +76,9 @@ public class SpringInWindowTest {
             return copy;
         }
     }
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder(new File("."));
 
     private final Laminat laminat = new Laminat(UUID.randomUUID().toString(), "Laminat", false);
     private final SpringInModuleData data = new SpringInModuleData(laminat);
@@ -150,6 +160,18 @@ public class SpringInWindowTest {
         SpringInModuleData copy = (SpringInModuleData) data.copy(laminat);
         assertEquals("Mein Name", copy.getName());
         assertNotSame(data.getSpringInInput().getModel(), copy.getSpringInInput().getModel());
+    }
+
+    @Test
+    public void snapshotIsAPng() throws Exception {
+        File file = folder.newFile("bild.png");
+        EventQueue.invokeAndWait(() -> {
+            find(window, ChartPanel.class, null).get(0).setSize(600, 400);
+            window.getLookup().lookup(SnapshotService.class).saveSnapshot(file);
+        });
+        try (InputStream in = new FileInputStream(file)) {
+            assertArrayEquals(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, in.readNBytes(4));
+        }
     }
 
     @Test

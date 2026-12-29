@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.cutoutui;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
@@ -33,12 +34,16 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.cutout.CircularCutoutGeometry;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -47,8 +52,11 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JRadioButton;
+import org.jfree.chart.ChartPanel;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class CutoutWindowTest {
 
@@ -67,6 +75,9 @@ public class CutoutWindowTest {
             return copy;
         }
     }
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder(new File("."));
 
     private final Laminat laminat = new Laminat(UUID.randomUUID().toString(), "Laminat", false);
     private final CutoutModuleData data = new CutoutModuleData(laminat);
@@ -167,6 +178,18 @@ public class CutoutWindowTest {
             laminat.getOriginalLayers().get(0).setThickness(0.6);
             assertNull(data.getResult());
         });
+    }
+
+    @Test
+    public void snapshotIsAPng() throws Exception {
+        File file = folder.newFile("bild.png");
+        EventQueue.invokeAndWait(() -> {
+            find(window, ChartPanel.class, null).get(0).setSize(600, 400);
+            window.getLookup().lookup(SnapshotService.class).saveSnapshot(file);
+        });
+        try (InputStream in = new FileInputStream(file)) {
+            assertArrayEquals(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, in.readNBytes(4));
+        }
     }
 
     @Test
