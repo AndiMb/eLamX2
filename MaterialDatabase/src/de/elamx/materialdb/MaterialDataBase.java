@@ -283,11 +283,13 @@ public class MaterialDataBase {
         materials[10].setBetaPar(0.0);
         materials[10].setBetaNor(0.0);
         materials[10].setRho(1.49E-9);
-        materials[10].setRParTen(39.0);
-        materials[10].setRParCom(21.0);
-        materials[10].setRNorTen(0.9);
-        materials[10].setRNorCom(4.0);
-        materials[10].setRShear(2.9);
+        // Festigkeiten: B-Werte aus AGATE-WP3.3-033051-096 (Tomblin 2001), Tabelle 3.1.1.
+        // In der Excel-Tabelle sind die ksi-Werte durch 6,895 geteilt statt damit malgenommen.
+        materials[10].setRParTen(1848.0);
+        materials[10].setRParCom(993.0);
+        materials[10].setRNorTen(41.0);
+        materials[10].setRNorCom(195.0);
+        materials[10].setRShear(136.0);
         materials[10].setPhi(64.4);
         materials[10].setFibreType("C");
         materials[10].setFibreName("NAS-S 12K");
