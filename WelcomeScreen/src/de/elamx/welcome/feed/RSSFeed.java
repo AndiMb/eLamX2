@@ -739,7 +739,9 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
         public String enclosureUrl;
 
         public boolean isValid() {
-            return null != title && null != link;
+            // Von den Releases auf GitHub nur die Versionen, nicht Nightly und Update-Pakete
+            return null != title && null != link
+                    && (!link.contains("/releases/tag/") || link.contains("/releases/tag/v"));
         }
     }
 }

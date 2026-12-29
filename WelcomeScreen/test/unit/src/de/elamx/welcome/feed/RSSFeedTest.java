@@ -147,4 +147,17 @@ public class RSSFeedTest {
         assertThrows(IOException.class, () -> createFeed("https://example.org/kreis", new Response(302, "", "https://example.org/kreis")).buildItemList());
         assertEquals(6, urls.size());
     }
+
+    /** GitHub führt auch Nightly und Update-Pakete als Releases. */
+    @Test
+    public void onlyVersionsAreNews() throws Exception {
+        StringBuilder feed = new StringBuilder("<feed xmlns=\"http://www.w3.org/2005/Atom\">");
+        for (String tag : List.of("v3.2.0", "updates-3.2.0", "nightly", "v3.1.0")) {
+            feed.append("<entry><link href=\"https://github.com/AndiMb/eLamX2/releases/tag/").append(tag).append("\"/><title>").append(tag).append("</title></entry>");
+        }
+        feed.append("</feed>");
+        List<String> titles = new ArrayList<>();
+        createFeed("https://example.org/releases", new Response(200, feed.toString(), null)).buildItemList().forEach(item -> titles.add(item.title));
+        assertEquals(List.of("v3.2.0", "v3.1.0"), titles);
+    }
 }
