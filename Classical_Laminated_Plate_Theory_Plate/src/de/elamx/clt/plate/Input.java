@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plate;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
 import java.beans.PropertyChangeEvent;
@@ -47,6 +48,7 @@ public abstract class Input{
     public static final String PROP_BCY = "bcy";
     public static final String PROP_M = "m";
     public static final String PROP_N = "n";
+    public static final String PROP_ANSATZ = "ansatz";
     public static final String PROP_STIFF_PROP = "PROP_STIFF_PROP";
     private double  length;
     private double  width;
@@ -55,6 +57,7 @@ public abstract class Input{
     private int     bcy;
     private int     m;
     private int     n;
+    private Ansatz  ansatz = Ansatz.BEAM;
     private boolean notify = true;
     @SuppressWarnings("this-escape")
     private final transient PropertyChangeSupport propertyChangeSupport = new java.beans.PropertyChangeSupport(this);
@@ -63,6 +66,11 @@ public abstract class Input{
 
     private final StiffenerChangeListener sCl = new StiffenerChangeListener();
 
+    /**
+     * Rechnet mit den Balken-Eigenformen, für die Legendre-Polynome siehe
+     * {@link #setAnsatz}. Die Konstruktoren ohne Angaben beginnen neue
+     * Berechnungen und wählen die Legendre-Polynome selbst.
+     */
     public Input(double length, double width, DMatrixService dMatService,
                            int bcx, int bcy, int m, int n){
         this.length = length;
@@ -186,6 +194,22 @@ public abstract class Input{
         firePropertyChange(PROP_N, oldN, n);
     }
     
+    /**
+     * @return the ansatz
+     */
+    public Ansatz getAnsatz() {
+        return ansatz;
+    }
+
+    /**
+     * @param ansatz the ansatz to set
+     */
+    public void setAnsatz(Ansatz ansatz) {
+        Ansatz oldAnsatz = this.ansatz;
+        this.ansatz = ansatz;
+        firePropertyChange(PROP_ANSATZ, oldAnsatz, ansatz);
+    }
+
     public void addStiffenerProperty(StiffenerProperties prop){
         stiffProps.add(prop);
         prop.addPropertyChangeListener(WeakListeners.propertyChange(sCl, prop));

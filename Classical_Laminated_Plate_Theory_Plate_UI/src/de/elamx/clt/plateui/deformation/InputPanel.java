@@ -79,6 +79,9 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             bcyComboBox.addItemListener(this);
             DMatrixSelection.fill(dMatrixComboBox, input.getDMatrixService());
             dMatrixComboBox.addItemListener(this);
+            ansatzComboBox.setSelectedItem(input.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
+            ansatzComboBox.addItemListener(this);
             termsSpinnerX.setEditor(new DecimalSpinnerEditor(termsSpinnerX));
             termsSpinnerY.setEditor(new DecimalSpinnerEditor(termsSpinnerY));
             termsSpinnerX.setValue(input.getM());
@@ -113,6 +116,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         showDMatrixButton = new javax.swing.JButton();
         jLabel9 = new javax.swing.JLabel();
         termsSpinnerY = new javax.swing.JSpinner();
+        ansatzLabel = new javax.swing.JLabel();
+        ansatzComboBox = new de.elamx.clt.plateui.AnsatzComboBox();
+
+        org.openide.awt.Mnemonics.setLocalizedText(ansatzLabel, de.elamx.clt.plateui.AnsatzComboBox.getLabel());
 
         org.openide.awt.Mnemonics.setLocalizedText(jLabel1, org.openide.util.NbBundle.getMessage(InputPanel.class, "InputPanel.jLabel1.text")); // NOI18N
 
@@ -195,6 +202,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
                             .addComponent(lengthField, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(termsSpinnerX, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(termsSpinnerY, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(ansatzLabel)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(ansatzComboBox, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addComponent(loadPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
                     .addComponent(dmatrixOptionsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
@@ -227,6 +238,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
                     .addComponent(jLabel9)
                     .addComponent(termsSpinnerY, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(ansatzLabel)
+                    .addComponent(ansatzComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(loadPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, 150, Short.MAX_VALUE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(dmatrixOptionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -242,6 +257,8 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
     }//GEN-LAST:event_showDMatrixButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private de.elamx.clt.plateui.AnsatzComboBox ansatzComboBox;
+    private javax.swing.JLabel ansatzLabel;
     private javax.swing.JComboBox<Integer> bcxComboBox;
     private javax.swing.JComboBox<Integer> bcyComboBox;
     private javax.swing.JComboBox<DMatrixService> dMatrixComboBox;
@@ -279,6 +296,9 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             input.setBcy(bcyComboBox.getSelectedIndex());
         } else if (o == dMatrixComboBox) {
             input.setDMatrixService(dMatrixComboBox.getItemAt(dMatrixComboBox.getSelectedIndex()));
+        } else if (o == ansatzComboBox) {
+            input.setAnsatz(ansatzComboBox.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
         }
     }
 

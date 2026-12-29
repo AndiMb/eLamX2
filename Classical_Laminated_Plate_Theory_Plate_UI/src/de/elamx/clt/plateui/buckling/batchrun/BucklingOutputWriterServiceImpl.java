@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
@@ -79,6 +80,15 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         out.printf(lo,"  n_x        = %3d%n"  , data.getBucklingInput().getM());
         out.printf(lo,"  n_y        = %3d%n"  , data.getBucklingInput().getN());
         out.println();
+        // Nur bei neuen Einstellungen, damit bestehende Ausgaben gleich bleiben
+        if (data.getBucklingInput().getAnsatz() != Ansatz.BEAM) {
+            out.println("Shape functions: Legendre polynomials");
+            out.println();
+        }
+        if (data.getBucklingInput().isStiffenerLoad() && !data.getBucklingInput().getStiffenerProperties().isEmpty()) {
+            out.println("Stiffeners carry load: yes (the loads are the force flows in the plate only)");
+            out.println();
+        }
         out.println("critical load");
         double[] ncrit = result.getN_crit();
         out.printf(lo,"  nx_crit  = %17.10E%n"  , ncrit[0]);

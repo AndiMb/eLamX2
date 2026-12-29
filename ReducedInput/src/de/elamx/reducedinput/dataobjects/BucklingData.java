@@ -25,6 +25,8 @@
  */
 package de.elamx.reducedinput.dataobjects;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
+
 /**
  *
  * @author Florian Dexl
@@ -39,6 +41,7 @@ public class BucklingData extends ReducedInputDataObject {
     private Integer bcy;
     private Integer m = null;
     private Integer n = null;
+    private Ansatz ansatz = Ansatz.BEAM;
 
     public BucklingData(String name) {
         super(name);
@@ -98,5 +101,13 @@ public class BucklingData extends ReducedInputDataObject {
 
     public void setN(Integer n) {
         this.n = n;
+    }
+
+    public Ansatz getAnsatz() {
+        return ansatz;
+    }
+
+    public void setAnsatz(Ansatz ansatz) {
+        this.ansatz = ansatz;
     }
 }

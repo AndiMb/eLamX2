@@ -27,19 +27,13 @@ package de.elamx.clt.plate;
 
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.Boundary.Boundary;
-import de.elamx.clt.plate.Boundary.Boundary_CC_200;
-import de.elamx.clt.plate.Boundary.Boundary_CF_200;
-import de.elamx.clt.plate.Boundary.Boundary_FF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SC_200;
-import de.elamx.clt.plate.Boundary.Boundary_SF_200;
-import de.elamx.clt.plate.Boundary.Boundary_SS_200;
+import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Mechanical.Plate;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Stiffener;
 import de.elamx.clt.plate.Stiffener.Stiffenerx;
 import de.elamx.clt.plate.Stiffener.Stiffenery;
-import de.elamx.mathtools.MatrixTools;
 
 /**
  * Diese Klasse enthält die statische Methode calc. Damit kann das statische 
@@ -77,33 +71,11 @@ public class Deformation {
         // create new object plate with geometric dimensions
         Plate plate = new Plate(length, width);
 
-        // create new object boundary x-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        Boundary bx;
-        switch ( input.getBcx() )
-        {
-            case 0: bx = new Boundary_SS_200(length, m); break;
-            case 1: bx = new Boundary_CC_200(length, m); break;
-            case 2: bx = new Boundary_CF_200(length, m); break;
-            case 3: bx = new Boundary_FF_200(length, m); break;
-            case 4: bx = new Boundary_SC_200(length, m); break;
-            case 5: bx = new Boundary_SF_200(length, m); break;
-            default: bx = new Boundary_SS_200(length, m);
-        }
-        // create new object boundary y-direction with integrals needed for
-        // calculation based on boundary condition and geometry
-        Boundary by;
-        switch ( input.getBcy() )
-        {
-            case 0: by = new Boundary_SS_200(width, n); break;
-            case 1: by = new Boundary_CC_200(width, n); break;
-            case 2: by = new Boundary_CF_200(width, n); break;
-            case 3: by = new Boundary_FF_200(width, n); break;
-            case 4: by = new Boundary_SC_200(width, n); break;
-            case 5: by = new Boundary_SF_200(width, n); break;
-            default: by = new Boundary_SS_200(width, n);
-        }
         
+        PlateBoundaries boundaries = RitzBlocks.createSupported(input, m, n);
+        Boundary bx = boundaries.x();
+        Boundary by = boundaries.y();
+
         // Initialisierung der Matrizen
         // Achtung: An dieser Stelle wäre in anderen Programmiersprachen ein Nullsetzen
         // der Matrixeinträge notwendig. Java macht dies intern automatrisch.
@@ -135,7 +107,7 @@ public class Deformation {
         // Vorteile bringt
         double[][] resultvecs = new double[m][n];
 
-        double[] cvec = MatrixTools.solveAbCholesky(kmat, fvec);
+        double[] cvec = new RitzBlocks(input, boundaries, m, n).solve(kmat, fvec);
 
         int iTemp, mm, nn;
         for ( mm = 0; mm < m; mm++ ){

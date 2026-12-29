@@ -84,6 +84,10 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             nxyField.addPropertyChangeListener("value", this);
             DMatrixSelection.fill(dMatrixComboBox, input.getDMatrixService());
             dMatrixComboBox.addItemListener(this);
+            stiffenerLoadCheckBox.setSelected(input.isStiffenerLoad());
+            ansatzComboBox.setSelectedItem(input.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
+            ansatzComboBox.addItemListener(this);
             termsSpinnerX.setEditor(new DecimalSpinnerEditor(termsSpinnerX));
             termsSpinnerY.setEditor(new DecimalSpinnerEditor(termsSpinnerY));
             termsSpinnerX.setValue(input.getM());
@@ -123,6 +127,19 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         DmatrixOptionsPanel = new javax.swing.JPanel();
         showDMatrixButton = new javax.swing.JButton();
         dMatrixComboBox = new javax.swing.JComboBox<>();
+        ansatzLabel = new javax.swing.JLabel();
+        ansatzComboBox = new de.elamx.clt.plateui.AnsatzComboBox();
+        stiffenerLoadCheckBox = new javax.swing.JCheckBox();
+
+        org.openide.awt.Mnemonics.setLocalizedText(ansatzLabel, de.elamx.clt.plateui.AnsatzComboBox.getLabel());
+
+        org.openide.awt.Mnemonics.setLocalizedText(stiffenerLoadCheckBox, org.openide.util.NbBundle.getMessage(InputPanel.class, "InputPanel.stiffenerLoadCheckBox.text")); // NOI18N
+        stiffenerLoadCheckBox.setToolTipText(org.openide.util.NbBundle.getMessage(InputPanel.class, "InputPanel.stiffenerLoadCheckBox.toolTipText")); // NOI18N
+        stiffenerLoadCheckBox.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                stiffenerLoadCheckBoxActionPerformed(evt);
+            }
+        });
 
         org.openide.awt.Mnemonics.setLocalizedText(jLabel1, org.openide.util.NbBundle.getMessage(InputPanel.class, "InputPanel.jLabel1.text")); // NOI18N
 
@@ -230,6 +247,11 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
                             .addComponent(lengthField, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(termsSpinnerX)
                             .addComponent(termsSpinnerY)))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(ansatzLabel)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(ansatzComboBox, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(stiffenerLoadCheckBox, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(DmatrixOptionsPanel, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
@@ -272,6 +294,12 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel9)
                     .addComponent(termsSpinnerY, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(ansatzLabel)
+                    .addComponent(ansatzComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(stiffenerLoadCheckBox)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(DmatrixOptionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
@@ -290,7 +318,14 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         DMatrixSelection.showSelected(dMatrixComboBox, data.getLaminat(), NbBundle.getMessage(InputPanel.class, "OpenDMatAction.Title"));
     }//GEN-LAST:event_showDMatrixButtonActionPerformed
 
+    private void stiffenerLoadCheckBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_stiffenerLoadCheckBoxActionPerformed
+        input.setStiffenerLoad(stiffenerLoadCheckBox.isSelected());
+    }//GEN-LAST:event_stiffenerLoadCheckBoxActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private de.elamx.clt.plateui.AnsatzComboBox ansatzComboBox;
+    private javax.swing.JLabel ansatzLabel;
+    private javax.swing.JCheckBox stiffenerLoadCheckBox;
     private javax.swing.JPanel DmatrixOptionsPanel;
     private javax.swing.JComboBox<Integer> bcxComboBox;
     private javax.swing.JComboBox<Integer> bcyComboBox;
@@ -339,6 +374,9 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             input.setBcy(bcyComboBox.getSelectedIndex());
         } else if (o == dMatrixComboBox) {
             input.setDMatrixService(dMatrixComboBox.getItemAt(dMatrixComboBox.getSelectedIndex()));
+        } else if (o == ansatzComboBox) {
+            input.setAnsatz(ansatzComboBox.getAnsatz());
+            ansatzComboBox.limitTerms(termsSpinnerX, termsSpinnerY);
         }
     }
 

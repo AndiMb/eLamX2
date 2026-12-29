@@ -75,6 +75,10 @@ final class BucklingBound {
             return false;
         }
         for (StiffenerProperties s : input.getStiffenerProperties()) {
+            // Die Kraft in der Steife hängt vom Laminat ab und damit auch die Arbeit der Last
+            if (input.isStiffenerLoad() && s.getE() * s.getA() != 0.0) {
+                return false;
+            }
             if (!(s.getE() * s.getI() >= 0.0 && s.getG() * s.getJ() >= 0.0)) {
                 return false;
             }

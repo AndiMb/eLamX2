@@ -28,6 +28,7 @@ package de.elamx.clt.plate;
 import static org.junit.Assert.assertArrayEquals;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
@@ -61,6 +62,15 @@ public class ConcurrentCalculationTest {
     public void buckling() throws Exception {
         check(terms -> Buckling.calc(laminate, new BucklingInput(500.0, 300.0, -1.0, 0.0, 0.0,
                 new StandardDMatrixServiceImpl(), 0, 0, terms, 3)).getEigenvalues_());
+    }
+
+    @Test
+    public void bucklingWithLegendre() throws Exception {
+        check(terms -> {
+            BucklingInput input = new BucklingInput(500.0, 300.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), 0, 0, terms + 6, 9);
+            input.setAnsatz(Ansatz.LEGENDRE);
+            return Buckling.calc(laminate, input).getEigenvalues_();
+        });
     }
 
     @Test

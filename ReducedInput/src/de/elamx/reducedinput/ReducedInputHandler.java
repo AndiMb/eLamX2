@@ -25,6 +25,8 @@
  */
 package de.elamx.reducedinput;
 
+import java.util.Locale;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.Loads;
 import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.SavedClass;
@@ -188,6 +190,15 @@ public class ReducedInputHandler extends DefaultHandler {
                 return false;
             default:
                 throw error("ReducedInput.notBoolean", text());
+        }
+    }
+
+    /** Ohne Angabe wird mit den Balken-Eigenformen gerechnet, damit bestehende Dateien ihre Ergebnisse behalten. */
+    private Ansatz ansatz() throws SAXException {
+        try {
+            return Ansatz.valueOf(text().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw error("ReducedInput.unknown", "ansatz", text());
         }
     }
 
@@ -686,6 +697,9 @@ public class ReducedInputHandler extends DefaultHandler {
             case "n":
                 buckling.setN(integer());
                 break;
+            case "ansatz":
+                buckling.setAnsatz(ansatz());
+                break;
             case "length":
                 buckling.setLength(number());
                 break;
@@ -713,6 +727,7 @@ public class ReducedInputHandler extends DefaultHandler {
                     buckling.setM(buckling.getN());
                 }
                 BucklingInput inputData = new BucklingInput(buckling.getLength(), buckling.getWidth(), lc.getN_x(), lc.getN_y(), lc.getN_xy(), Lookup.getDefault().lookup(StandardDMatrixServiceImpl.class), buckling.getBcx(), buckling.getBcy(), buckling.getM(), buckling.getN());
+                inputData.setAnsatz(buckling.getAnsatz());
                 BucklingModuleData buckModuleData = new BucklingModuleData(lam, inputData);
                 buckModuleData.setName(buckling.getName());
                 lam.getLookup().add(buckModuleData);
@@ -722,6 +737,7 @@ public class ReducedInputHandler extends DefaultHandler {
                 }
                 if (! clt_lam.isSymmetric())  {
                     BucklingInput inputData_dTilde = new BucklingInput(buckling.getLength(), buckling.getWidth(), lc.getN_x(), lc.getN_y(), lc.getN_xy(), Lookup.getDefault().lookup(DtildeDMatrixServiceImpl.class), buckling.getBcx(), buckling.getBcy(), buckling.getM(), buckling.getN());
+                    inputData_dTilde.setAnsatz(buckling.getAnsatz());
                     BucklingModuleData buckModuleData_dTilde = new BucklingModuleData(lam, inputData_dTilde);
                     buckModuleData_dTilde.setName(buckling.getName().concat(" Dtilde-option"));
                     lam.getLookup().add(buckModuleData_dTilde);

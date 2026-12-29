@@ -36,6 +36,10 @@ import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.ProjectOpener;
 import de.elamx.filesupport.ProjectXml;
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plateui.buckling.BucklingModuleData;
+import de.elamx.clt.plateui.deformation.DeformationModuleData;
+import de.elamx.clt.plateui.vibration.VibrationModuleData;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.utilities.SecureXml;
@@ -203,6 +207,40 @@ public class ProjectFileTest {
         Laminat laminate = eLamXLookup.getDefault().lookup(Laminat.class);
         assertFalse(laminate.getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput().isKeepHygrothermalConstant());
         assertFalse(laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
+    }
+
+    /**
+     * Dateien ohne Angabe rechnen wie bisher mit den Balken-Eigenformen und
+     * bleiben beim Speichern unverändert, das prüft {@link #allKindsOfCalculationsSurvive}.
+     */
+    @Test
+    public void shapeFunctionsSurvive() throws Exception {
+        open(all);
+        checkShapeFunctions(Ansatz.BEAM);
+        String xml = all.replaceAll("(?s)(<(?:buckling|deformation|vibration) .*?</dmatrixservice>)", "$1<ansatz>LEGENDRE</ansatz>")
+                .replaceAll("(?s)(<buckling .*?</ansatz>)", "$1<stiffenerLoad>true</stiffenerLoad>");
+        assertSurvives(xml);
+        checkShapeFunctions(Ansatz.LEGENDRE);
+    }
+
+    private static void checkShapeFunctions(Ansatz expected) {
+        int inputs = 0;
+        for (Laminat laminate : eLamXLookup.getDefault().lookupAll(Laminat.class)) {
+            for (BucklingModuleData data : laminate.getLookup().lookupAll(BucklingModuleData.class)) {
+                assertEquals(expected, data.getBucklingInput().getAnsatz());
+                assertEquals(expected == Ansatz.LEGENDRE, data.getBucklingInput().isStiffenerLoad());
+                inputs++;
+            }
+            for (DeformationModuleData data : laminate.getLookup().lookupAll(DeformationModuleData.class)) {
+                assertEquals(expected, data.getDeformationInput().getAnsatz());
+                inputs++;
+            }
+            for (VibrationModuleData data : laminate.getLookup().lookupAll(VibrationModuleData.class)) {
+                assertEquals(expected, data.getVibrationInput().getAnsatz());
+                inputs++;
+            }
+        }
+        assertEquals(12, inputs);
     }
 
     @Test
