@@ -1,5 +1,5 @@
 Manifest-Version: 1.0
 OpenIDE-Module: de.elamx.reducedinput/3
 OpenIDE-Module-Localizing-Bundle: de/elamx/reducedinput/Bundle.properties
-OpenIDE-Module-Specification-Version: 3.0.2
+OpenIDE-Module-Specification-Version: 3.1.0
 
