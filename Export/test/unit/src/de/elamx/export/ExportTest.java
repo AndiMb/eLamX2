@@ -25,8 +25,15 @@
  */
 package de.elamx.export;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.CLT_Laminate;
+import de.elamx.export.Abaqus.AbaqusExport;
+import de.elamx.export.Ansys.AnsysExport;
+import de.elamx.export.Ansys.AnsysExportOptions;
+import de.elamx.export.Nastran.NastranCardCreator;
 import de.elamx.export.Nastran.NastranExport;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
@@ -34,6 +41,8 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Test;
 
 public class ExportTest {
@@ -67,7 +76,116 @@ public class ExportTest {
     public void invertedLaminatesAreInvertedOnce() {
         assertEquals(List.of(0.0, 30.0, 80.0, 80.0, 30.0, 0.0), getAngles(true, false, true));
         assertEquals(List.of(0.0, 30.0, 80.0, 30.0, 0.0), getAngles(true, true, true));
-        assertEquals(List.of(80.0, 30.0, 0.0), getAngles(false, false, true));
-        assertEquals(List.of(0.0, 30.0, 80.0), getAngles(false, false, false));
+        assertEquals(List.of(0.0, 30.0, 80.0), getAngles(false, false, true));
+        assertEquals(List.of(80.0, 30.0, 0.0), getAngles(false, false, false));
+    }
+
+    /** Was ein FE-Programm aus der Datei liest: Lagen {Dicke, Winkel, Werkstoffnummer} von unten nach oben und Höhe der Unterseite. */
+    private static void assertSameABD(String name, Laminat laminate, List<double[]> layers, double bottom) {
+        double[][] expected = new CLT_Laminate(laminate).getABDMatrix();
+        double[][] abd = new double[6][6];
+        double[][] constants = {{141000.0, 9340.0, 0.35, 4500.0}, {45000.0, 12000.0, 0.28, 5000.0}};
+        double z = bottom;
+        for (double[] layer : layers) {
+            double[][] q = getStiffness(constants[(int) layer[2] - 1], Math.toRadians(layer[1]));
+            double top = z + layer[0];
+            for (int ii = 0; ii < 3; ii++) {
+                for (int jj = 0; jj < 3; jj++) {
+                    abd[ii][jj] += q[ii][jj] * (top - z);
+                    abd[ii][jj + 3] += q[ii][jj] * (top * top - z * z) / 2.0;
+                    abd[ii + 3][jj] += q[ii][jj] * (top * top - z * z) / 2.0;
+                    abd[ii + 3][jj + 3] += q[ii][jj] * (top * top * top - z * z * z) / 3.0;
+                }
+            }
+            z = top;
+        }
+        for (int ii = 0; ii < 6; ii++) {
+            assertArrayEquals(name + ", Zeile " + ii, expected[ii], abd[ii], 1.0);
+        }
+    }
+
+    private static double[][] getStiffness(double[] constants, double angle) {
+        double nue21 = constants[2] * constants[1] / constants[0];
+        double factor = 1.0 / (1.0 - constants[2] * nue21);
+        double q11 = factor * constants[0], q22 = factor * constants[1], q12 = constants[2] * q22, q66 = constants[3];
+        double c = Math.cos(angle), s = Math.sin(angle);
+        double[][] q = new double[3][3];
+        q[0][0] = q11 * c * c * c * c + 2.0 * (q12 + 2.0 * q66) * c * c * s * s + q22 * s * s * s * s;
+        q[1][1] = q11 * s * s * s * s + 2.0 * (q12 + 2.0 * q66) * c * c * s * s + q22 * c * c * c * c;
+        q[0][1] = q[1][0] = (q11 + q22 - 4.0 * q66) * c * c * s * s + q12 * (c * c * c * c + s * s * s * s);
+        q[2][2] = (q11 + q22 - 2.0 * q12 - 2.0 * q66) * c * c * s * s + q66 * (c * c * c * c + s * s * s * s);
+        q[0][2] = q[2][0] = (q11 - q12 - 2.0 * q66) * c * c * c * s + (q12 - q22 + 2.0 * q66) * c * s * s * s;
+        q[1][2] = q[2][1] = (q11 - q12 - 2.0 * q66) * c * s * s * s + (q12 - q22 + 2.0 * q66) * c * c * c * s;
+        return q;
+    }
+
+    private static List<String[]> getFields(String text, String regex) {
+        List<String[]> lines = new ArrayList<>();
+        for (String line : text.split("\n")) {
+            if (line.matches(regex)) {
+                lines.add(line.split("\\s*,\\s*"));
+            }
+        }
+        return lines;
+    }
+
+    private static double[] toLayer(String thickness, String angle, String material) {
+        return new double[]{Double.parseDouble(thickness.trim()), Double.parseDouble(angle.trim()), Double.parseDouble(material.trim().replace("mat", ""))};
+    }
+
+    @Test
+    public void exportedLaminatesHaveTheSameABDMatrix() {
+        for (int ii = 0; ii < 12; ii++) {
+            boolean symmetric = ii / 4 > 0;
+            Laminat laminate = createLaminate(symmetric, ii / 4 > 1, ii % 2 > 0, ii % 4 > 1 ? 0.3 : 0.0);
+            double thickness = laminate.getThickness();
+
+            NastranExport nastran = new NastranExport(laminate);
+            nastran.getOptions().setFormatType(NastranCardCreator.LARGE_FORMAT);
+            nastran.exportMaterials();
+            List<String> fields = new ArrayList<>();
+            for (String line : nastran.exportLaminate().split("\n")) {
+                for (int column = 8; !line.startsWith("$") && column + 16 <= line.length(); column += 16) {
+                    fields.add(line.substring(column, column + 16).trim());
+                }
+            }
+            List<double[]> layers = new ArrayList<>();
+            for (int first = 8; first + 2 < fields.size() && !fields.get(first).isEmpty(); first += 4) {
+                layers.add(toLayer(fields.get(first + 1), fields.get(first + 2), fields.get(first)));
+            }
+            assertSameABD("Nastran " + ii, laminate, layers, fields.get(1).isEmpty() ? -thickness / 2.0 : Double.parseDouble(fields.get(1)));
+
+            AbaqusExport abaqus = new AbaqusExport(laminate);
+            abaqus.exportMaterials();
+            String text = abaqus.exportLaminate();
+            layers.clear();
+            for (String[] line : getFields(text, "\\d.*")) {
+                layers.add(toLayer(line[0], line[3], line[2]));
+            }
+            Matcher offset = Pattern.compile("COMPOSITE, OFFSET=(.*)").matcher(text);
+            assertSameABD("Abaqus " + ii, laminate, layers, (-0.5 - (offset.find() ? Double.parseDouble(offset.group(1)) : 0.0)) * thickness);
+
+            AnsysExport ansys = new AnsysExport(laminate);
+            ansys.getOptions().setExportType(AnsysExportOptions.TYPE_SECTION);
+            ansys.exportMaterials();
+            text = ansys.exportLaminate();
+            layers.clear();
+            for (String[] line : getFields(text, "SECDATA.*")) {
+                layers.add(toLayer(line[1], line[3], line[2]));
+            }
+            offset = Pattern.compile("SECOFFSET, USER, (.*)").matcher(text);
+            assertSameABD("Ansys " + ii, laminate, layers, -thickness / 2.0 - (offset.find() ? Double.parseDouble(offset.group(1)) : 0.0));
+            ansys.getOptions().setExportType(AnsysExportOptions.TYPE_REAL);
+            text = ansys.exportLaminate();
+            layers.clear();
+            for (String[] line : getFields(text, "RMODIF.*")) {
+                layers.add(toLayer(line[5], line[4], line[3]));
+            }
+            if (laminate.getOffset() == 0.0) {
+                assertSameABD("Ansys R " + ii, laminate, layers, -thickness / 2.0);
+            } else {
+                assertTrue(text, text.contains("! WARNING"));
+            }
+        }
     }
 }

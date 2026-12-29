@@ -26,7 +26,6 @@
 package de.elamx.export.Nastran;
 
 import de.elamx.export.Export;
-import de.elamx.export.ExportOptions;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
@@ -150,11 +149,8 @@ public class NastranExport extends Export<NastranExportOptions> {
         // Property
         NastranCardCreator ncc = new NastranCardCreator(getOptions().getFormatType(), "PCOMP");
         ncc.addInt(1, 2, 1);                                                    // PID
-        if (getOptions().getOffset() == ExportOptions.OFFSET_BOT) {
-            ncc.addReal(1, 3, 0.0);
-        } // Z0 
-        else if (getOptions().getOffset() == ExportOptions.OFFSET_TOP) {
-            ncc.addReal(1, 3, -getLaminate().getThickness());
+        if (getLaminate().getOffset() != 0.0) {
+            ncc.addReal(1, 3, getLaminate().getOffset() - getLaminate().getThickness() / 2.0); // Z0: Unterseite
         }
 
         int line = 2;
@@ -176,6 +172,6 @@ public class NastranExport extends Export<NastranExportOptions> {
             column++;
         }
 
-        return ncc.getCard() + "\n";
+        return getLayerOrderComment("$") + ncc.getCard() + "\n";
     }
 }

@@ -60,6 +60,11 @@ public abstract class LSDynaExport extends Export<LSDynaExportOptions>{
         
         String exportString = "";
         
+        exportString += getLayerOrderComment("$");
+        if (getLaminate().getOffset() != 0.0) {
+            // Lage der Bezugsfläche zur Mittelfläche, bezogen auf die halbe Dicke
+            exportString += "$ WARNING: the offset needs *SECTION_SHELL with NLOC = " + (-2.0 * getLaminate().getOffset() / getLaminate().getThickness()) + "\n";
+        }
         exportString += "*INTEGRATION_SHELL" + "\n";
         exportString += "$     irID       nIP      ESOP" + "\n";
         exportString += String.format(Locale.ENGLISH, intformat1, getLaminate().getNumberofLayers(), 0) + "\n";
