@@ -30,6 +30,8 @@ import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
+import java.math.BigDecimal;
+import java.math.MathContext;
 import org.openide.util.NbBundle;
 
 /**
@@ -40,6 +42,8 @@ public class MinimalBucklingReserveFactorImpl implements MinimalReserveFactorCal
 
     private static final String[] BOUNDARY_COND = new String[]{"SS", "CC", "CF", "FF", "SC", "SF"};
     
+    private static final MathContext SIGNIFICANT_DIGITS = new MathContext(12);
+
     private final BucklingInput input;
 
     public MinimalBucklingReserveFactorImpl() {
@@ -58,11 +62,14 @@ public class MinimalBucklingReserveFactorImpl implements MinimalReserveFactorCal
             clt_lam = new CLT_Laminate(laminat);
         }
         
-        BucklingResult result = Buckling.calc(clt_lam, input);
+        double smallestPositiveEigenvalue = Buckling.calcSmallestPositiveEigenValue(clt_lam, input);
         
-        double smallestPositiveEigenvalue = result.getSmallestPositiveEigenValue();
-        
-        return smallestPositiveEigenvalue < 0.0 ? Double.POSITIVE_INFINITY : smallestPositiveEigenvalue;
+        if (Double.isNaN(smallestPositiveEigenvalue)) {
+            return Double.POSITIVE_INFINITY;
+        }
+        // Gleichwertige Laminate, etwa mit vertauschten Vorzeichen der Winkel, sollen
+        // genau gleich gut sein. Sonst entscheidet die Rundung, welches die Suche wählt.
+        return new BigDecimal(smallestPositiveEigenvalue).round(SIGNIFICANT_DIGITS).doubleValue();
     }
 
     @Override

@@ -124,11 +124,24 @@ public class ReducedInputTest {
     }
 
     @Test
+    public void loadCaseKeepsTemperatureAndMoistureConstant() throws IOException {
+        for (boolean constant : new boolean[]{false, true}) {
+            eLamXLookup.getDefault().lookupAll(Laminat.class).forEach(eLamXLookup.getDefault()::remove);
+            load(constant ? FILE.replace("</deltah>", "</deltah><keepHygrothermalConstant>true</keepHygrothermalConstant>") : FILE);
+            assertEquals(List.of(), LoadReport.drain());
+            Laminat laminate = eLamXLookup.getDefault().lookup(Laminat.class);
+            assertEquals(constant, laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
+            assertEquals(constant, laminate.getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput().isKeepHygrothermalConstant());
+        }
+    }
+
+    @Test
     public void mistakesNameTheLineAndLeaveTheProjectAlone() {
         String[][] mistakes = {
             {"Criteria.FMC", "Criteria.FCM"}, {"Criteria.FMC", "Criteria"}, {"<material> M1", "<material> M2"},
             {"<angle>30", "<angle>3o"}, {"<angle>30</angle>", ""}, {"<loadcase>A", "<loadcase>B"},
-            {"<n_x>1</n_x>", ""}, {"<rho>1.7E-9</rho>", ""}, {"offset=\"0.5\"", "offset=\"x\""}, {"</laminates>", ""}};
+            {"<n_x>1</n_x>", ""}, {"<rho>1.7E-9</rho>", ""}, {"offset=\"0.5\"", "offset=\"x\""}, {"</laminates>", ""},
+            {"</deltah>", "</deltah><keepHygrothermalConstant>ja</keepHygrothermalConstant>"}};
         for (String[] mistake : mistakes) {
             String xml = FILE.replace(mistake[0], mistake[1]);
             assertTrue(mistake[0], !xml.equals(FILE));

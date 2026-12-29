@@ -29,9 +29,16 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
@@ -43,8 +50,10 @@ public abstract class Optimizer{
     
     protected final OptimizationInput input;
     protected final OptimizationResult result;
-    /** Bisher ausgewertete Nebenbedingungen */
-    protected int numberOfEvaluations = 0;
+    /** Bisher berechnete Nebenbedingungen, auch in den Hilfsthreads */
+    protected final AtomicInteger numberOfEvaluations = new AtomicInteger(0);
+    /** So viele Laminate bewertet eine {@link ParallelEvaluation} gleichzeitig. */
+    protected int numberOfThreads = Runtime.getRuntime().availableProcessors();
     protected static final AtomicInteger atomicLaminateCounter = new AtomicInteger(0);
     protected final AtomicInteger atomicLayerCounter = new AtomicInteger(0);
     
@@ -94,12 +103,69 @@ public abstract class Optimizer{
                 throw new CancellationException();
             }
             minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-            numberOfEvaluations++;
+            numberOfEvaluations.incrementAndGet();
             if (minResFac <= bestReserveFactor) {
                 break;
             }
         }
         return Double.isNaN(minResFac) ? 0.0 : minResFac;
+    }
+    
+    /**
+     * Bewertet mehrere Laminate gleichzeitig. {@link #close} wartet, bis alle
+     * Hilfsthreads beendet sind.
+     */
+    protected final class ParallelEvaluation implements AutoCloseable{
+        
+        private final ExecutorService executor = Executors.newFixedThreadPool(numberOfThreads, task -> {
+            Thread thread = new Thread(task, "eLamX optimization");
+            thread.setDaemon(true);
+            return thread;
+        });
+        
+        public ParallelEvaluation(){}
+        
+        /**
+         * Wie {@link #getMinimalReserveFactor(Laminat)} für jedes Laminat. Wirft
+         * eine Rechnung eine Ausnahme, kommt die des ersten betroffenen 
+         * Laminats beim Aufrufer an.
+         * 
+         * @param laminates erzeugen die Laminate, laufen in den Hilfsthreads
+         * @return Reservefaktoren in der Reihenfolge der Laminate
+         * @throws CancellationException wenn die Rechnung abgebrochen wurde
+         */
+        public double[] getMinimalReserveFactors(List<? extends Supplier<Laminat>> laminates){
+            List<Future<Double>> results = new ArrayList<>(laminates.size());
+            for (Supplier<Laminat> laminat : laminates) {
+                results.add(executor.submit(() -> getMinimalReserveFactor(laminat.get())));
+            }
+            double[] reserveFactors = new double[results.size()];
+            try {
+                for (int ii = 0; ii < reserveFactors.length; ii++) {
+                    reserveFactors[ii] = results.get(ii).get();
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException ex) {
+                if (ex.getCause() instanceof RuntimeException) {
+                    throw (RuntimeException) ex.getCause();
+                }
+                if (ex.getCause() instanceof Error) {
+                    throw (Error) ex.getCause();
+                }
+                throw new IllegalStateException(ex.getCause());
+            }
+            if (Thread.currentThread().isInterrupted()){
+                throw new CancellationException();
+            }
+            return reserveFactors;
+        }
+        
+        @Override
+        public void close(){
+            executor.shutdownNow();
+            executor.close();
+        }
     }
     
     /**

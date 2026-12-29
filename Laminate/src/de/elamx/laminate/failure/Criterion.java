@@ -101,6 +101,23 @@ public abstract class Criterion {
         return getReserveFactor(material, layer, stressStateState);
     }
 
+    /**
+     * Wie {@link #getCheckedReserveFactor(Material, Layer, StressStrainState)},
+     * der Reservefaktor bezieht sich aber nur auf den veränderlichen Anteil: Er
+     * ist das kleinste λ &gt;= 0, bei dem der Zustand konstant + λ * veränderlich
+     * den Reservefaktor 1 erreicht. Versagt die Lage schon unter dem konstanten
+     * Anteil, ist er 0; versagt sie bei keinem λ, ist er unendlich. Name und Art
+     * des Versagens gehören zum Zustand an der Grenze. Zur Genauigkeit siehe
+     * {@link LoadFactorSearch}.
+     */
+    public final ReserveFactor getCheckedReserveFactor(Material material, Layer layer, StressStrainState constant, StressStrainState variable) {
+        String error = getInputError(material);
+        if (error != null) {
+            return new ReserveFactor(error, Double.NaN);
+        }
+        return new LoadFactorSearch(this, material, layer, constant, variable).find();
+    }
+
     public String getDescription() {
         return description;
     }

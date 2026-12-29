@@ -26,12 +26,17 @@
 package de.elamx.clt.optimization.additionaloptimizers;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.optimization.additionaloptimizers.todoroki.TodorokiOptimizer;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToDoubleFunction;
 import org.junit.After;
 import org.junit.Test;
@@ -59,6 +64,46 @@ public class TodorokiOptimizerTest {
         for (Layer layer : laminat.getLayers()) {
             assertEquals(0.0, layer.getAngle(), 0.0);
         }
+    }
+
+    /** Mehr Individuen, als zusammen bewertet werden: Das Ergebnis hängt nicht von den Threads ab. */
+    @Test(timeout = 30000)
+    public void sameResultWithOneAndManyThreads() {
+        // Gleichstände: Es zählt das erste der besten Laminate
+        ToDoubleFunction<Laminat> rule = laminat -> laminat.getLayers().stream().mapToDouble(layer -> layer.getAngle() == 90.0 ? 0.15 : 0.2).sum();
+        List<Laminat> laminates = new ArrayList<>();
+        List<Integer> checked = new ArrayList<>();
+        List<Integer> evaluated = new ArrayList<>();
+        for (int threads : new int[]{1, 8}) {
+            TodorokiOptimizer optimizer = new TodorokiOptimizer(Rule.input(rule, 0.0, 45.0, -45.0, 90.0)) {
+                {
+                    numberOfThreads = threads;
+                }
+            };
+            laminates.add(optimizer.internalOptimize());
+            checked.add(optimizer.getResult().getNumberOfCheckedLaminates());
+            evaluated.add(optimizer.getResult().getNumberOfContraintEvaluations());
+        }
+        assertEquals(5, laminates.get(0).getNumberofLayers());
+        for (int i = 0; i < 5; i++) {
+            assertEquals(0.0, laminates.get(0).getLayers().get(i).getAngle(), 0.0);
+            assertEquals(0.0, laminates.get(1).getLayers().get(i).getAngle(), 0.0);
+        }
+        assertEquals(checked.get(0), checked.get(1));
+        assertEquals(evaluated.get(0), evaluated.get(1));
+        assertTrue("" + checked.get(0), checked.get(0) > 300);
+    }
+
+    @Test(timeout = 30000)
+    public void exceptionOfHelperThreadReachesCaller() {
+        AtomicInteger calls = new AtomicInteger();
+        ArithmeticException expected = new ArithmeticException("Meldung");
+        assertSame(expected, assertThrows(ArithmeticException.class, () -> new TodorokiOptimizer(Rule.input(laminat -> {
+            if (calls.incrementAndGet() == 18) {
+                throw expected;
+            }
+            return ZERO_LAYERS.applyAsDouble(laminat);
+        }, 0.0, 90.0)).optimize(false)));
     }
 
     @Test(timeout = 30000)

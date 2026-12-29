@@ -78,7 +78,8 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
             CLT_LayerResult[] layerResults;
             try {
                 CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
-                layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains());
+                layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
+                        data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant());
             } catch (ArithmeticException ex) {
                 unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
                 continue;

@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.calculation.calc;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -58,6 +59,16 @@ public class ResultWriterTest {
         write(out);
         assertTrue(out.toString().startsWith("eLamX 2 - Module Calculation"));
         assertTrue(out.toString().contains("Hygrothermal loads :"));
+    }
+
+    @Test
+    public void namesConstantTemperatureOnlyWhenOn() throws Exception {
+        StringWriter[] out = {new StringWriter(), new StringWriter(), new StringWriter()};
+        write(out[0]);
+        ResultWriter.writeResults(out[1], laminat, input.getLoad(), input.getStrains(), new CLT_LayerResult[0], false);
+        ResultWriter.writeResults(out[2], laminat, input.getLoad(), input.getStrains(), new CLT_LayerResult[0], true);
+        assertEquals(out[0].toString(), out[1].toString());
+        assertTrue(out[2].toString().contains("RF applies to the mechanical loads only"));
     }
 
     @Test

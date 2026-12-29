@@ -175,7 +175,89 @@ public class CLT_Calculator {
         return new CLT_LaminateResult(allLoads, allStrains);
     }
 
+    /**
+     * Lagenergebnisse zu den mit {@link #calculate} berechneten Lasten und
+     * Verzerrungen. Der Reservefaktor gilt für alle Lasten einschließlich
+     * &Delta;T und &Delta;H.
+     */
     public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain) {
+        return getLayerResults(laminat, load, strain, null);
+    }
+
+    /**
+     * Wie {@link #getLayerResults(CLT_Laminate, Loads, Strains)}. Auf Wunsch gilt
+     * der Reservefaktor nur für die vorgegebenen Kräfte und Verzerrungen, während
+     * &Delta;T und &Delta;H konstant bleiben.
+     *
+     * @param useStrain Boolean-Vektor der Länge 6 wie bei {@link #calculate}
+     */
+    public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, boolean[] useStrain, boolean keepHygrothermalConstant) {
+        return getLayerResults(laminat, load, strain, keepHygrothermalConstant ? StrainParts.of(laminat, load, strain, useStrain) : null);
+    }
+
+    /**
+     * Verzerrungen des Laminats, zerlegt in den Anteil aus &Delta;T und &Delta;H
+     * und den Anteil aus den vorgegebenen Kräften und Verzerrungen.
+     */
+    private record StrainParts(double[] constant, double[] variable) {
+
+        /** @return die Zerlegung oder {@code null}, wenn es keinen konstanten Anteil gibt */
+        static StrainParts of(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain) {
+            if (loads.getDeltaT() == 0.0 && loads.getDeltaH() == 0.0) {
+                return null;
+            }
+            Loads hygrothermal = new Loads();
+            hygrothermal.setDeltaT(loads.getDeltaT());
+            hygrothermal.setDeltaH(loads.getDeltaH());
+
+            Loads mechanical = new Loads();
+            mechanical.setN_x(loads.getN_x());
+            mechanical.setN_y(loads.getN_y());
+            mechanical.setN_xy(loads.getN_xy());
+            mechanical.setM_x(loads.getM_x());
+            mechanical.setM_y(loads.getM_y());
+            mechanical.setM_xy(loads.getM_xy());
+
+            return new StrainParts(
+                    calculate(lam, hygrothermal, new Strains(), useStrain).getStrains().getEpsilonKappaAsVector(),
+                    calculate(lam, mechanical, strains, useStrain).getStrains().getEpsilonKappaAsVector());
+        }
+
+        StressStrainState getConstantState(CLT_Layer layer, Loads loads, int position) {
+            return layer.getStressState(constant, loads.getDeltaT(), loads.getDeltaH(), position, false)[0];
+        }
+
+        StressStrainState getVariableState(CLT_Layer layer, int position) {
+            return layer.getStressState(variable, 0.0, 0.0, position, false)[0];
+        }
+
+        ReserveFactor getReserveFactor(CLT_Layer layer, Loads loads, int position) {
+            Layer l = layer.getLayer();
+            return l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l,
+                    getConstantState(layer, loads, position), getVariableState(layer, position));
+        }
+
+        /** Kleinster Faktor auf die veränderliche Last, bei dem eine Faserdehnung den Betrag limit erreicht. */
+        double getStrainReserveFactor(CLT_Laminate lam, Loads loads, double limit) {
+            double min = Double.POSITIVE_INFINITY;
+            for (CLT_Layer layer : lam.getCLTLayers()) {
+                for (int position : new int[]{CLT_Layer.POSITION_LOWER, CLT_Layer.POSITION_UPPER}) {
+                    double c = getConstantState(layer, loads, position).getStrain()[0];
+                    double v = getVariableState(layer, position).getStrain()[0];
+                    if (Math.abs(c) >= limit) {
+                        return 0.0;
+                    }
+                    if (v != 0.0) {
+                        min = Math.min(min, (limit - Math.signum(v) * c) / Math.abs(v));
+                    }
+                }
+            }
+            return min;
+        }
+    }
+
+    /** @param parts Zerlegung der Verzerrungen; {@code null}, wenn der Reservefaktor für alle Lasten gilt */
+    private static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, StrainParts parts) {
         CLT_Layer[] clt_layers = laminat.getCLTLayers();
 
         CLT_LayerResult[] results = new CLT_LayerResult[clt_layers.length];
@@ -191,8 +273,10 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, true);
             StressStrainState[] sss_upper = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = parts != null ? parts.getReserveFactor(cl, load, CLT_Layer.POSITION_LOWER)
+                    : l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+            ReserveFactor rr_upper = parts != null ? parts.getReserveFactor(cl, load, CLT_Layer.POSITION_UPPER)
+                    : l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -319,6 +403,16 @@ public class CLT_Calculator {
 
     public static CLT_LastPlyFailureResult determineValuesLastPlyFailure(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain,
             double matReductionFactor, double epsilon_crit, double j_A, boolean degradeAllOnFibreFailure) {
+        return determineValuesLastPlyFailure(lam, loads, strains, useStrain, matReductionFactor, epsilon_crit, j_A, degradeAllOnFibreFailure, false);
+    }
+
+    /**
+     * @param keepHygrothermalConstant ob alle Reservefaktoren nur für die
+     * vorgegebenen Kräfte und Verzerrungen gelten, während &Delta;T und &Delta;H
+     * konstant bleiben
+     */
+    public static CLT_LastPlyFailureResult determineValuesLastPlyFailure(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain,
+            double matReductionFactor, double epsilon_crit, double j_A, boolean degradeAllOnFibreFailure, boolean keepHygrothermalConstant) {
 
         int numLayers = lam.getCLTLayers().length;   // Anzahl der Lagen
 
@@ -375,7 +469,8 @@ public class CLT_Calculator {
         for (int iter = 0; iter < 2 * numLayers; iter++) {
             determineValues(clt_lam, loads, strains, useStrain);
 
-            CLT_LayerResult[] layerResults = getLayerResults(clt_lam, loads, strains);
+            StrainParts parts = keepHygrothermalConstant ? StrainParts.of(clt_lam, loads, strains, useStrain) : null;
+            CLT_LayerResult[] layerResults = getLayerResults(clt_lam, loads, strains, parts);
 
             ReserveFactor rf_min = null;
             int minLayerIndex = -1;
@@ -441,11 +536,15 @@ public class CLT_Calculator {
             }
 
             if ((rf_first_epsilon == null) && (rf_min.getMinimalReserveFactor() >= 1.)) {
-                double maxAbsStrain = -Double.MAX_VALUE;
-                for (CLT_LayerResult layerResult : layerResults) {
-                    maxAbsStrain = Math.max(maxAbsStrain, Math.max(Math.abs(layerResult.getSss_upper().getStrain()[0]), Math.abs(layerResult.getSss_lower().getStrain()[0])));
+                if (parts != null) {
+                    rf_first_epsilon = parts.getStrainReserveFactor(clt_lam, loads, epsilon_crit);
+                } else {
+                    double maxAbsStrain = -Double.MAX_VALUE;
+                    for (CLT_LayerResult layerResult : layerResults) {
+                        maxAbsStrain = Math.max(maxAbsStrain, Math.max(Math.abs(layerResult.getSss_upper().getStrain()[0]), Math.abs(layerResult.getSss_lower().getStrain()[0])));
+                    }
+                    rf_first_epsilon = epsilon_crit / maxAbsStrain;
                 }
-                rf_first_epsilon = epsilon_crit / maxAbsStrain;
                 iter_first_epsilon = iter;
             }
 

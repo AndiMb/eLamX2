@@ -180,6 +180,17 @@ public class ReducedInputHandler extends DefaultHandler {
         }
     }
 
+    private boolean bool() throws SAXException {
+        switch (text().toLowerCase()) {
+            case "true":
+                return true;
+            case "false":
+                return false;
+            default:
+                throw error("ReducedInput.notBoolean", text());
+        }
+    }
+
     private Criterion criterion() throws SAXException {
         Criterion criterion = criterionMap.get(SavedClass.getCurrentName(text()));
         if (criterion == null) {
@@ -622,6 +633,9 @@ public class ReducedInputHandler extends DefaultHandler {
             case "ul_factor":
                 loadcase.setUl_factor(number());
                 break;
+            case "keephygrothermalconstant":
+                loadcase.setKeepHygrothermalConstant(bool());
+                break;
             case KEY_LOADCASE:
                 loadCaseNames.put(required(loadcase.getName(), ARG_NAME).trim(), loadcase);
                 currentProcess = null;
@@ -639,7 +653,9 @@ public class ReducedInputHandler extends DefaultHandler {
                 break;
             case KEY_CALCULATION:
                 CLT_Input inputData = new CLT_Input();
-                setLoads(inputData.getLoad(), findLoadCase(calculation.getLoadcase()));
+                LoadCaseData calculationCase = findLoadCase(calculation.getLoadcase());
+                setLoads(inputData.getLoad(), calculationCase);
+                inputData.setKeepHygrothermalConstant(calculationCase.isKeepHygrothermalConstant());
                 boolean[] useStrains = {false, false, false, false, false, false};
                 inputData.setUseStrains(useStrains);
                 CalculationModuleData calcModuleData = new CalculationModuleData(laminate, inputData);
@@ -733,6 +749,7 @@ public class ReducedInputHandler extends DefaultHandler {
                 LastPlyFailureInput inputData = new LastPlyFailureInput();
                 LoadCaseData lc = findLoadCase(lastPlyFailure.getLoadcase());
                 setLoads(inputData.getLoad(), lc);
+                inputData.setKeepHygrothermalConstant(lc.isKeepHygrothermalConstant());
                 inputData.setDegradationFactor(required(lastPlyFailure.getDegradationFactor(), "degradationFactor"));
                 inputData.setDegradeAllOnFibreFailure(lastPlyFailure.getDegradeAllOnFibreFailure());
                 inputData.setEpsilon_crit(required(lastPlyFailure.getEpsilonCrit(), "epsilon_crit"));

@@ -28,6 +28,7 @@ package de.elamx.clt.optimization.hauffe;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 
 /**
  *
@@ -35,16 +36,19 @@ import java.util.Map;
  */
 public class GEP {
     
+    /** Nur im Thread der Suche verwenden. Mit gleichem Startwert verläuft die Suche gleich. */
+    static Random random = new Random();
+    
     private static Individuum getRandomIndividuum(Individuum[] indivs){
-        return indivs[(int)(indivs.length*Math.random())];
+        return indivs[(int)(indivs.length*random.nextDouble())];
     }
     
     public static int getRandomInteger(int upperBound){
-        return (int)(upperBound*Math.random());
+        return (int)(upperBound*random.nextDouble());
     }
     
     public static int getRandomInteger(int lowerBound, int upperBound){
-        return lowerBound + (int)((upperBound-lowerBound)*Math.random());
+        return lowerBound + (int)((upperBound-lowerBound)*random.nextDouble());
     }
     
     public static void onePointCrossover(Individuum[] eltern, Individuum[] kinder, int start, int ende){
@@ -103,14 +107,14 @@ public class GEP {
         for (int ii = start; ii <= ende; ii++){
             kinder[ii]   = getRandomIndividuum(eltern).copy();
             
-            if (Math.random() <= params.getMutationswahrscheinlichkeit()){
+            if (random.nextDouble() <= params.getMutationswahrscheinlichkeit()){
                 kinder[ii].setNumLayers(getRandomInteger(params.getMinLayerNum(), params.getMaxLayerNum()));
             }
             
             double[] angles = kinder[ii].getAngles();
             
             for (int jj = 0; jj < angles.length; jj++){
-                if (Math.random() <= params.getMutationswahrscheinlichkeit()){
+                if (random.nextDouble() <= params.getMutationswahrscheinlichkeit()){
                     angles[jj] = possibleAngles[getRandomInteger(possibleAngles.length)];
                 }
             }
@@ -147,15 +151,15 @@ public class GEP {
         for (int ii = start; ii <= ende; ii++){
             kinder[ii]   = getRandomIndividuum(eltern).copy();
             
-            if (Math.random() <= params.getMutationswahrscheinlichkeit()){
+            if (random.nextDouble() <= params.getMutationswahrscheinlichkeit()){
                 kinder[ii].setNumLayers(getRandomInteger(params.getMinLayerNum(), params.getMaxLayerNum()));
             }
             
             double[] angles = kinder[ii].getAngles();
             
             for (int jj = 0; jj < angles.length; jj++){
-                if (Math.random() <= params.getShiftwahrscheinlichkeit()){
-                    int newIndex = angleIndexMap.get(angles[jj]) + (int)Math.signum(Math.random()-0.5);
+                if (random.nextDouble() <= params.getShiftwahrscheinlichkeit()){
+                    int newIndex = angleIndexMap.get(angles[jj]) + (int)Math.signum(random.nextDouble()-0.5);
                     if (newIndex == sortedAngle.length){
                         newIndex = 0;
                     }

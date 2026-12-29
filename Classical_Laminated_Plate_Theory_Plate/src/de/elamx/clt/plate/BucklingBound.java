@@ -65,7 +65,7 @@ final class BucklingBound {
         for (int ii = 0; ii < numberOfFurtherLayers; ii++) {
             laminat.addLayer(new DataLayer("", "", stiffest, 0.0, pattern.getThickness()));
         }
-        double bound = Buckling.calc(new CLT_Laminate(laminat), input).getSmallestPositiveEigenValue();
+        double bound = Buckling.calcSmallestPositiveEigenValue(new CLT_Laminate(laminat), input);
         return bound > 0.0 ? bound : Double.POSITIVE_INFINITY;
     }
 

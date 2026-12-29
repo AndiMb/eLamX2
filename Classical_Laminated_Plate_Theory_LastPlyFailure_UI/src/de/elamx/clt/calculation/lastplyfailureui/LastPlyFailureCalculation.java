@@ -57,6 +57,7 @@ final class LastPlyFailureCalculation implements Callable<CLT_LastPlyFailureResu
     private final double epsilonCrit;
     private final double jA;
     private final boolean degradeAll;
+    private final boolean keepHygrothermalConstant;
 
     LastPlyFailureCalculation(Laminat original, LastPlyFailureInput input) {
         laminate = new Laminat(original.getUUID(), original.getName(), false);
@@ -92,11 +93,12 @@ final class LastPlyFailureCalculation implements Callable<CLT_LastPlyFailureResu
         epsilonCrit = input.getEpsilon_crit();
         jA = input.getJ_a();
         degradeAll = input.isDegradeAllOnFibreFailure();
+        keepHygrothermalConstant = input.isKeepHygrothermalConstant();
     }
 
     @Override
     public CLT_LastPlyFailureResult call() {
         return CLT_Calculator.determineValuesLastPlyFailure(new CLT_Laminate(laminate), loads, strains, useStrains,
-                degradationFactor, epsilonCrit, jA, degradeAll);
+                degradationFactor, epsilonCrit, jA, degradeAll, keepHygrothermalConstant);
     }
 }

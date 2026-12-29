@@ -36,8 +36,11 @@ import de.elamx.laminate.addFailureCriteria.MaxStress;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.Lookups;
@@ -53,6 +56,9 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = Optimizer.class)
 public class TodorokiOptimizer extends Optimizer{
 
+    /** Aus so vielen Individuen entstehen die Laminate, die zusammen bewertet werden. */
+    private static final int PARALLEL_INDIVIDUALS = 50;
+
     public TodorokiOptimizer() {
         this(null);
     }
@@ -63,6 +69,12 @@ public class TodorokiOptimizer extends Optimizer{
 
     @Override
     public Laminat internalOptimize() {
+        try (ParallelEvaluation evaluation = new ParallelEvaluation()) {
+            return internalOptimize(evaluation);
+        }
+    }
+
+    private Laminat internalOptimize(ParallelEvaluation evaluation) {
         double[] angles = input.getAngles();
         ArrayList<MinimalReserveFactorCalculator> calculators = input.getCalculators();
 
@@ -90,12 +102,12 @@ public class TodorokiOptimizer extends Optimizer{
         Laminat sdaLam = sda.internalOptimize();
 
         int numberOfCheckedLaminates = sda.getResult().getNumberOfCheckedLaminates();
-        int numberOfConstraintEvals = sda.getResult().getNumberOfContraintEvaluations();
+        numberOfEvaluations.set(sda.getResult().getNumberOfContraintEvaluations());
         
         result.setBestLaminate(sdaLam.getCopyWithoutListener(false));
         result.setMinReserveFactor(sda.getResult().getMinReserveFactor());
         result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-        result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
+        result.setNumberOfContraintEvaluations(numberOfEvaluations.get());
         
         atomicLaminateCounter.decrementAndGet();
         
@@ -111,7 +123,6 @@ public class TodorokiOptimizer extends Optimizer{
             laminat.addLayer(superLayer.getCopyWithoutListeners(superLayer.getAngle()));
             
             minResFac = getMinimalReserveFactor(laminat);
-            numberOfConstraintEvals += calculators.size();
             
             numberOfCheckedLaminates++;
             
@@ -122,7 +133,7 @@ public class TodorokiOptimizer extends Optimizer{
         }
             
         result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-        result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
+        result.setNumberOfContraintEvaluations(numberOfEvaluations.get());
         
         //int minLayerNum = laminat.getNumberofLayers();
         //System.out.println("minimale Lagenanzahl : " + minLayerNum);
@@ -143,15 +154,25 @@ public class TodorokiOptimizer extends Optimizer{
             allIndivs = new ArrayList<>();
             double maxResFac = 0.0;
 
-            for (Individuum individuum : allIndivsOld) {
+            for (int start = 0; start < allIndivsOld.size(); start += PARALLEL_INDIVIDUALS) {
 
                 // Ändern der äußersten Superlage
-                Individuum[] indivs = createSubLaminates(individuum, baseLayer, angles);
+                List<Individuum> indivs = new ArrayList<>();
+                for (Individuum individuum : allIndivsOld.subList(start, Math.min(start + PARALLEL_INDIVIDUALS, allIndivsOld.size()))) {
+                    indivs.addAll(Arrays.asList(createSubLaminates(individuum, baseLayer, angles)));
+                }
 
+                // Kein Zwischenspeicher: Die Suche baut jedes Laminat nur einmal auf
+                List<Supplier<Laminat>> laminates = new ArrayList<>();
                 for (Individuum indiv : indivs) {
-                    minResFac = getMinimalReserveFactor(indiv.getLaminat());
+                    laminates.add(indiv::getLaminat);
+                }
+                double[] reserveFactors = evaluation.getMinimalReserveFactors(laminates);
+
+                for (int ii = 0; ii < reserveFactors.length; ii++) {
+                    Individuum indiv = indivs.get(ii);
+                    minResFac = reserveFactors[ii];
                     maxResFac = Math.max(maxResFac, minResFac);
-                    numberOfConstraintEvals += calculators.size();
                     numberOfCheckedLaminates++;
                     indiv.setMinReserverFactor(minResFac);
                     if (minResFac >= 1.0) {
@@ -160,7 +181,7 @@ public class TodorokiOptimizer extends Optimizer{
                 }
                 
                 result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-                result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
+                result.setNumberOfContraintEvaluations(numberOfEvaluations.get());
             }
             
             if (!allIndivs.isEmpty() && allIndivs.get(0).outestSuperLayerPosition == (allIndivs.get(0).laminat.isSymmetric() ? allIndivs.get(0).laminat.getNumberofLayers()/2 : allIndivs.get(0).laminat.getNumberofLayers())){
@@ -188,7 +209,7 @@ public class TodorokiOptimizer extends Optimizer{
         result.setBestLaminate(bestIndiv.laminat.getCopyWithoutListener(false));
         result.setMinReserveFactor(bestIndiv.minReserverFactor);
         result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-        result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
+        result.setNumberOfContraintEvaluations(numberOfEvaluations.get());
         
         return bestIndiv.laminat;
     }

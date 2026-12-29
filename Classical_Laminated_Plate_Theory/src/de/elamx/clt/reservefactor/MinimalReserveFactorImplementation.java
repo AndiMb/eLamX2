@@ -61,7 +61,8 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
 
         CLT_LaminateResult laminateResult = CLT_Calculator.calculate(clt_lam, input.getLoad(), input.getStrains(), input.isUseStrains());
 
-        CLT_LayerResult[] results = CLT_Calculator.getLayerResults(clt_lam, laminateResult.getLoads(), laminateResult.getStrains());
+        CLT_LayerResult[] results = CLT_Calculator.getLayerResults(clt_lam, laminateResult.getLoads(), laminateResult.getStrains(),
+                input.isUseStrains(), input.isKeepHygrothermalConstant());
 
         double minimalReserveFactor = Double.MAX_VALUE;
 
@@ -179,6 +180,11 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
         string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.deltaH"));
         string.append(" = ");
         string.append(dfH.format(input.getLoad().getDeltaH()));
+
+        if (input.isKeepHygrothermalConstant()) {
+            string.append("; ");
+            string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.keepHygrothermalConstant"));
+        }
 
         return string.toString();
     }

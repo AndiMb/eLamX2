@@ -281,6 +281,11 @@ public class ConstraintDefinitionNode extends AbstractNode implements PropertyCh
             deltaHProp.setPropertyEditorClass(MoisturePropertyEditorSupport.class);
             generalProp.put(deltaHProp);
             
+            PropertySupport.Reflection<Boolean> keepConstantProp = new PropertySupport.Reflection<>(data.getInput(), boolean.class, CLT_Input.PROP_KEEPHYGROTHERMALCONSTANT);
+            keepConstantProp.setDisplayName(NbBundle.getMessage(CalculationPanel.class, "CLT_CalculationPanel.keepHygrothermalConstant.text"));
+            keepConstantProp.setShortDescription(NbBundle.getMessage(CalculationPanel.class, "CLT_CalculationPanel.keepHygrothermalConstant.tip"));
+            generalProp.put(keepConstantProp);
+            
             
         } catch (NoSuchMethodException ex) {
             Exceptions.printStackTrace(ex);
@@ -300,7 +305,8 @@ public class ConstraintDefinitionNode extends AbstractNode implements PropertyCh
             evt.getPropertyName().equals(CLT_Input.PROP_N_Y) ||
             evt.getPropertyName().equals(CLT_Input.PROP_N_XY) ||
             evt.getPropertyName().equals(CLT_Input.PROP_DELTAT) ||
-            evt.getPropertyName().equals(CLT_Input.PROP_DELTAH)){
+            evt.getPropertyName().equals(CLT_Input.PROP_DELTAH) ||
+            evt.getPropertyName().equals(CLT_Input.PROP_KEEPHYGROTHERMALCONSTANT)){
             this.firePropertyChange(evt.getPropertyName(), evt.getOldValue(), evt.getNewValue());
         }
     }

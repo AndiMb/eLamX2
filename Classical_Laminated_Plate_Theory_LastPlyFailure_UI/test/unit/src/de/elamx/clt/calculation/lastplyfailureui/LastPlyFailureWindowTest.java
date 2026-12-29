@@ -27,6 +27,7 @@ package de.elamx.clt.calculation.lastplyfailureui;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Calculator;
@@ -40,9 +41,13 @@ import de.elamx.laminate.failure.Puck;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JFormattedTextField;
 import javax.swing.JTable;
 import org.junit.Before;
 import org.junit.Test;
@@ -69,6 +74,8 @@ public class LastPlyFailureWindowTest {
         material.setRNorTen(60.0);
         material.setRNorCom(200.0);
         material.setRShear(90.0);
+        material.setAlphaTNor(30.0e-6);
+        material.setBetaNor(2.0e-3);
         return material;
     }
 
@@ -189,5 +196,47 @@ public class LastPlyFailureWindowTest {
             window.componentClosed();
             assertTrue(button().isEnabled());
         });
+    }
+
+    @Test
+    public void temperatureMoistureAndSwitchReachTheCalculation() throws Exception {
+        input.getLoad().setDeltaT(-40.0);
+        double before = new LastPlyFailureCalculation(laminat, input).call().getRf_min()[0];
+        EventQueue.invokeAndWait(() -> {
+            window = new CLT_LastPlyFailureTopComponent(data);
+            List<JFormattedTextField> fields = new ArrayList<>();
+            collect(window, JFormattedTextField.class, fields);
+            // ΔT steht schon im Feld, Δc ist das Feld danach
+            int temperature = 0;
+            while (((Number) fields.get(temperature).getValue()).doubleValue() != -40.0) {
+                temperature++;
+            }
+            fields.get(temperature).setValue(-50.0);
+            fields.get(temperature + 1).setValue(0.25);
+
+            String text = NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.keepHygrothermalConstantBox.text");
+            List<JCheckBox> boxes = new ArrayList<>();
+            collect(window, JCheckBox.class, boxes);
+            JCheckBox box = boxes.stream().filter(b -> text.equals(b.getText())).findFirst().orElseThrow();
+            assertFalse(box.isSelected());
+            box.doClick();
+        });
+        assertEquals(-50.0, input.getLoad().getDeltaT(), 0.0);
+        assertEquals(0.25, input.getLoad().getDeltaH(), 0.0);
+        assertTrue(input.isKeepHygrothermalConstant());
+
+        input.getLoad().setDeltaT(-40.0);
+        input.getLoad().setDeltaH(0.0);
+        assertTrue(Math.abs(before - new LastPlyFailureCalculation(laminat, input).call().getRf_min()[0]) > 0.01);
+    }
+
+    private static <T> void collect(Container parent, Class<T> type, List<T> found) {
+        for (Component c : parent.getComponents()) {
+            if (type.isInstance(c)) {
+                found.add(type.cast(c));
+            } else if (c instanceof Container) {
+                collect((Container) c, type, found);
+            }
+        }
     }
 }

@@ -263,7 +263,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
     private void recalc() {
         data.getDataHolder().removePropertyChangeListener(this);
         CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
-        layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains());
+        layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
+                data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant());
         data.getDataHolder().addPropertyChangeListener(this);
         tabModel.setLayerResults(layerResults);
         ssDiaPanel.setResults(layerResults);
@@ -382,7 +383,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
 
         @Override
         public void export(Writer fw) throws IOException {
-            ResultWriter.writeResults(fw, data.getLaminat(), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
+            ResultWriter.writeResults(fw, data.getLaminat(), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults,
+                    data.getDataHolder().isKeepHygrothermalConstant());
         }
 
         @Override

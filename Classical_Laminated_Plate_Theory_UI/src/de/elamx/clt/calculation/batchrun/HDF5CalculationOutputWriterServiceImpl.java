@@ -91,6 +91,7 @@ public class HDF5CalculationOutputWriterServiceImpl implements HDF5CalculationOu
         hygrothermalLoads.put("deltac", loads.getDeltaH());
 
         hdf5writer.writeCompound(groupName.concat("/hygrothermal loads"), hygrothermalLoads);
+        hdf5writer.write(groupName.concat("/keepHygrothermalConstant"), data.getDataHolder().isKeepHygrothermalConstant());
 
         double[] strains = strain.getEpsilonKappaAsVector();
 

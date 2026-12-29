@@ -93,7 +93,7 @@ public class BranchAndBoundOptimizer extends Optimizer{
         atomicLaminateCounter.decrementAndGet();
 
         numberOfCheckedLaminates = sda.getResult().getNumberOfCheckedLaminates();
-        numberOfEvaluations = sda.getResult().getNumberOfContraintEvaluations();
+        numberOfEvaluations.set(sda.getResult().getNumberOfContraintEvaluations());
         
         bestLam = laminat;
         bestReserveFactor = -Double.MAX_VALUE;
@@ -166,7 +166,7 @@ public class BranchAndBoundOptimizer extends Optimizer{
         result.setBestLaminate(bestLam.getCopyWithoutListener(false));
         result.setMinReserveFactor(bestReserveFactor);
         result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-        result.setNumberOfContraintEvaluations(numberOfEvaluations);
+        result.setNumberOfContraintEvaluations(numberOfEvaluations.get());
     }
 
     @Override

@@ -26,6 +26,8 @@
 package de.elamx.mathtools;
 
 import java.text.MessageFormat;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.concurrent.CancellationException;
@@ -36,12 +38,11 @@ import java.util.concurrent.CancellationException;
  */
 public class MatrixTools {
 
-    /**
-     * Schranke des Jacobi-Verfahrens für die Nebendiagonalelemente, bezogen auf
-     * die Norm der Matrix. Ein absoluter Wert ginge nicht: Die Größe der
-     * Einträge hängt von den Einheiten ab.
-     */
-    private static final double JACOBI_EPS = 1.0e-14;
+    /** Relative Maschinengenauigkeit */
+    private static final double EPS = Math.ulp(1.0);
+
+    /** Mehr als etwa zwei Schritte je Eigenwert braucht das QL-Verfahren in der Praxis nicht. */
+    private static final int MAX_QL_STEPS = 50;
 
     /**
      * Liefert die Maximumnorm einer Matrix zurück.
@@ -197,6 +198,7 @@ public class MatrixTools {
 
         // Gesucht ist der größte Eigenwert 1/lambda von -inv(L)*Kg*inv(L^t)
         double previous = Double.NaN;
+        double size = 0.0;
         for (int step = 0; step < maxSteps; step++) {
             if (Thread.currentThread().isInterrupted()) {
                 throw new CancellationException();
@@ -204,6 +206,7 @@ public class MatrixTools {
             basis[step] = v;
             double[] w = applyInverse(Kg, L, v);
             double norm = Math.sqrt(dot(w, w));
+            size = Math.max(size, norm);
             diagonal[step] = dot(w, v);
             // Zweimal, damit die Vektoren trotz Rundung orthogonal bleiben
             for (int pass = 0; pass < 2; pass++) {
@@ -219,7 +222,8 @@ public class MatrixTools {
             if (complete || step % 10 == 9) {
                 double largest = getLargestEigenValue(diagonal, offDiagonal, step + 1);
                 if (complete || Math.abs(largest - previous) <= 1.0E-9 * Math.abs(largest)) {
-                    return largest > 0.0 ? 1.0 / largest : Double.NaN;
+                    // Kleinere Werte sind Rundungsfehler von null
+                    return largest > nm * EPS * size ? 1.0 / largest : Double.NaN;
                 }
                 previous = largest;
             }
@@ -278,11 +282,23 @@ public class MatrixTools {
     }
 
     private static double dot(double[] a, double[] b) {
+        return dot(a, b, a.length);
+    }
+
+    /** Skalarprodukt der ersten Elemente */
+    private static double dot(double[] a, double[] b, int length) {
         double sum = 0.0;
-        for (int i = 0; i < a.length; i++) {
+        for (int i = 0; i < length; i++) {
             sum += a[i] * b[i];
         }
         return sum;
+    }
+
+    /** a -= factor*b für die ersten Elemente */
+    private static void subtract(double[] a, double factor, double[] b, int length) {
+        for (int i = 0; i < length; i++) {
+            a[i] -= factor * b[i];
+        }
     }
 
     private static void scale(double[] a, double factor) {
@@ -533,264 +549,239 @@ public class MatrixTools {
     }
 
     /**
-     * eigenvaluescalc computes the m*n eigenvalues and resulting eigenvectors
-     * calculations are based on the document: "Eigenwertberechnung nach dem
-     * Jacobi-Verfahren" by M.Herrich
+     * Eigenwerte und Eigenvektoren von (K + lambda*Kg)*x = 0, nach dem Betrag
+     * der Eigenwerte aufsteigend sortiert. Die Aufgabe wird mit der
+     * Cholesky-Zerlegung von K auf eine symmetrische Matrix zurückgeführt,
+     * diese mit Householder-Spiegelungen auf Tridiagonalform gebracht und mit
+     * dem impliziten QL-Verfahren gelöst (Golub, Van Loan: Matrix Computations,
+     * Kapitel 8.3).
      *
-     * @param Kg
-     * @param K
-     * @param number
-     * @param m
-     * @param n
-     * @param eigenvecs
-     * @return
+     * @param Kg symmetrische Matrix
+     * @param K symmetrisch positiv definite Matrix
+     * @param number Anzahl der gesuchten Eigenwerte
+     * @param m Anzahl der Terme in x-Richtung
+     * @param n Anzahl der Terme in y-Richtung
+     * @param eigenvecs nimmt die Eigenvektoren mit der Länge 1 auf, [Nummer][m][n]
+     * @return Eigenwerte
      * @throws ArithmeticException wenn K nicht positiv definit ist oder das
-     * Jacobi-Verfahren nicht konvergiert
+     * QL-Verfahren nicht konvergiert
      */
     public static double[] getEigenValues(double[][] Kg, double[][] K, int number, int m, int n, double[][][] eigenvecs) {
-
-        //int m_ = K.length;
-        //int n_ = K[0].length;
         int nm = m * n;
-
-        int i, j, ii, p;
-        double[] x = new double[nm];
-        double[] eigenvalues = new double[number];
-        double h, skp1;
-        double[][] eigvec = new double[nm][number];
-        double[] tempVec;
-        //Cholesky-Faktorisierung von K:
         double[][] L = getCholesky(K, nm);
+        double[][] A = getStandardForm(Kg, L);
+        double[] diagonal = new double[nm];
+        double[] offDiagonal = new double[nm];
+        double[] factors = tridiagonalize(A, diagonal, offDiagonal);
+        double[][] V = solveTridiagonal(diagonal, offDiagonal);
 
-        //Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
-        //Inverse von L berechnen:
-        for (i = 0; i < nm; i++) {
-            x[i] = 1 / L[i][i];
-            for (j = i + 1; j < nm; j++) {
-                h = 0;
-                tempVec = L[j];
-                for (ii = i; ii <= j - 1; ii++) {
-                    h += tempVec[ii] * x[ii];
+        Integer[] order = new Integer[nm];
+        Arrays.setAll(order, i -> i);
+        Arrays.sort(order, Comparator.comparingDouble(i -> -Math.abs(diagonal[i])));
+
+        double[] eigenvalues = new double[number];
+        for (int i = 0; i < number; i++) {
+            checkInterrupted();
+            // + 0.0 macht aus -0 die Null, der Eigenwert ist dann immer -unendlich
+            eigenvalues[i] = -1.0 / (diagonal[order[i]] + 0.0);
+
+            double[] x = V[order[i]];
+            for (int k = 1; k < nm; k++) {
+                if (factors[k] != 0.0) {
+                    subtract(x, dot(A[k], x, k) / factors[k], A[k], k);
                 }
-
-                x[j] = -h / tempVec[j];
             }
-
-            for (j = i; j < nm; j++) {
-                L[i][j] = x[j];
+            // Das Vorzeichen ist frei: Der größte Anteil soll positiv sein
+            int largest = 0;
+            for (int k = 1; k < nm; k++) {
+                if (Math.abs(x[k]) > Math.abs(x[largest])) {
+                    largest = k;
+                }
+            }
+            double sign = x[largest] < 0.0 ? -1.0 : 1.0;
+            solveTransposed(L, x);
+            scale(x, sign / Math.sqrt(dot(x, x)));
+            for (int mm = 0; mm < m; mm++) {
+                System.arraycopy(x, mm * n, eigenvecs[i][mm], 0, n);
             }
         }
-
-        //In L ist jetzt die Inverse vom urspr�nglichen L gespeichert.
-        //(oberhalb der Hauptdiagonalen)
-        //Berechnung des Matrizenprodukts inv(L) * Kg * inv(L^t):
-        //(gespeichert wird dies in K; beachte Symmetrie)
-        for (i = 0; i < nm; i++) {
-            for (j = 0; j <= i; j++) {
-                h = 0;
-                for (ii = 0; ii <= i; ii++) {
-                    h += L[ii][i] * Kg[ii][j];
-                }
-
-                K[i][j] = h;
-                K[j][i] = h;
-            }
-        }
-
-        for (i = 0; i < nm; i++) {
-            tempVec = K[i];
-            for (j = 0; j <= i; j++) {
-                h = 0;
-                for (ii = 0; ii <= j; ii++) {
-                    h += K[ii][i] * L[ii][j];
-                }
-
-                tempVec[j] = h;
-            }
-        }
-
-        //K ist jetzt unsere symmetrische Matrix, von der wir alle Eigenwerte bestimmen wollen.
-        //(richtige Werte sind nur unterhalb der Hauptdiagonalen gespeichert)
-        //Berechnung aller Eigenwerte und Eigenvektoren mittels Jacobi-Verfahren.
-        double[][] V = jacobi(K, nm);
-
-        for (i = 0; i < number; i++) {
-            h = 0;
-            p = 0;
-            for (j = 0; j < nm; j++) {
-                if (Math.abs(K[j][j]) > Math.abs(h)) {
-                    h = K[j][j];
-                    p = j;
-                }
-            }
-            eigenvalues[i] = - 1 / h;
-            K[p][p] = 0;
-            for (j = 0; j < nm; j++) {
-                eigvec[j][i] = V[p][j];
-            }
-
-            for (ii = 0; ii < nm; ii++) {
-                h = 0;
-                for (j = ii; j < nm; j++) {
-                    h += L[ii][j] * eigvec[j][i];
-                }
-                eigvec[ii][i] = h;
-            }
-
-            skp1 = 0;
-            for (ii = 0; ii < nm; ii++) {
-                skp1 = skp1 + eigvec[ii][i] * eigvec[ii][i];
-            }
-
-            skp1 = Math.sqrt(skp1);
-            int iTemp, mm, nn;
-            for (mm = 0; mm < m; mm++) {
-                iTemp = mm * n;
-                for (nn = 0; nn < n; nn++) {
-                    eigenvecs[i][mm][nn] = eigvec[iTemp + nn][i] / skp1;
-                }
-            }
-
-        }
-
         return eigenvalues;
     }
 
+    /** Untere Hälfte von inv(L)*Kg*inv(L^t). */
+    private static double[][] getStandardForm(double[][] Kg, double[][] L) {
+        int nm = L.length;
+        double[][] A = new double[nm][];
+        for (int i = 0; i < nm; i++) {
+            checkInterrupted();
+            A[i] = Arrays.copyOf(Kg[i], nm);
+            for (int k = 0; k < i; k++) {
+                subtract(A[i], L[i][k], A[k], nm);
+            }
+            scale(A[i], 1.0 / L[i][i]);
+        }
+        for (int i = 0; i < nm; i++) {
+            for (int j = 0; j <= i; j++) {
+                A[i][j] = (A[i][j] - dot(A[i], L[j], j)) / L[j][j];
+                if (!Double.isFinite(A[i][j])) {
+                    throw new ArithmeticException(getMessage("MatrixTools.notFinite"));
+                }
+            }
+        }
+        return A;
+    }
+
     /**
-     * Jacobi-Verfahren: Dreht jeweils das größte Nebendiagonalelement zu null,
-     * bis alle gegenüber der Norm der Matrix verschwinden. Das größte Element
-     * jeder Zeile wird mitgeführt, sonst kostet die Suche mehr als die Drehung.
+     * Bringt eine symmetrische Matrix mit Householder-Spiegelungen
+     * E - u*u^t/h auf Tridiagonalform.
      *
-     * @param K symmetrische Matrix, nur die Werte unterhalb der Hauptdiagonalen
-     * werden verwendet; danach stehen die Eigenwerte auf der Hauptdiagonalen
-     * @param nm Anzahl der Zeilen
+     * @param A symmetrische Matrix, nur die untere Hälfte wird verwendet;
+     * danach steht in Zeile i links der Hauptdiagonalen der Vektor u
+     * @param diagonal nimmt die Hauptdiagonale auf
+     * @param offDiagonal nimmt die Nebendiagonale auf, Element i verbindet i und i+1
+     * @return h zu jeder Zeile, 0 ohne Spiegelung
+     */
+    private static double[] tridiagonalize(double[][] A, double[] diagonal, double[] offDiagonal) {
+        int nm = A.length;
+        double[] factors = new double[nm];
+        double[] p = new double[nm];
+        for (int i = nm - 1; i > 0; i--) {
+            checkInterrupted();
+            double[] u = A[i];
+            diagonal[i] = u[i];
+            double sum = 0.0;
+            for (int k = 0; k < i - 1; k++) {
+                sum += Math.abs(u[k]);
+            }
+            if (sum == 0.0) {
+                offDiagonal[i - 1] = u[i - 1];
+                continue;
+            }
+            // Bezogen auf die Größe der Zeile, sonst könnten die Quadrate unterlaufen
+            sum += Math.abs(u[i - 1]);
+            for (int k = 0; k < i; k++) {
+                u[k] /= sum;
+            }
+            double h = dot(u, u, i);
+            double g = u[i - 1] > 0.0 ? -Math.sqrt(h) : Math.sqrt(h);
+            offDiagonal[i - 1] = sum * g;
+            h -= u[i - 1] * g;
+            u[i - 1] -= g;
+            factors[i] = h;
+
+            // p = A*u/h, aus der unteren Hälfte
+            Arrays.fill(p, 0, i, 0.0);
+            for (int j = 0; j < i; j++) {
+                double[] row = A[j];
+                p[j] += dot(row, u, j) + row[j] * u[j];
+                subtract(p, -u[j], row, j);
+            }
+            for (int j = 0; j < i; j++) {
+                p[j] /= h;
+            }
+            subtract(p, dot(u, p, i) / (2.0 * h), u, i);
+            for (int j = 0; j < i; j++) {
+                double[] row = A[j];
+                double uj = u[j];
+                double pj = p[j];
+                for (int k = 0; k <= j; k++) {
+                    row[k] -= uj * p[k] + pj * u[k];
+                }
+            }
+        }
+        diagonal[0] = A[0][0];
+        return factors;
+    }
+
+    /**
+     * Eigenwerte und Eigenvektoren einer symmetrischen Tridiagonalmatrix mit
+     * dem impliziten QL-Verfahren.
+     *
+     * @param d Hauptdiagonale, danach die Eigenwerte
+     * @param e Nebendiagonale, wird überschrieben
      * @return die Eigenvektoren als Zeilen
      */
-    private static double[][] jacobi(double[][] K, int nm) {
-        int i, j, p, q;
-        double h, tau, delta, rho, t, s, c;
-        double[] z = new double[nm];
-
+    private static double[][] solveTridiagonal(double[] d, double[] e) {
+        int nm = d.length;
         double[][] V = new double[nm][nm];
-        for (i = 0; i < nm; i++) {
-            V[i][i] = 1;
+        for (int i = 0; i < nm; i++) {
+            V[i][i] = 1.0;
         }
-
-        double norm = 0.0;
-        for (i = 0; i < nm; i++) {
-            norm = Math.hypot(norm, K[i][i]);
-            for (j = 0; j < i; j++) {
-                norm = Math.hypot(norm, Math.sqrt(2.0) * K[i][j]);
-            }
-        }
-        if (!Double.isFinite(norm)) {
-            throw new ArithmeticException(getMessage("MatrixTools.notFinite"));
-        }
-        double eps = JACOBI_EPS * norm;
-
-        int[] maxCol = new int[nm];
-        double[] max = new double[nm];
-        for (i = 1; i < nm; i++) {
-            maxCol[i] = getMaxColumn(K, i);
-            max[i] = Math.abs(K[i][maxCol[i]]);
-        }
-
-        // Jede Drehung verringert die Quadratsumme der Nebendiagonalen mindestens um den Faktor
-        // 1-2/(nm*(nm-1)). Die Grenze liegt über der daraus folgenden größten Anzahl.
-        long maxRotations = 50L * nm * nm;
-        for (long rotation = 0;; rotation++) {
-            h = 0;
-            p = q = 0;
-            for (i = 1; i < nm; i++) {
-                if (h < max[i]) {
-                    h = max[i];
-                    p = i;
-                    q = maxCol[i];
+        long rotations = 0;
+        double size = 0.0;
+        for (int l = 0; l < nm; l++) {
+            size = Math.max(size, Math.abs(d[l]) + Math.abs(e[l]));
+            for (int step = 0;; step++) {
+                int end = l;
+                while (end < nm - 1 && !(Math.abs(e[end]) <= EPS * size)) {
+                    end++;
                 }
-            }
-            if (h <= eps) {
-                return V;
-            }
-            if (rotation >= maxRotations) {
-                throw new ArithmeticException(getMessage("MatrixTools.noConvergence", rotation));
-            }
-            if (Thread.currentThread().isInterrupted()) {
-                throw new CancellationException();
-            }
+                if (end == l) {
+                    break;
+                }
+                if (step >= MAX_QL_STEPS) {
+                    throw new ArithmeticException(getMessage("MatrixTools.noConvergence", rotations));
+                }
+                checkInterrupted();
 
-            delta = (K[q][q] - K[p][p]) / 2 / K[p][q];
-            rho = Math.abs(delta) + Math.sqrt(1 + delta * delta);
-            if (delta >= 0) {
-                t = 1 / rho;
-            } else {
-                t = -1 / rho;
-            }
-            c = 1 / Math.sqrt(1 + t * t);
-            s = c * t;
-            tau = s / (1 + c);
-
-            K[p][p] -= t * K[p][q];
-            K[q][q] += t * K[p][q];
-            K[p][q] = 0;
-
-            for (i = 0; i <= q - 1; i++) {
-                z[i] = K[p][i];
-                K[p][i] -= s * (K[q][i] + tau * K[p][i]);
-            }
-            for (i = q + 1; i <= p - 1; i++) {
-                z[i] = K[p][i];
-                K[p][i] -= s * (K[i][q] + tau * K[p][i]);
-            }
-            for (i = 0; i <= q - 1; i++) {
-                K[q][i] += tau * (z[i] + K[p][i]);
-            }
-
-            for (i = q + 1; i <= p - 1; i++) {
-                K[i][q] += tau * (z[i] + K[p][i]);
-            }
-
-            for (i = p + 1; i < nm; i++) {
-                double[] row = K[i];
-                h = row[p];
-                row[p] -= s * (row[q] + tau * h);
-                row[q] += tau * (h + row[p]);
-            }
-
-            double[] vp = V[p];
-            double[] vq = V[q];
-            for (i = 0; i < nm; i++) {
-                h = vp[i];
-                vp[i] -= s * (vq[i] + tau * h);
-                vq[i] += tau * (h + vp[i]);
-            }
-
-            // geändert haben sich die Zeilen p und q sowie die Spalten p und q
-            for (i = Math.max(q, 1); i < nm; i++) {
-                if (i == p || i == q || maxCol[i] == q || maxCol[i] == p) {
-                    maxCol[i] = getMaxColumn(K, i);
-                } else {
-                    maxCol[i] = getLargerColumn(K[i], maxCol[i], q);
-                    if (i > p) {
-                        maxCol[i] = getLargerColumn(K[i], maxCol[i], p);
+                // Verschiebung nach Wilkinson
+                double g = (d[l + 1] - d[l]) / (2.0 * e[l]);
+                g = d[end] - d[l] + e[l] / (g + Math.copySign(Math.hypot(g, 1.0), g));
+                double s = 1.0;
+                double c = 1.0;
+                double p = 0.0;
+                int i = end - 1;
+                for (; i >= l; i--) {
+                    double f = s * e[i];
+                    double b = c * e[i];
+                    double r = Math.hypot(f, g);
+                    e[i + 1] = r;
+                    if (r == 0.0) {
+                        // Die Matrix zerfällt schon hier
+                        d[i + 1] -= p;
+                        e[end] = 0.0;
+                        break;
                     }
+                    s = f / r;
+                    c = g / r;
+                    g = d[i + 1] - p;
+                    r = (d[i] - g) * s + 2.0 * c * b;
+                    p = s * r;
+                    d[i + 1] = g + p;
+                    g = c * r - b;
+                    rotate(V[i], V[i + 1], c, s);
+                    rotations++;
                 }
-                max[i] = Math.abs(K[i][maxCol[i]]);
+                if (i < l) {
+                    d[l] -= p;
+                    e[l] = g;
+                    e[end] = 0.0;
+                }
             }
         }
+        return V;
     }
 
-    /** Spalte des betragsgrößten Elements der Zeile i links der Hauptdiagonalen, bei gleichen die erste. */
-    private static int getMaxColumn(double[][] K, int i) {
-        int col = 0;
-        for (int j = 1; j < i; j++) {
-            col = getLargerColumn(K[i], col, j);
+    private static void rotate(double[] a, double[] b, double c, double s) {
+        for (int k = 0; k < a.length; k++) {
+            double h = b[k];
+            b[k] = s * a[k] + c * h;
+            a[k] = c * a[k] - s * h;
         }
-        return col;
     }
 
-    private static int getLargerColumn(double[] row, int col1, int col2) {
-        double diff = Math.abs(row[col2]) - Math.abs(row[col1]);
-        return diff > 0 || (diff == 0 && col2 < col1) ? col2 : col1;
+    /** Löst L^t*y = x, die Lösung steht danach in x. */
+    private static void solveTransposed(double[][] L, double[] x) {
+        for (int i = x.length - 1; i >= 0; i--) {
+            x[i] /= L[i][i];
+            subtract(x, x[i], L[i], i);
+        }
+    }
+
+    private static void checkInterrupted() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException();
+        }
     }
 
     /**

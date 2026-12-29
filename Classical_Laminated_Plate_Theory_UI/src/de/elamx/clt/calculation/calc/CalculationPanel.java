@@ -46,6 +46,7 @@ import java.text.DecimalFormat;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -78,6 +79,7 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
     private JLabel[][] dMatLabels = new JLabel[3][3];
     private JFormattedTextField dTempTextField = null;
     private JFormattedTextField dHygTextField = null;
+    private JCheckBox keepHygrothermalConstantBox = null;
 
     private final StressStrainDialogPanel ssDiaPanel;
 
@@ -314,6 +316,12 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
         //                                                       x  y  w  h  wx   wy    t  l  b  r
         Utilities.addComponent(this, gbl, dHygTextField, 3, 8, 1, 1, 0.0, 0.0, 2, 2, 2, 2);
 
+        keepHygrothermalConstantBox = new JCheckBox(NbBundle.getMessage(CalculationPanel.class, prefix + "keepHygrothermalConstant.text"));
+        keepHygrothermalConstantBox.setToolTipText(NbBundle.getMessage(CalculationPanel.class, prefix + "keepHygrothermalConstant.tip"));
+        keepHygrothermalConstantBox.setSelected(dataHolder.isKeepHygrothermalConstant());
+        keepHygrothermalConstantBox.addActionListener(e -> dataHolder.setKeepHygrothermalConstant(keepHygrothermalConstantBox.isSelected()));
+        Utilities.addComponent(this, gbl, keepHygrothermalConstantBox, 1, 9, 16, 1, 0.0, 0.0, 2, 2, 2, 2);
+
         JButton displButton = new JButton(NbBundle.getMessage(CalculationPanel.class, prefix + "DisplayButton"));
         displButton.addActionListener(new ActionListener() {
 
@@ -533,6 +541,8 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
             dHygTextField.removePropertyChangeListener("value", this);
             dHygTextField.setValue(dataHolder.getLoad().getDeltaH());
             dHygTextField.addPropertyChangeListener("value", this);
+        } else if (evt.getPropertyName().equals(CLT_Input.PROP_KEEPHYGROTHERMALCONSTANT)) {
+            keepHygrothermalConstantBox.setSelected(dataHolder.isKeepHygrothermalConstant());
         } else if (evt.getPropertyName().equals(CLT_Input.PROP_HYGTERFORCES)) {
             thForceFields[0].setValue(dataHolder.getLoad().getnT_x());
             thForceFields[1].setValue(dataHolder.getLoad().getnT_y());

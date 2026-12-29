@@ -76,6 +76,7 @@ public final class ImportAction implements ActionListener {
                 null);
         if (DialogDisplayer.getDefault().notify(dd) == importText) {
             for (Material m : panel.getSelectedMaterials()) {
+                m.setName(((ExtendedDefaultMaterial) m).getProjectName());
                 eLamXLookup.getDefault().add(m);
             }
         }

@@ -29,6 +29,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.CancellationException;
 import org.junit.Test;
@@ -114,23 +115,125 @@ public class MatrixToolsTest {
         }
     }
 
-    /** Diese Größe braucht mehr als 100000 Drehungen. Die Paare müssen trotzdem die Gleichung erfüllen. */
+    /** Viele Eigenwerte: Alle Paare müssen die Gleichung erfüllen. */
     @Test
     public void largeProblemConverges() {
         int size = 18;
         double[][][] vectors = new double[size * size][size][size];
         double[] values = eigenvalues(size, 1.0, vectors);
-        double[][] k = randomPositiveDefinite(size * size, 2);
-        double[][] kg = randomPositiveDefinite(size * size, 3);
-        for (int i = 0; i < values.length; i++) {
-            double[] x = new double[size * size];
-            for (int m = 0; m < size; m++) {
-                System.arraycopy(vectors[i][m], 0, x, m * size, size);
-            }
-            double[] left = MatrixTools.MatVecMult(k, x);
-            double[] right = MatrixTools.multiply(MatrixTools.MatVecMult(kg, x), -values[i]);
-            assertArrayEquals("Eigenwert " + i, left, right, 1e-9 * size * size);
+        assertEigenpairs(randomPositiveDefinite(size * size, 2), randomPositiveDefinite(size * size, 3), values, vectors, 1e-15);
+    }
+
+    /**
+     * Membran mit 7 x 7 inneren Punkten: Die Eigenwerte sind bekannt, die
+     * meisten doppelt und einer siebenfach. Dazu Spalten und Zeilen
+     * verschiedener Größe, die an den Eigenwerten nichts ändern.
+     */
+    @Test
+    public void multipleEigenvalues() {
+        int terms = 7;
+        int size = terms * terms;
+        double[] expected = new double[size];
+        for (int i = 0; i < size; i++) {
+            expected[i] = 1.0 / (4.0 - 2.0 * Math.cos((i / terms + 1) * Math.PI / (terms + 1)) - 2.0 * Math.cos((i % terms + 1) * Math.PI / (terms + 1)));
         }
+        Arrays.sort(expected);
+        for (double range : new double[]{0.0, 1.0, -1.0, 6.0, -6.0}) {
+            double[][] k = new double[size][size];
+            double[][] kg = new double[size][size];
+            for (int i = 0; i < size; i++) {
+                for (int j = 0; j < size; j++) {
+                    double scale = Math.pow(10.0, range * (i + j) / size);
+                    int distance = Math.abs(i / terms - j / terms) + Math.abs(i % terms - j % terms);
+                    k[i][j] = i == j ? scale : 0.0;
+                    kg[i][j] = distance == 0 ? -4.0 * scale : distance == 1 ? scale : 0.0;
+                }
+            }
+            double[][][] vectors = new double[size][terms][terms];
+            double[] values = MatrixTools.getEigenValues(copy(kg), copy(k), size, terms, terms, vectors);
+            assertArrayEquals(expected, values, 1e-13);
+            assertEigenpairs(k, kg, values, vectors, 1e-15);
+            assertEquals(expected[0], MatrixTools.getSmallestPositiveEigenValue(kg, k), 1e-13);
+        }
+    }
+
+    /** Beulen unter Schub: Zu jedem Eigenwert gibt es den negativen. Eigenwerte über viele Größenordnungen. */
+    @Test
+    public void eigenvaluesOfDifferentSignAndSize() {
+        int size = 16;
+        double[][] k = randomPositiveDefinite(size, 5);
+        double[][] kg = new double[size][size];
+        for (int i = 0; i < size; i += 2) {
+            kg[i][i + 1] = kg[i + 1][i] = Math.pow(10.0, -i / 2);
+        }
+        double[][] unit = new double[size][size];
+        for (int i = 0; i < size; i++) {
+            unit[i][i] = 1.0;
+        }
+        double[][][] vectors = new double[size][4][4];
+        double[] values = MatrixTools.getEigenValues(copy(kg), copy(unit), size, 4, 4, vectors);
+        for (int i = 0; i < size; i++) {
+            assertEquals(Math.pow(10.0, i / 2), Math.abs(values[i]), 1e-8 * Math.pow(10.0, i / 2));
+        }
+        assertEigenpairs(unit, kg, values, vectors, 1e-15);
+
+        values = MatrixTools.getEigenValues(copy(kg), copy(k), size, 4, 4, vectors);
+        assertEigenpairs(k, kg, values, vectors, 1e-15);
+    }
+
+    /** Ohne Last gibt es keinen endlichen Eigenwert, bei Zug keinen positiven. */
+    @Test
+    public void noPositiveEigenvalue() {
+        double[][] k = randomPositiveDefinite(9, 2);
+        double[] values = MatrixTools.getEigenValues(new double[9][9], copy(k), 9, 3, 3, new double[9][3][3]);
+        for (double value : values) {
+            assertEquals(Double.NEGATIVE_INFINITY, value, 0.0);
+        }
+        assertEquals(Double.NaN, MatrixTools.getSmallestPositiveEigenValue(new double[9][9], k), 0.0);
+
+        // Zug, der nur für zwei Formen Arbeit leistet: Null darf nicht durch Rundung positiv werden
+        double[] a = {1.0, 0.3, -0.7, 0.2, 0.9, 1.1, -0.4, 0.6, 0.1};
+        double[] b = {0.2, -0.9, 0.5, 1.3, 0.8, -0.1, 0.7, 0.3, 0.4};
+        double[][] tension = new double[9][9];
+        for (int i = 0; i < 9; i++) {
+            for (int j = 0; j < 9; j++) {
+                tension[i][j] = a[i] * a[j] + b[i] * b[j];
+            }
+        }
+        assertEquals(Double.NaN, MatrixTools.getSmallestPositiveEigenValue(tension, k), 0.0);
+    }
+
+    /** Jedes Paar erfüllt K*x = -lambda*Kg*x und jeder Vektor hat die Länge 1. */
+    private static void assertEigenpairs(double[][] k, double[][] kg, double[] values, double[][][] vectors, double tolerance) {
+        double[] sizes = {norm(k), norm(kg)};
+        int terms = vectors[0].length;
+        for (int i = 0; i < values.length; i++) {
+            double[] x = new double[terms * terms];
+            for (int m = 0; m < terms; m++) {
+                System.arraycopy(vectors[i][m], 0, x, m * terms, terms);
+            }
+            assertEquals(1.0, norm(x), 1e-14);
+            double[] residual = MatrixTools.add(MatrixTools.MatVecMult(k, x), MatrixTools.multiply(MatrixTools.MatVecMult(kg, x), values[i]));
+            assertEquals("Eigenwert " + i, 0.0, norm(residual) / (sizes[0] + Math.abs(values[i]) * sizes[1]), tolerance);
+        }
+    }
+
+    private static double norm(double[]... rows) {
+        double sum = 0.0;
+        for (double[] row : rows) {
+            for (double value : row) {
+                sum += value * value;
+            }
+        }
+        return Math.sqrt(sum);
+    }
+
+    private static double[][] copy(double[][] a) {
+        double[][] copy = new double[a.length][];
+        for (int i = 0; i < a.length; i++) {
+            copy[i] = a[i].clone();
+        }
+        return copy;
     }
 
     @Test
@@ -145,6 +248,31 @@ public class MatrixToolsTest {
         try {
             assertThrows(CancellationException.class, () -> eigenvalues(3, 1.0, new double[9][3][3]));
         } finally {
+            Thread.interrupted();
+        }
+    }
+
+    /** Der Abbruch wirkt auch mitten in der Rechnung. */
+    @Test(timeout = 30000)
+    public void runningCalculationCanBeCancelled() throws Exception {
+        Thread caller = Thread.currentThread();
+        Thread canceller = new Thread(() -> {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException ex) {
+                return;
+            }
+            caller.interrupt();
+        });
+        canceller.start();
+        try {
+            assertThrows(CancellationException.class, () -> {
+                while (true) {
+                    eigenvalues(18, 1.0, new double[324][18][18]);
+                }
+            });
+        } finally {
+            canceller.join();
             Thread.interrupted();
         }
     }
