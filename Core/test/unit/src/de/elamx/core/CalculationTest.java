@@ -28,6 +28,7 @@ package de.elamx.core;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.awt.Dialog;
 import java.awt.EventQueue;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -36,8 +37,34 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
+import org.openide.DialogDescriptor;
+import org.openide.DialogDisplayer;
+import org.openide.NotifyDescriptor;
+import org.openide.util.lookup.ServiceProvider;
 
 public class CalculationTest {
+
+    private static final List<Object> MESSAGES = new CopyOnWriteArrayList<>();
+
+    @ServiceProvider(service = DialogDisplayer.class)
+    public static class Displayer extends DialogDisplayer {
+
+        @Override
+        public Object notify(NotifyDescriptor descriptor) {
+            MESSAGES.add(descriptor.getMessage());
+            return NotifyDescriptor.OK_OPTION;
+        }
+
+        @Override
+        public void notifyLater(NotifyDescriptor descriptor) {
+            notify(descriptor);
+        }
+
+        @Override
+        public Dialog createDialog(DialogDescriptor descriptor) {
+            throw new UnsupportedOperationException();
+        }
+    }
 
     private final List<String> events = new CopyOnWriteArrayList<>();
     private final CountDownLatch finished = new CountDownLatch(1);
@@ -82,6 +109,16 @@ public class CalculationTest {
         });
         assertTrue(interrupted.await(10, TimeUnit.SECONDS));
         await("frei");
+    }
+
+    @Test
+    public void showsTheReasonWhenThereIsNoSolution() throws Exception {
+        MESSAGES.clear();
+        start(() -> {
+            throw new ArithmeticException("nicht gelagert");
+        });
+        await("frei");
+        assertEquals(List.of("nicht gelagert"), MESSAGES);
     }
 
     @Test

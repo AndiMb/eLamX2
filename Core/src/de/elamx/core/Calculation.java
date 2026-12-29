@@ -29,14 +29,19 @@ import java.awt.EventQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.netbeans.api.progress.ProgressHandle;
+import org.openide.DialogDisplayer;
+import org.openide.NotifyDescriptor;
 import org.openide.util.Exceptions;
 import org.openide.util.RequestProcessor;
 
 /**
  * Eine Rechnung im Hintergrund mit Fortschrittsanzeige und Abbruch.
  * Rückmeldungen kommen immer auf dem EDT, das Ende genau einmal: nach Erfolg,
- * Fehler und Abbruch. So bleibt kein Knopf gesperrt.
+ * Fehler und Abbruch. So bleibt kein Knopf gesperrt. Eine {@link ArithmeticException}
+ * bedeutet, dass die Aufgabe keine Lösung hat; der Nutzer liest ihren Text.
  *
  * Die Rechnung darf nur mit Kopien der Eingaben arbeiten. Bricht der Nutzer ab,
  * wird ihr Thread unterbrochen; lange Schleifen fragen
@@ -44,6 +49,7 @@ import org.openide.util.RequestProcessor;
  */
 public final class Calculation {
 
+    private static final Logger LOG = Logger.getLogger(Calculation.class.getName());
     private static final RequestProcessor PROCESSOR = new RequestProcessor("eLamX", Math.max(2, Runtime.getRuntime().availableProcessors()), true);
 
     private final ProgressHandle progress;
@@ -82,6 +88,14 @@ public final class Calculation {
             });
         } catch (CancellationException | InterruptedException ex) {
             EventQueue.invokeLater(this::finish);
+        } catch (ArithmeticException ex) {
+            // Aufgabe ohne Lösung, etwa eine nicht gelagerte Platte: kein Programmfehler
+            LOG.log(Level.INFO, null, ex);
+            EventQueue.invokeLater(() -> {
+                if (finish()) {
+                    DialogDisplayer.getDefault().notifyLater(new NotifyDescriptor.Message(ex.getLocalizedMessage(), NotifyDescriptor.ERROR_MESSAGE));
+                }
+            });
         } catch (Exception | Error ex) {
             EventQueue.invokeLater(() -> {
                 if (finish()) {
