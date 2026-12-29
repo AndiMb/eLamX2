@@ -11,7 +11,9 @@ eLamX is an OpenSource, Java-written composite calculator, which is being develo
 
 You can download the latest release [here](https://github.com/AndiMb/eLamX2/releases).
 
+## eLamX Web
 
+[eLamX Web](https://github.com/AndiMb/eLamX) is a separate program, rewritten from scratch, for browser, phone and desktop. It reads and writes the same project files (`.elamx`).
 
 ## Coding eLamX
 

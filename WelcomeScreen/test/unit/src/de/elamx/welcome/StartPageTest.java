@@ -46,9 +46,22 @@ public class StartPageTest {
         }
     }
 
+    @Test
+    public void hintsLinkToWikiAndWebVersionInBothLanguages() {
+        for (Locale locale : new Locale[]{Locale.ROOT, Locale.GERMAN}) {
+            String hints = text(locale, "HintsPanel.hintsPane.text");
+            assertTrue(hints, hints.contains("\"https://github.com/AndiMb/eLamX2/wiki/"));
+            assertTrue(hints, hints.contains("\"https://github.com/AndiMb/eLamX\""));
+        }
+    }
+
     private static String logo(Locale locale) {
+        return text(locale, "HeaderPanel.logo");
+    }
+
+    private static String text(Locale locale, String key) {
         return ResourceBundle.getBundle("de.elamx.welcome.Bundle", locale,
-                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)).getString("HeaderPanel.logo");
+                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)).getString(key);
     }
 
     /** Fehlt die beigelegte Schrift, nimmt das Programm stillschweigend eine andere. */
