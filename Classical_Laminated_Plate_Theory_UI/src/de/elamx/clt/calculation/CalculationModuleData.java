@@ -32,6 +32,7 @@ import de.elamx.laminate.modules.eLamXModuleData;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import org.openide.util.NbBundle;
+import org.openide.util.WeakListeners;
 
 /**
  *
@@ -49,7 +50,7 @@ public class CalculationModuleData extends eLamXModuleData implements PropertyCh
     public CalculationModuleData(Laminat laminat, CLT_Input dataHolder) {
         super(laminat, NbBundle.getMessage(CalculationModuleData.class, "CalculationModule.name"));
         this.dataHolder = dataHolder;
-        this.dataHolder.addPropertyChangeListener(this);
+        this.dataHolder.addPropertyChangeListener(WeakListeners.propertyChange(this, this.dataHolder));
     }
 
     public CLT_Input getDataHolder() {
@@ -63,6 +64,8 @@ public class CalculationModuleData extends eLamXModuleData implements PropertyCh
 
     @Override
     public eLamXModuleData copy(Laminat laminate) {
-        return new CalculationModuleData(laminate, dataHolder.copy());
+        CalculationModuleData copy = new CalculationModuleData(laminate, dataHolder.copy());
+        copy.setName(getName());
+        return copy;
     }
 }

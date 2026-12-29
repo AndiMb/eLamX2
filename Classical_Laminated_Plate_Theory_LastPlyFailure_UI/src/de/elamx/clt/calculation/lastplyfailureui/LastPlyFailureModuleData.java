@@ -64,6 +64,8 @@ public class LastPlyFailureModuleData extends eLamXModuleData implements Propert
 
     @Override
     public LastPlyFailureModuleData copy(Laminat laminate) {
-        return new LastPlyFailureModuleData(laminate, input.copy());
+        LastPlyFailureModuleData copy = new LastPlyFailureModuleData(laminate, input.copy());
+        copy.setName(getName());
+        return copy;
     }
 }
