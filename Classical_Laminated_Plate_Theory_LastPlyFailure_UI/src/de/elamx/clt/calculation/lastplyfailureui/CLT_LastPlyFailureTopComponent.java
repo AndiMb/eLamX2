@@ -27,24 +27,19 @@ package de.elamx.clt.calculation.lastplyfailureui;
 
 import de.elamx.clt.*;
 import de.elamx.clt.calculation.LayerResultContainer;
+import de.elamx.clt.calculation.calc.LayerResultPopupListener;
 import de.elamx.clt.calculation.calc.ResultTableModel;
+import de.elamx.core.Calculation;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.Laminat;
-import de.elamx.laminate.Layer;
-import de.elamx.laminate.Material;
 import de.elamx.utilities.AutoRowHeightTable;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Point;
 import java.awt.event.FocusEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
 import java.awt.event.MouseWheelListener;
 import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
@@ -52,8 +47,6 @@ import java.beans.PropertyChangeListener;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.Collections;
 import javax.swing.Action;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -71,6 +64,8 @@ import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.eLamXChartPanel;
 import org.jfree.eLamXNumberTickUnitSource;
+import org.openide.DialogDisplayer;
+import org.openide.NotifyDescriptor;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
@@ -100,6 +95,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private CLT_LayerResult[] actLayerResults;
     private int actualIterationNumber = 0;
     private int maxIterationNumber = -1;
+    private Calculation calculation = null;
     private final ResultTableModel tabModel = new ResultTableModel();
 
     DecimalFormat df_Forces = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
@@ -123,14 +119,6 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         setName(this.data.getName() + " - " + this.data.getLaminat().getName());
         setToolTipText(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "HINT_CLT_PressureVesselTopComponent"));
         data.getLaminat().addPropertyChangeListener(this);
-        ArrayList<Material> materials = new ArrayList<>();
-        for (Layer l: data.getLaminat().getAllLayers()) {
-            Material mat = l.getMaterial();
-            if (! materials.contains(mat)) {
-                mat.addPropertyChangeListener(this);
-                materials.add(mat);
-            }
-        }
         CLT_Laminate tClt_lam = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
         if (tClt_lam == null) {
             clt_lam = new CLT_Laminate(data.getLaminat());
@@ -148,14 +136,11 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         result = data.getLaminat().getLookup().lookupResult(LastPlyFailureModuleData.class);
         result.addLookupListener(this);
         data.addPropertyChangeListener(this);
+        data.getLastPlyFailureInput().addPropertyChangeListener(this);
 
         popupMenu = Utilities.actionsToPopup(Utilities.actionsForPath("eLamXActions/LayerResultContainer").toArray(new Action[0]), lu);
 
-        MouseListener popupListener = new PopupListener();
-        // Add the listener to the JTable:
-        table.addMouseListener(popupListener);
-        // Add the listener specifically to the header:
-        table.getTableHeader().addMouseListener(popupListener);
+        table.addMouseListener(new LayerResultPopupListener(table, tabModel::getLayerResultContainerForRow, ic, popupMenu));
 
         initChart();
     }
@@ -656,37 +641,18 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     }// </editor-fold>//GEN-END:initComponents
 
     private void calculationButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_calculationButtonActionPerformed
-        data.getLastPlyFailureInput().removePropertyChangeListener(this);
-
-        lpfResult = CLT_Calculator.determineValuesLastPlyFailure(
-                clt_lam,
-                data.getLastPlyFailureInput().getLoad(),
-                data.getLastPlyFailureInput().getStrain(),
-                data.getLastPlyFailureInput().isUseStrains(),
-                data.getLastPlyFailureInput().getDegradationFactor(),
-                data.getLastPlyFailureInput().getEpsilon_crit(),
-                data.getLastPlyFailureInput().getJ_a(),
-                data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
-        );
-
-        data.getLastPlyFailureInput().addPropertyChangeListener(this);
-        actualIterationNumber = 0;
-        maxIterationNumber = lpfResult.getLayerResult().length - 1;
-        setIterationResults(actualIterationNumber);
-
-        EventQueue.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                minResDataset.removeAllSeries();
-                minResDataset.addSeries(new XYSeries(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "LastPlyFailureChart.yaxis.caption")));
-                int intNum = chartIterOffset;
-                for (Double rfMin : lpfResult.getRf_min()) {
-                    minResDataset.getSeries(0).add(intNum++, rfMin);
-                }
-                actRFminDataset.getSeries(0).remove(0);
-                actRFminDataset.getSeries(0).add(chartIterOffset, lpfResult.getRf_min()[0]);
-            }
-        });
+        if (data.getLaminat().getNumberofLayers() == 0) {
+            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "Warning.nolaminate"), NotifyDescriptor.ERROR_MESSAGE));
+            return;
+        }
+        calculationButton.setEnabled(false);
+        calculation = Calculation.start(getName(),
+                new LastPlyFailureCalculation(data.getLaminat(), data.getLastPlyFailureInput()),
+                this::showResult,
+                () -> {
+                    calculation = null;
+                    calculationButton.setEnabled(true);
+                });
     }//GEN-LAST:event_calculationButtonActionPerformed
 
     private void previousButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_previousButtonActionPerformed
@@ -752,6 +718,10 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
 
     @Override
     public void componentClosed() {
+        if (calculation != null) {
+            calculation.cancel();
+        }
+        data.getLastPlyFailureInput().removePropertyChangeListener(this);
         data.getLaminat().removePropertyChangeListener(this);
         data.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
@@ -810,6 +780,21 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
 
     @Override
     public void refreshed() {
+        resetResultView();
+    }
+
+    private void showResult(CLT_LastPlyFailureResult newResult) {
+        lpfResult = newResult;
+        actualIterationNumber = 0;
+        maxIterationNumber = lpfResult.getLayerResult().length - 1;
+        setIterationResults(actualIterationNumber);
+
+        minResDataset.removeAllSeries();
+        minResDataset.addSeries(new XYSeries(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "LastPlyFailureChart.yaxis.caption")));
+        int intNum = chartIterOffset;
+        for (Double rfMin : lpfResult.getRf_min()) {
+            minResDataset.getSeries(0).add(intNum++, rfMin);
+        }
     }
 
     private void setIterationResults(int iter) {
@@ -907,6 +892,10 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     }
 
     private void resetResultView() {
+        if (calculation != null) {
+            // Die laufende Rechnung kennt die Änderung nicht mehr.
+            calculation.cancel();
+        }
         if (lpfResult != null) {            
             lpfResult = null;
   
@@ -921,6 +910,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
             failureTypeField.setText("");
 
             previousButton.setEnabled(false);
+            nextButton.setEnabled(false);
         }
     }
 
@@ -1032,29 +1022,4 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
             super.paintComponent(g);
         }
     };
-
-    class PopupListener extends MouseAdapter {
-
-        @Override
-        public void mousePressed(MouseEvent e) {
-            Point point = e.getPoint();
-            int currentRow = table.rowAtPoint(point);
-            table.setRowSelectionInterval(currentRow, currentRow);
-            int selectedRow = table.getSelectedRow();
-            LayerResultContainer res = ((ResultTableModel) table.getModel()).getLayerResultContainerForRow(selectedRow);
-            ic.set(Collections.singleton(res), null);
-            showPopup(e);
-        }
-
-        @Override
-        public void mouseReleased(MouseEvent e) {
-            showPopup(e);
-        }
-
-        private void showPopup(MouseEvent e) {
-            if (e.isPopupTrigger()) {
-                popupMenu.show(e.getComponent(), e.getX(), e.getY());
-            }
-        }
-    }
 }
