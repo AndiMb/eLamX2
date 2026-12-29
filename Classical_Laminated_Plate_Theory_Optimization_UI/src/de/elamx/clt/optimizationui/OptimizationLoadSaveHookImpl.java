@@ -152,7 +152,7 @@ public class OptimizationLoadSaveHookImpl implements LoadSaveHook {
 
             for (MinimalReserveFactorCalculator mrfc : input.getCalculators()) {
                 Element calcElem = doc.createElement("minimalReserverFactorCalculator");
-                calcElem.setAttribute("classname", mrfc.getClass().getName());
+                calcElem.setAttribute("classname", SavedClass.getSavedName(mrfc.getClass()));
                 findGenerator(mrfc.getClass().getName()).store(doc, calcElem, mrfc);
                 dataElement.appendChild(calcElem);
             }

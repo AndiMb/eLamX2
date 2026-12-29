@@ -28,7 +28,7 @@ package de.elamx.clt.calculation.services;
 import de.elamx.clt.CLT_Input;
 import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.clt.calculation.calc.CalculationPanel;
-import de.elamx.clt.optimization.MinimalReserveFactorImplementation;
+import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
 import de.elamx.core.propertyeditor.ForcePropertyEditorSupport;
 import de.elamx.core.propertyeditor.MoisturePropertyEditorSupport;
 import de.elamx.core.propertyeditor.StrainPropertyEditorSupport;

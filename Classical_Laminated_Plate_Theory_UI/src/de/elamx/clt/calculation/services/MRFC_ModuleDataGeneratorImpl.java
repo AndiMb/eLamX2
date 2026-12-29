@@ -28,7 +28,7 @@ package de.elamx.clt.calculation.services;
 import de.elamx.clt.CLT_Input;
 import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.clt.calculation.LoadSaveLaminateHookImpl;
-import de.elamx.clt.optimization.MinimalReserveFactorImplementation;
+import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;

@@ -33,12 +33,14 @@ import org.w3c.dom.Element;
  * Findet zu einem Klassennamen aus der Projektdatei die heutige Klasse. Die
  * Datei nennt Kriterien, Modelle, Optimierer usw. mit vollem Klassennamen. Wer
  * eine solche Klasse umbenennt oder verschiebt, trägt sie in {@link #ALIASES}
- * ein, sonst sind ältere Dateien nicht mehr lesbar.
+ * ein, sonst sind ältere Dateien nicht mehr lesbar. Geschrieben wird weiter der
+ * alte Name, damit auch ältere Programme neue Dateien lesen.
  */
 public final class SavedClass {
 
     /** alter Klassenname -&gt; neuer Klassenname */
-    private static final Map<String, String> ALIASES = Map.of();
+    private static final Map<String, String> ALIASES = Map.of(
+            "de.elamx.clt.optimization.MinimalReserveFactorImplementation", "de.elamx.clt.reservefactor.MinimalReserveFactorImplementation");
 
     private SavedClass() {
     }
@@ -50,6 +52,20 @@ public final class SavedClass {
 
     static String getCurrentName(String savedName, Map<String, String> aliases) {
         return savedName == null ? null : aliases.getOrDefault(savedName, savedName);
+    }
+
+    /** @return Name, unter dem die Klasse in der Projektdatei steht */
+    public static String getSavedName(Class<?> savedClass) {
+        return getSavedName(savedClass.getName(), ALIASES);
+    }
+
+    static String getSavedName(String currentName, Map<String, String> aliases) {
+        for (Map.Entry<String, String> alias : aliases.entrySet()) {
+            if (alias.getValue().equals(currentName)) {
+                return alias.getKey();
+            }
+        }
+        return currentName;
     }
 
     /** @return das Objekt der gespeicherten Klasse, {@code null}, wenn keines dabei ist */

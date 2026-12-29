@@ -87,6 +87,8 @@ public class SavedClassTest {
         assertEquals("neu.Puck", SavedClass.getCurrentName("alt.Puck", aliases));
         assertEquals("neu.Puck", SavedClass.getCurrentName("neu.Puck", aliases));
         assertNull(SavedClass.getCurrentName(null, aliases));
+        assertEquals("alt.Puck", SavedClass.getSavedName("neu.Puck", aliases));
+        assertEquals("neu.Hashin", SavedClass.getSavedName("neu.Hashin", aliases));
     }
 
     @Test

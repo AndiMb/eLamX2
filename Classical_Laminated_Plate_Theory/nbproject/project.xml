@@ -65,7 +65,7 @@
             </test-dependencies>
             <public-packages>
                 <package>de.elamx.clt</package>
-                <package>de.elamx.clt.optimization</package>
+                <package>de.elamx.clt.reservefactor</package>
             </public-packages>
         </data>
     </configuration>

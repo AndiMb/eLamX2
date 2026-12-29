@@ -23,7 +23,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with eLamX².  If not, see <http://www.gnu.org/licenses/>.
  */
-package de.elamx.clt.optimization;
+package de.elamx.clt.reservefactor;
 
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Input;

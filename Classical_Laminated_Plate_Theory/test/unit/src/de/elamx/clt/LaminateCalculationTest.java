@@ -30,7 +30,7 @@ import static de.elamx.clt.TestLaminates.E_PAR;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
-import de.elamx.clt.optimization.MinimalReserveFactorImplementation;
+import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import java.util.ArrayList;
