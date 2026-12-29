@@ -51,7 +51,7 @@ public class HDF5LastPlyFailureOutputWriterServiceImpl implements HDF5LastPlyFai
         if (!hdf5writer.exists(lastPlyFailureGroup)) {
             hdf5writer.createGroup(lastPlyFailureGroup);
         }
-        String groupName = hdf5writer.createUniqueGroup(lastPlyFailureGroup.concat(data.getName()));
+        String groupName = hdf5writer.createUniqueGroup(lastPlyFailureGroup.concat(HDF5Writer.toPathName(data.getName())));
 
         String inputGroupName = groupName.concat("/input");
         hdf5writer.createGroup(inputGroupName);
@@ -130,7 +130,7 @@ public class HDF5LastPlyFailureOutputWriterServiceImpl implements HDF5LastPlyFai
         hdf5writer.setAttribute(iterationGroupName, "max. iteration number", maxIterationNumber);
 
         String iterationNumGroupName, localLayerResultGroupName;
-        for (int iter = 0; iter < maxIterationNumber; iter++) {
+        for (int iter = 0; iter <= maxIterationNumber; iter++) {
             iterationNumGroupName = iterationGroupName.concat("/iteration " + iter);
             hdf5writer.createGroup(iterationNumGroupName);
 

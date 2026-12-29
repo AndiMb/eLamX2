@@ -26,6 +26,7 @@
 package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.utilities.SecureXml;
 import java.io.File;
@@ -815,8 +816,9 @@ public class MaterialDataBase {
 
                         int index = 0;
                         for (DefaultMaterial m : tempMatList) {
-                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(m.getUUID(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
-                            matMap.put(edMaterials[index].getUUID(), edMaterials[index]);
+                            // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
+                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
+                            matMap.put(m.getUUID(), edMaterials[index]);
                             index++;
                         }
 
@@ -832,12 +834,12 @@ public class MaterialDataBase {
                                         String uuid = materialElem.getAttribute("uuid");
                                         String classname = materialElem.getAttribute("class");
                                         if (classname.equals(DefaultMaterial.class.getName())) {
-                                            String fibreName = DefaultMaterialLoadSaveImpl.getTagValue("fibreName", materialElem);
-                                            String fibreType = DefaultMaterialLoadSaveImpl.getTagValue("fibreType", materialElem);
-                                            String matrixName = DefaultMaterialLoadSaveImpl.getTagValue("matrixName", materialElem);
-                                            String matrixType = DefaultMaterialLoadSaveImpl.getTagValue("matrixType", materialElem);
-                                            String phi = DefaultMaterialLoadSaveImpl.getTagValue("phi", materialElem);
-                                            String type = DefaultMaterialLoadSaveImpl.getTagValue("type", materialElem);
+                                            String fibreName = XmlValues.getText(materialElem, "fibreName");
+                                            String fibreType = XmlValues.getText(materialElem, "fibreType");
+                                            String matrixName = XmlValues.getText(materialElem, "matrixName");
+                                            String matrixType = XmlValues.getText(materialElem, "matrixType");
+                                            String phi = XmlValues.getText(materialElem, "phi");
+                                            String type = XmlValues.getText(materialElem, "type");
                                             
                                             if (fibreName != null){
                                                 matMap.get(uuid).setFibreName(fibreName);
@@ -877,7 +879,7 @@ public class MaterialDataBase {
 
                     }
                 }
-            } catch (IOException | SAXException ex) {
+            } catch (IOException | SAXException | IllegalArgumentException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }

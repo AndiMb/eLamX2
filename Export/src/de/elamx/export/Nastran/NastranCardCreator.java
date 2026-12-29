@@ -116,6 +116,8 @@ public class NastranCardCreator {
                 return getSmallFormatCard();
             case LARGE_FORMAT:
                 return getLargeFormatCard();
+            case FREE_FORMAT:
+                return getFreeFormatCard();
             default:
                 return getSmallFormatCard();
         }
@@ -205,6 +207,33 @@ public class NastranCardCreator {
         }
         
         return card;
+    }
+    
+    /** Felder durch Kommas getrennt; leere Felder am Zeilenende entfallen. */
+    private String getFreeFormatCard(){
+        StringBuilder card = new StringBuilder(cardName);
+        
+        int actColumn = 1;
+        int actLine   = 1;
+        
+        for (Entry e : entries){
+            while (actLine < e.line){
+                card.append("\n+");
+                actLine++;
+                actColumn = 1;
+            }
+            while (actColumn < e.column){
+                card.append(",");
+                actColumn++;
+            }
+            if (e.getVal() instanceof Double){
+                card.append(FixedFloat.getString((Double)e.getVal(), 8).trim());
+            }else{
+                card.append(e.getVal());
+            }
+        }
+        
+        return card.toString();
     }
     
     private String getLongFormatLineBreak(boolean inLine){

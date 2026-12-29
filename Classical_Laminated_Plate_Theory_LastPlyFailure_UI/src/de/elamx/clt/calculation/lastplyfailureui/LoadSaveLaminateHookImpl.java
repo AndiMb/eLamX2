@@ -27,13 +27,12 @@ package de.elamx.clt.calculation.lastplyfailureui;
 
 import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -45,79 +44,52 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     public static final String ELEMENT_TAG = "lastplyfailure";
     public static final String NAME_TAG = "name";
 
+    // Eigene Konstanten: Die Namen der Eigenschaften dürfen sich ändern, das Dateiformat nicht
+    private static final String DEGRADATIONFACTOR_TAG = "degradationFactor";
+    private static final String DEGRADEALLONFIBREFAILURE_TAG = "degradeAllOnFibreFailure";
+    private static final String EPSILON_CRIT_TAG = "epsilon_crit";
+    private static final String J_A_TAG = "j_a";
+
     @Override
     public void load(Element laminateElement, Laminat laminate) {
-        NodeList lastPlyFailureList = laminateElement.getElementsByTagName(ELEMENT_TAG);
-        if (lastPlyFailureList.getLength() > 0) {
-            for (int ii = lastPlyFailureList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node lastPlyFailureNode = lastPlyFailureList.item(ii);
-                if (lastPlyFailureNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element lastPlyFailureElement = (Element) lastPlyFailureNode;
-                    String name = lastPlyFailureElement.getAttribute(NAME_TAG);
+        for (Element lastPlyFailureElement : XmlValues.getElements(laminateElement, ELEMENT_TAG)) {
+            String name = lastPlyFailureElement.getAttribute(NAME_TAG);
 
-                    LastPlyFailureInput input = loadInput(lastPlyFailureElement);
+            LastPlyFailureInput input = loadInput(lastPlyFailureElement);
 
-                    LastPlyFailureModuleData data = new LastPlyFailureModuleData(laminate, input);
-                    data.setName(name);
+            LastPlyFailureModuleData data = new LastPlyFailureModuleData(laminate, input);
+            data.setName(name);
 
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
     }
     
     public static LastPlyFailureInput loadInput(Element LastPlyFailureElement) {
         LastPlyFailureInput input = new LastPlyFailureInput();
                     
-        input.getLoad().setN_x(Double.parseDouble(getTagValue("n_x", LastPlyFailureElement)));
-        input.getLoad().setN_y(Double.parseDouble(getTagValue("n_y", LastPlyFailureElement)));
-        input.getLoad().setN_xy(Double.parseDouble(getTagValue("n_xy", LastPlyFailureElement)));
-        input.getLoad().setM_x(Double.parseDouble(getTagValue("m_x", LastPlyFailureElement)));
-        input.getLoad().setM_y(Double.parseDouble(getTagValue("m_y", LastPlyFailureElement)));
-        input.getLoad().setM_xy(Double.parseDouble(getTagValue("m_xy", LastPlyFailureElement)));
-        input.setDegradationFactor(Double.parseDouble(getTagValue(LastPlyFailureInput.PROP_DEGRADATIONFACTOR, LastPlyFailureElement)));
-        input.setDegradeAllOnFibreFailure(Boolean.parseBoolean(getTagValue(LastPlyFailureInput.PROP_DEGRADEALLONFIBREFAILURE, LastPlyFailureElement)));
-        input.setEpsilon_crit(Double.parseDouble(getTagValue(LastPlyFailureInput.PROP_EPSILON_CRIT, LastPlyFailureElement)));
-        input.setJ_a(Double.parseDouble(getTagValue(LastPlyFailureInput.PROP_J_A, LastPlyFailureElement)));
+        input.getLoad().setN_x(XmlValues.getDouble(LastPlyFailureElement, "n_x"));
+        input.getLoad().setN_y(XmlValues.getDouble(LastPlyFailureElement, "n_y"));
+        input.getLoad().setN_xy(XmlValues.getDouble(LastPlyFailureElement, "n_xy"));
+        input.getLoad().setM_x(XmlValues.getDouble(LastPlyFailureElement, "m_x"));
+        input.getLoad().setM_y(XmlValues.getDouble(LastPlyFailureElement, "m_y"));
+        input.getLoad().setM_xy(XmlValues.getDouble(LastPlyFailureElement, "m_xy"));
+        input.setDegradationFactor(XmlValues.getDouble(LastPlyFailureElement, DEGRADATIONFACTOR_TAG));
+        input.setDegradeAllOnFibreFailure(XmlValues.getBoolean(LastPlyFailureElement, DEGRADEALLONFIBREFAILURE_TAG, false));
+        input.setEpsilon_crit(XmlValues.getDouble(LastPlyFailureElement, EPSILON_CRIT_TAG));
+        input.setJ_a(XmlValues.getDouble(LastPlyFailureElement, J_A_TAG));
 
         return input;
     }
     
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
-    }
-
     @Override
     public void store(Document doc, Element laminateElement, Laminat laminate) {
         Collection<? extends LastPlyFailureModuleData> col = laminate.getLookup().lookupAll(LastPlyFailureModuleData.class);
 
-        if (col.isEmpty()) {
-            return;
-        }
-
-        NodeList list = laminateElement.getElementsByTagName(ELEMENT_TAG);
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                laminateElement.removeChild(list.item(ii));
-            }
-        }
-
         for (LastPlyFailureModuleData data : col) {
             LastPlyFailureInput input = data.getLastPlyFailureInput();
 
-            Element dataElement;
-            dataElement = doc.createElement(ELEMENT_TAG);
-            Attr attr = doc.createAttribute(NAME_TAG);
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement(ELEMENT_TAG);
+            dataElement.setAttribute(NAME_TAG, data.getName());
 
             storeInput(doc, dataElement, input);
 
@@ -126,21 +98,15 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     }
 
     private static void storeInput(Document doc, Element dataElement, LastPlyFailureInput input) {
-        addValue(doc, "n_x", Double.toString(input.getLoad().getN_x()), dataElement);
-        addValue(doc, "n_y", Double.toString(input.getLoad().getN_y()), dataElement);
-        addValue(doc, "n_xy", Double.toString(input.getLoad().getN_xy()), dataElement);
-        addValue(doc, "m_x", Double.toString(input.getLoad().getM_x()), dataElement);
-        addValue(doc, "m_y", Double.toString(input.getLoad().getM_y()), dataElement);
-        addValue(doc, "m_xy", Double.toString(input.getLoad().getM_xy()), dataElement);
-        addValue(doc, LastPlyFailureInput.PROP_DEGRADATIONFACTOR, Double.toString(input.getDegradationFactor()), dataElement);
-        addValue(doc, LastPlyFailureInput.PROP_DEGRADEALLONFIBREFAILURE, Boolean.toString(input.isDegradeAllOnFibreFailure()), dataElement);
-        addValue(doc, LastPlyFailureInput.PROP_EPSILON_CRIT, Double.toString(input.getEpsilon_crit()), dataElement);
-        addValue(doc, LastPlyFailureInput.PROP_J_A, Double.toString(input.getJ_a()), dataElement);
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
+        XmlValues.add(doc, dataElement, "n_x", input.getLoad().getN_x());
+        XmlValues.add(doc, dataElement, "n_y", input.getLoad().getN_y());
+        XmlValues.add(doc, dataElement, "n_xy", input.getLoad().getN_xy());
+        XmlValues.add(doc, dataElement, "m_x", input.getLoad().getM_x());
+        XmlValues.add(doc, dataElement, "m_y", input.getLoad().getM_y());
+        XmlValues.add(doc, dataElement, "m_xy", input.getLoad().getM_xy());
+        XmlValues.add(doc, dataElement, DEGRADATIONFACTOR_TAG, input.getDegradationFactor());
+        XmlValues.add(doc, dataElement, DEGRADEALLONFIBREFAILURE_TAG, input.isDegradeAllOnFibreFailure());
+        XmlValues.add(doc, dataElement, EPSILON_CRIT_TAG, input.getEpsilon_crit());
+        XmlValues.add(doc, dataElement, J_A_TAG, input.getJ_a());
     }
 }

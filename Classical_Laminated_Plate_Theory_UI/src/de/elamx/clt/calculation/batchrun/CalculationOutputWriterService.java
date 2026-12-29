@@ -29,12 +29,13 @@ import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.Strains;
 import de.elamx.clt.calculation.CalculationModuleData;
+import de.elamx.core.BatchOutputWriter;
 import java.io.PrintStream;
 
 /**
  *
  * @author Andreas Hauffe
  */
-public interface CalculationOutputWriterService {
+public interface CalculationOutputWriterService extends BatchOutputWriter {
     public void writeResults(PrintStream out, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results);
 }

@@ -72,8 +72,8 @@ public class LS_Dyna_Mat58_Writer extends LSDynaExport{
             exportString += "$      GAB       GBC       GCA    SLIMT1    SLIMC1    SLIMT2    SLIMC2     SLIMS" + "\n";
             if (m.getG13() != 0.0 && m.getG23() != 0.0){
                 exportString += String.format(Locale.ENGLISH, format4, m.getG()*ms_/(ts_*ts_*ls_),
-                                                         m.getG13()*ms_/(ts_*ts_*ls_),
-                                                         m.getG23()*ms_/(ts_*ts_*ls_)) + "\n";
+                                                         m.getG23()*ms_/(ts_*ts_*ls_),
+                                                         m.getG13()*ms_/(ts_*ts_*ls_)) + "\n";
             }else{
                 exportString += String.format(Locale.ENGLISH, format2, m.getG()*ms_/(ts_*ts_*ls_),
                                                          m.getG13()*ms_/(ts_*ts_*ls_)) + "\n";
@@ -87,11 +87,11 @@ public class LS_Dyna_Mat58_Writer extends LSDynaExport{
             exportString += "$     E11C      E11T      E22C      E22T       GMS" + "\n";
             exportString += "" + "\n";
             exportString += "$       XC        XT        YC        YT        SC" + "\n";
-            exportString += String.format(Locale.ENGLISH, format3, m.getRParCom()*ms_*ls_/(ts_*ts_),
-                                                     m.getRParTen()*ms_*ls_/(ts_*ts_),
-                                                     m.getRNorCom()*ms_*ls_/(ts_*ts_),
-                                                     m.getRNorTen()*ms_*ls_/(ts_*ts_),
-                                                     m.getRShear() *ms_*ls_/(ts_*ts_)) + "\n";
+            exportString += String.format(Locale.ENGLISH, format3, m.getRParCom()*ms_/(ts_*ts_*ls_),
+                                                     m.getRParTen()*ms_/(ts_*ts_*ls_),
+                                                     m.getRNorCom()*ms_/(ts_*ts_*ls_),
+                                                     m.getRNorTen()*ms_/(ts_*ts_*ls_),
+                                                     m.getRShear() *ms_/(ts_*ts_*ls_)) + "\n";
             exportString += "$\n";
         }
         

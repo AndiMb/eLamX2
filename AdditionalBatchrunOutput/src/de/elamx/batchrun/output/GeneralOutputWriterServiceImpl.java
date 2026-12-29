@@ -40,6 +40,11 @@ import org.openide.util.lookup.ServiceProvider;
 public class GeneralOutputWriterServiceImpl implements GeneralOutputWriterService{
 
     @Override
+    public String getOutputType() {
+        return "short";
+    }
+
+    @Override
     public void writeHeader(PrintStream out, File inputFile, String inputFileMD5, Date date) {
         out.println("Header");
     }

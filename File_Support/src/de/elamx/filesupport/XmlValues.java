@@ -25,8 +25,12 @@
  */
 package de.elamx.filesupport;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.openide.util.NbBundle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
@@ -54,7 +58,7 @@ public final class XmlValues {
     public static String getRequiredText(Element parent, String tag) {
         String text = getText(parent, tag);
         if (text == null) {
-            throw new IllegalArgumentException("Wert „" + tag + "“ fehlt in " + describe(parent));
+            throw new IllegalArgumentException(NbBundle.getMessage(XmlValues.class, "XmlValues.missing", tag, describe(parent)));
         }
         return text;
     }
@@ -66,6 +70,11 @@ public final class XmlValues {
     public static double getDouble(Element parent, String tag, double defaultValue) {
         String text = getText(parent, tag);
         return text == null ? defaultValue : parseDouble(parent, tag, text);
+    }
+
+    public static double getDoubleAttribute(Element element, String name, double defaultValue) {
+        String text = element.getAttribute(name).strip();
+        return text.isEmpty() ? defaultValue : parseDouble(element, name, text);
     }
 
     public static int getInt(Element parent, String tag) {
@@ -99,12 +108,43 @@ public final class XmlValues {
     }
 
     private static IllegalArgumentException unreadable(Element parent, String tag, String text, Exception cause) {
-        return new IllegalArgumentException("Wert „" + tag + "“ in " + describe(parent) + " ist unlesbar: " + text, cause);
+        return new IllegalArgumentException(NbBundle.getMessage(XmlValues.class, "XmlValues.unreadable", tag, describe(parent), text), cause);
     }
 
-    private static String describe(Element element) {
+    /** @return Element mit Namen, davor die benannten Elemente, in denen es steht */
+    static String describe(Element element) {
+        StringBuilder text = new StringBuilder(describeOne(element));
+        for (Node node = element.getParentNode(); node instanceof Element; node = node.getParentNode()) {
+            if (((Element) node).hasAttribute("name")) {
+                text.insert(0, describeOne((Element) node) + ", ");
+            }
+        }
+        return text.toString();
+    }
+
+    private static String describeOne(Element element) {
         String name = element.getAttribute("name");
         return "<" + element.getTagName() + ">" + (name.isEmpty() ? "" : " „" + name + "“");
+    }
+
+    /** @return alle Elemente dieses Namens in der Reihenfolge der Datei */
+    public static List<Element> getElements(Element parent, String tag) {
+        NodeList list = parent.getElementsByTagName(tag);
+        List<Element> elements = new ArrayList<>(list.getLength());
+        for (int ii = 0; ii < list.getLength(); ii++) {
+            elements.add((Element) list.item(ii));
+        }
+        return elements;
+    }
+
+    /** @return erstes Element dieses Namens; fehlt es, wird es angelegt */
+    public static Element getOrCreate(Document doc, Element parent, String tag) {
+        Element element = (Element) parent.getElementsByTagName(tag).item(0);
+        if (element == null) {
+            element = doc.createElement(tag);
+            parent.appendChild(element);
+        }
+        return element;
     }
 
     /** Hängt ein Element mit Text an. */
@@ -124,6 +164,10 @@ public final class XmlValues {
 
     public static void add(Document doc, Element parent, String tag, boolean value) {
         add(doc, parent, tag, Boolean.toString(value));
+    }
+
+    public static void set(Document doc, Element parent, String tag, double value) {
+        set(doc, parent, tag, Double.toString(value));
     }
 
     /** Ersetzt den Text des Elements oder legt es an. */

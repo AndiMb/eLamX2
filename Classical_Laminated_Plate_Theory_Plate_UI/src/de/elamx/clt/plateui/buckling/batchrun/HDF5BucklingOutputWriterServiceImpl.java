@@ -49,7 +49,7 @@ public class HDF5BucklingOutputWriterServiceImpl implements HDF5BucklingOutputWr
         if (!hdf5writer.exists(bucklingGroup)) {
             hdf5writer.createGroup(bucklingGroup);
         }
-        String groupName = hdf5writer.createUniqueGroup(bucklingGroup.concat(data.getName()));
+        String groupName = hdf5writer.createUniqueGroup(bucklingGroup.concat(HDF5Writer.toPathName(data.getName())));
         
         String inputGroup = groupName.concat("/input data/");
 

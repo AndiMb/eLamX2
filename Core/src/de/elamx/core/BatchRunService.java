@@ -34,5 +34,5 @@ import java.io.PrintStream;
  * @author Andreas Hauffe
  */
 public interface BatchRunService {
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType);
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType);
 }

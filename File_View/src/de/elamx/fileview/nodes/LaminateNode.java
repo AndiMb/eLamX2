@@ -91,7 +91,9 @@ public class LaminateNode extends AbstractNode implements PropertyChangeListener
 
     @Override
     public String getHtmlDisplayName() {
-        return getDisplayName() + " - " + stackSeq;
+        // Ein Name aus einer fremden Datei darf kein HTML sein, sonst lädt die Anzeige z. B. Bilder nach
+        String name = getDisplayName().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return name + " - " + stackSeq;
     }
 
     /*@Override

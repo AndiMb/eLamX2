@@ -25,45 +25,38 @@
  */
 package de.elamx.core.propertyeditor;
 
-import java.beans.PropertyEditorSupport;
-import java.text.DecimalFormat;
+import de.elamx.core.ELamXDecimalFormat;
+import de.elamx.core.GlobalProperties;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
-import java.text.ParseException;
+import org.openide.util.NbBundle;
 
 /**
  *
  * @author raedel
  */
-public class IntegerPropertyEditorSupport extends PropertyEditorSupport {
-    
-    private final static NumberFormat dFormat = new DecimalFormat("0");
-    
-    static{
-        dFormat.setGroupingUsed(false);
+public class IntegerPropertyEditorSupport extends NumberPropertyEditorSupport {
+
+    public IntegerPropertyEditorSupport(){
+        super(integerFormat());
     }
-    
-    public IntegerPropertyEditorSupport(){}
-    
+
+    @SuppressWarnings("this-escape")
     public IntegerPropertyEditorSupport(Object source){
-        super(source);
+        super(integerFormat());
+        setSource(source);
+    }
+
+    private static NumberFormat integerFormat() {
+        return new ELamXDecimalFormat("0", new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));
     }
 
     @Override
-    public String getAsText() {
-        Integer i = (Integer) getValue();
-        if (i == null || i == 0) {
-            return dFormat.format(0);
+    protected Object toValue(Number number) {
+        double value = number.doubleValue();
+        if (value != (int) value) {
+            throw new IllegalArgumentException(NbBundle.getMessage(ELamXDecimalFormat.class, "IntegerPropertyEditorSupport.noInteger", number));
         }
-        return dFormat.format(i);
+        return (int) value;
     }
-
-    @Override
-    public void setAsText(String s) {
-        try {
-            setValue(dFormat.parse(s).intValue());
-        } catch (ParseException ex) {
-            setValue(0);
-        }
-    }
-    
 }

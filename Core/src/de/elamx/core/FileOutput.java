@@ -30,9 +30,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.util.UUID;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.util.NbBundle;
@@ -76,12 +79,28 @@ public final class FileOutput {
      */
     public static void writeFile(File file, Content<? super File> content) throws IOException {
         Path target = file.getAbsoluteFile().toPath();
-        Path side = Files.createTempFile(target.getParent(), ".elamx", ".tmp");
+        if (Files.exists(target)) {
+            // Ein Verweis soll bestehen bleiben, ersetzt wird die Datei dahinter
+            target = target.toRealPath();
+        }
+        // createTempFile würde die Datei unter Linux und macOS für andere sperren
+        Path side = Files.createFile(target.resolveSibling(".elamx" + UUID.randomUUID() + ".tmp"));
         try {
             content.writeTo(side.toFile());
-            Files.move(side, target, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.exists(target) && Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
+                Files.setPosixFilePermissions(side, Files.getPosixFilePermissions(target));
+            }
+            move(side, target);
         } finally {
             Files.deleteIfExists(side);
+        }
+    }
+
+    private static void move(Path side, Path target) throws IOException {
+        try {
+            Files.move(side, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(side, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

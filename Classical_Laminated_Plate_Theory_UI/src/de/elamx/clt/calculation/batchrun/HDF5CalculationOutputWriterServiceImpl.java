@@ -52,7 +52,7 @@ public class HDF5CalculationOutputWriterServiceImpl implements HDF5CalculationOu
         if (!hdf5writer.exists(calculationGroup)) {
             hdf5writer.createGroup(calculationGroup);
         }
-        String groupName = hdf5writer.createUniqueGroup(calculationGroup.concat(data.getName()));
+        String groupName = hdf5writer.createUniqueGroup(calculationGroup.concat(HDF5Writer.toPathName(data.getName())));
 
         double[] forces = loads.getForceMomentAsVector();
 

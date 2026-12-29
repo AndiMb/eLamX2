@@ -74,27 +74,22 @@ public abstract class Export<T extends ExportOptions> {
         return materials;
     }
     
+    /**
+     * Liefert alle Lagen von unten nach oben. So erwarten es Nastran, Abaqus,
+     * Ansys und LS-Dyna, während in eLamX die oberste Lage (z = +t/2) die erste
+     * ist. Zeigt die Elementnormale in Richtung der z-Achse von eLamX, haben
+     * beide Seiten dieselbe ABD-Matrix.
+     */
     public ArrayList<Layer> getAllLayers(){
-        ArrayList<Layer> layers = laminat.getLayers();
-        ArrayList<Layer> layTemp = new ArrayList<>(layers.size());
-        
-        layTemp.addAll(layers);
-        
-        if (laminat.isSymmetric()){
-            int start = layers.size()-1;
-            if (laminat.isWithMiddleLayer()) {
-                start--;
-            }
-            for (int ii = start; ii >= 0; ii--){
-                layTemp.add(layers.get(ii));
-            }
-        }
+        ArrayList<Layer> layers = laminat.getAllLayers();
+        Collections.reverse(layers);
+        return layers;
+    }
 
-        if (laminat.isInvertZ()) {
-            Collections.reverse(layTemp);
-        }
-        
-        return layTemp;
+    /** Beschreibt für die Exportdatei, wie die Lagen zu lesen sind. */
+    protected static String getLayerOrderComment(String commentSign) {
+        return commentSign + " Layers from bottom to top. The element normal must point along the z axis of eLamX,\n"
+                + commentSign + " whose first layer is the top one.\n";
     }
 
     public String export() {

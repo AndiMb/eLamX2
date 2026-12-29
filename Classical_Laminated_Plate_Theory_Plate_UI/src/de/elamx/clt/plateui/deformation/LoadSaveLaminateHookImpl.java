@@ -29,21 +29,15 @@ import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
-import de.elamx.clt.plate.dmatrix.DMatrixService;
-import de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl;
-import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
-import static de.elamx.clt.plateui.buckling.LoadSaveLaminateHookImpl.getTagValue;
+import de.elamx.clt.plateui.stiffenerui.LoadSaveDMatrixService;
 import de.elamx.clt.plateui.stiffenerui.LoadSaveStiffeners;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
-import java.util.HashMap;
-import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -54,69 +48,34 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
+        for (Element DeformationElement : XmlValues.getElements(laminateElement, "deformation")) {
+            String name = DeformationElement.getAttribute("name");
 
-        NodeList deformationList = laminateElement.getElementsByTagName("deformation");
-        if (deformationList.getLength() > 0) {
-            for (int ii = deformationList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node DeformationNode = deformationList.item(ii);
-                if (DeformationNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element DeformationElement = (Element) DeformationNode;
-                    String name = DeformationElement.getAttribute("name");
+            DeformationInput input = loadInput(DeformationElement);
 
-                    DeformationInput input = loadInput(DeformationElement);
+            DeformationModuleData data = new DeformationModuleData(laminate, input);
+            data.setName(name);
 
-                    DeformationModuleData data = new DeformationModuleData(laminate, input);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
     }
 
     public static DeformationInput loadInput(Element DeformationElement) {
-        
-        HashMap<String, DMatrixService> dMatServMap = new HashMap<>();
-        for (DMatrixService c : Lookup.getDefault().lookupAll(DMatrixService.class)) {
-            dMatServMap.put(c.getClass().getName(), c);
-        }
 
         DeformationInput input = new DeformationInput();
 
-        input.setLength(Double.parseDouble(getTagValue("length", DeformationElement)));
-        input.setWidth(Double.parseDouble(getTagValue("width", DeformationElement)));
+        input.setLength(XmlValues.getDouble(DeformationElement, "length"));
+        input.setWidth(XmlValues.getDouble(DeformationElement, "width"));
 
-        input.setBcx(Integer.parseInt(getTagValue("bcx", DeformationElement)));
-        input.setBcy(Integer.parseInt(getTagValue("bcy", DeformationElement)));
+        input.setBcx(XmlValues.getInt(DeformationElement, "bcx"));
+        input.setBcy(XmlValues.getInt(DeformationElement, "bcy"));
 
-        input.setM(Integer.parseInt(getTagValue("m", DeformationElement)));
-        input.setN(Integer.parseInt(getTagValue("n", DeformationElement)));
+        input.setM(XmlValues.getInt(DeformationElement, "m"));
+        input.setN(XmlValues.getInt(DeformationElement, "n"));
 
-        /*
-        Die Prüfung auf wholed ist ausschließlich zur Abwärtskompatibilität.
-        */
-        String value = getTagValue("wholed", DeformationElement);
-        if (value == null){
-            DMatrixService dMatService = null;
-            try{
-                dMatService = dMatServMap.get(getTagValue("dmatrixservice", DeformationElement));
-            }catch (NullPointerException ex){
-            }
-            if (dMatService == null) {
-                dMatService = dMatServMap.get(StandardDMatrixServiceImpl.class.getName());
-            }
-            input.setDMatrixService(dMatService);
-        }else{
-            boolean wholeD = Boolean.parseBoolean(value);
-            if (wholeD){
-                input.setDMatrixService(dMatServMap.get(StandardDMatrixServiceImpl.class.getName()));
-            }else{
-                input.setDMatrixService(dMatServMap.get(SpecialOrthotropicDMatrixServiceImpl.class.getName()));
-            }
-        }
+        input.setDMatrixService(LoadSaveDMatrixService.loadDMatrixService(DeformationElement));
         
-        String sMaxDispl = getTagValue("maxDisplacement", DeformationElement);
-        input.setMaxDisplacementInZ(sMaxDispl == null ? 0.0 : Double.parseDouble(sMaxDispl));
+        input.setMaxDisplacementInZ(XmlValues.getDouble(DeformationElement, "maxDisplacement", 0.0));
 
         loadPointLoad(DeformationElement, input);
 
@@ -128,42 +87,16 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
-    }
-
     @Override
     public void store(Document doc, Element laminateElement, Laminat laminate) {
 
-        NodeList list = laminateElement.getElementsByTagName("deformation");
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                laminateElement.removeChild(list.item(ii));
-            }
-        }
-
         Collection<? extends DeformationModuleData> col = laminate.getLookup().lookupAll(DeformationModuleData.class);
-
-        if (col.isEmpty()) {
-            return;
-        }
 
         for (DeformationModuleData data : col) {
             DeformationInput input = data.getDeformationInput();
 
-            Element dataElement;
-            dataElement = doc.createElement("deformation");
-            Attr attr = doc.createAttribute("name");
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement("deformation");
+            dataElement.setAttribute("name", data.getName());
             
             storeInput(doc, dataElement, input);
 
@@ -175,18 +108,18 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     public static void storeInput(Document doc, Element dataElement, DeformationInput input) {
 
-        addValue(doc, "length", Double.toString(input.getLength()), dataElement);
-        addValue(doc, "width", Double.toString(input.getWidth()), dataElement);
+        XmlValues.add(doc, dataElement, "length", input.getLength());
+        XmlValues.add(doc, dataElement, "width", input.getWidth());
 
-        addValue(doc, "bcx", Integer.toString(input.getBcx()), dataElement);
-        addValue(doc, "bcy", Integer.toString(input.getBcy()), dataElement);
+        XmlValues.add(doc, dataElement, "bcx", input.getBcx());
+        XmlValues.add(doc, dataElement, "bcy", input.getBcy());
 
-        addValue(doc, "m", Integer.toString(input.getM()), dataElement);
-        addValue(doc, "n", Integer.toString(input.getN()), dataElement);
+        XmlValues.add(doc, dataElement, "m", input.getM());
+        XmlValues.add(doc, dataElement, "n", input.getN());
         
-        addValue(doc, "dmatrixservice", input.getDMatrixService().getClass().getName(), dataElement);
+        LoadSaveDMatrixService.storeDMatrixService(doc, dataElement, input.getDMatrixService());
         
-        addValue(doc, "maxDisplacement", Double.toString(input.getMaxDisplacementInZ()), dataElement);
+        XmlValues.add(doc, dataElement, "maxDisplacement", input.getMaxDisplacementInZ());
 
         for (TransverseLoad load : input.getLoads()) {
             if (load instanceof PointLoad) {
@@ -202,73 +135,49 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         Element plElem = doc.createElement("pointload");
 
-        Attr attr = doc.createAttribute("name");
-        attr.setValue(pl.getName());
-        plElem.setAttributeNode(attr);
+        plElem.setAttribute("name", pl.getName());
 
-        addValue(doc, "xposition", Double.toString(pl.getX()), plElem);
-        addValue(doc, "yposition", Double.toString(pl.getY()), plElem);
-        addValue(doc, "force", Double.toString(pl.getForce()), plElem);
+        XmlValues.add(doc, plElem, "xposition", pl.getX());
+        XmlValues.add(doc, plElem, "yposition", pl.getY());
+        XmlValues.add(doc, plElem, "force", pl.getForce());
 
         dataElement.appendChild(plElem);
     }
 
     private static void loadPointLoad(Element DeformationElement, DeformationInput input) {
 
-        NodeList plList = DeformationElement.getElementsByTagName("pointload");
-        if (plList.getLength() > 0) {
-            for (int jj = 0; jj < plList.getLength(); jj++) {
-                org.w3c.dom.Node plNode = plList.item(jj);
-                if (plNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element plElem = (Element) plNode;
-                    String name = plElem.getAttribute("name");
-                    double xposition = Double.parseDouble(getTagValue("xposition", plElem));
-                    double yposition = Double.parseDouble(getTagValue("yposition", plElem));
-                    double force = Double.parseDouble(getTagValue("force", plElem));
+        for (Element plElem : XmlValues.getElements(DeformationElement, "pointload")) {
+            String name = plElem.getAttribute("name");
+            double xposition = XmlValues.getDouble(plElem, "xposition");
+            double yposition = XmlValues.getDouble(plElem, "yposition");
+            double force = XmlValues.getDouble(plElem, "force");
 
-                    PointLoad pl = new PointLoad(name, xposition, yposition, force);
+            PointLoad pl = new PointLoad(name, xposition, yposition, force);
 
-                    input.addLoad(pl);
-                }
-            }
+            input.addLoad(pl);
         }
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
     }
 
     private static void saveSurfaceLoad_const_full(Document doc, Element dataElement, SurfaceLoad_const_full pl) {
 
         Element plElem = doc.createElement("surfaceLoad_const_full");
 
-        Attr attr = doc.createAttribute("name");
-        attr.setValue(pl.getName());
-        plElem.setAttributeNode(attr);
+        plElem.setAttribute("name", pl.getName());
 
-        addValue(doc, "force", Double.toString(pl.getForce()), plElem);
+        XmlValues.add(doc, plElem, "force", pl.getForce());
 
         dataElement.appendChild(plElem);
     }
 
     private static void loadSurfaceLoad_const_full(Element DeformationElement, DeformationInput input) {
 
-        NodeList plList = DeformationElement.getElementsByTagName("surfaceLoad_const_full");
-        if (plList.getLength() > 0) {
-            for (int jj = 0; jj < plList.getLength(); jj++) {
-                org.w3c.dom.Node plNode = plList.item(jj);
-                if (plNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element plElem = (Element) plNode;
-                    String name = plElem.getAttribute("name");
-                    double force = Double.parseDouble(getTagValue("force", plElem));
+        for (Element plElem : XmlValues.getElements(DeformationElement, "surfaceLoad_const_full")) {
+            String name = plElem.getAttribute("name");
+            double force = XmlValues.getDouble(plElem, "force");
 
-                    SurfaceLoad_const_full pl = new SurfaceLoad_const_full(name, force);
+            SurfaceLoad_const_full pl = new SurfaceLoad_const_full(name, force);
 
-                    input.addLoad(pl);
-                }
-            }
+            input.addLoad(pl);
         }
     }
 }

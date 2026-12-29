@@ -26,21 +26,15 @@
 package de.elamx.clt.plateui.vibration;
 
 import de.elamx.clt.plate.VibrationInput;
-import de.elamx.clt.plate.dmatrix.DMatrixService;
-import de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl;
-import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
-import static de.elamx.clt.plateui.deformation.LoadSaveLaminateHookImpl.getTagValue;
+import de.elamx.clt.plateui.stiffenerui.LoadSaveDMatrixService;
 import de.elamx.clt.plateui.stiffenerui.LoadSaveStiffeners;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
-import java.util.HashMap;
-import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -51,123 +45,56 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
-        
-        HashMap<String, DMatrixService> dMatServMap = new HashMap<>();
-        for (DMatrixService c : Lookup.getDefault().lookupAll(DMatrixService.class)) {
-            dMatServMap.put(c.getClass().getName(), c);
+        for (Element VibrationElement : XmlValues.getElements(laminateElement, "vibration")) {
+            String name = VibrationElement.getAttribute("name");
+
+            VibrationInput input = new VibrationInput();
+            
+            input.setLength(XmlValues.getDouble(VibrationElement, "length"));
+            input.setWidth(XmlValues.getDouble(VibrationElement, "width"));
+            
+            input.setBcx(XmlValues.getInt(VibrationElement, "bcx"));
+            input.setBcy(XmlValues.getInt(VibrationElement, "bcy"));
+            
+            input.setM(XmlValues.getInt(VibrationElement, "m"));
+            input.setN(XmlValues.getInt(VibrationElement, "n"));
+
+            input.setDMatrixService(LoadSaveDMatrixService.loadDMatrixService(VibrationElement));
+
+            LoadSaveStiffeners.loadStiffeners(VibrationElement, input);
+            
+            VibrationModuleData data = new VibrationModuleData(laminate, input);
+            data.setName(name);
+
+            laminate.getLookup().add(data);
         }
-
-        NodeList vibrationList = laminateElement.getElementsByTagName("vibration");
-        if (vibrationList.getLength() > 0) {
-            for (int ii = vibrationList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node VibrationNode = vibrationList.item(ii);
-                if (VibrationNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element VibrationElement = (Element) VibrationNode;
-                    String name = VibrationElement.getAttribute("name");
-
-                    VibrationInput input = new VibrationInput();
-                    
-                    input.setLength(Double.parseDouble(getTagValue("length", VibrationElement)));
-                    input.setWidth(Double.parseDouble(getTagValue("width", VibrationElement)));
-                    
-                    input.setBcx(Integer.parseInt(getTagValue("bcx", VibrationElement)));
-                    input.setBcy(Integer.parseInt(getTagValue("bcy", VibrationElement)));
-                    
-                    input.setM(Integer.parseInt(getTagValue("m", VibrationElement)));
-                    input.setN(Integer.parseInt(getTagValue("n", VibrationElement)));
-
-                    /*
-                    Die Prüfung auf wholed ist ausschließlich zur Abwärtskompatibilität.
-                    */
-                    String value = getTagValue("wholed", VibrationElement);
-                    if (value == null){
-                        DMatrixService dMatService = null;
-                        try{
-                            dMatService = dMatServMap.get(getTagValue("dmatrixservice", VibrationElement));
-                        }catch (NullPointerException ex){
-                        }
-                        if (dMatService == null) {
-                            dMatService = dMatServMap.get(StandardDMatrixServiceImpl.class.getName());
-                        }
-                        input.setDMatrixService(dMatService);
-                    }else{
-                        boolean wholeD = Boolean.parseBoolean(value);
-                        if (wholeD){
-                            input.setDMatrixService(dMatServMap.get(StandardDMatrixServiceImpl.class.getName()));
-                        }else{
-                            input.setDMatrixService(dMatServMap.get(SpecialOrthotropicDMatrixServiceImpl.class.getName()));
-                        }
-                    }
-
-                    LoadSaveStiffeners.loadStiffeners(VibrationElement, input);
-                    
-                    VibrationModuleData data = new VibrationModuleData(laminate, input);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
-        }
-    }
-
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
     }
 
     @Override
     public void store(Document doc, Element laminateElement, Laminat laminate) {
 
-        NodeList list = laminateElement.getElementsByTagName("vibration");
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                laminateElement.removeChild(list.item(ii));
-            }
-        }
-
         Collection<? extends VibrationModuleData> col = laminate.getLookup().lookupAll(VibrationModuleData.class);
-
-        if (col.isEmpty()) {
-            return;
-        }
 
         for (VibrationModuleData data : col) {
             VibrationInput input = data.getVibrationInput();
 
-            Element dataElement;
-            dataElement = doc.createElement("vibration");
-            Attr attr = doc.createAttribute("name");
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement("vibration");
+            dataElement.setAttribute("name", data.getName());
             
-            addValue(doc, "length", Double.toString(input.getLength()), dataElement);
-            addValue(doc, "width", Double.toString(input.getWidth()), dataElement);
+            XmlValues.add(doc, dataElement, "length", input.getLength());
+            XmlValues.add(doc, dataElement, "width", input.getWidth());
             
-            addValue(doc, "bcx", Integer.toString(input.getBcx()), dataElement);
-            addValue(doc, "bcy", Integer.toString(input.getBcy()), dataElement);
+            XmlValues.add(doc, dataElement, "bcx", input.getBcx());
+            XmlValues.add(doc, dataElement, "bcy", input.getBcy());
             
-            addValue(doc, "m", Integer.toString(input.getM()), dataElement);
-            addValue(doc, "n", Integer.toString(input.getN()), dataElement);
+            XmlValues.add(doc, dataElement, "m", input.getM());
+            XmlValues.add(doc, dataElement, "n", input.getN());
             
-            addValue(doc, "dmatrixservice", input.getDMatrixService().getClass().getName(), dataElement);
+            LoadSaveDMatrixService.storeDMatrixService(doc, dataElement, input.getDMatrixService());
                 
             LoadSaveStiffeners.storeStiffeners(doc, dataElement, input);
 
             laminateElement.appendChild(dataElement);
         }
     }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-    
 }

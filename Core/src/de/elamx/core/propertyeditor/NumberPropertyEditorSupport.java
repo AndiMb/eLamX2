@@ -44,7 +44,8 @@ public abstract class NumberPropertyEditorSupport extends PropertyEditorSupport 
     @Override
     public String getAsText() {
         Number number = (Number) getValue();
-        return format.format(number == null ? 0.0 : number.doubleValue());
+        // + 0.0 macht aus -0.0 die 0.0
+        return format.format(number == null ? 0.0 : number.doubleValue() + 0.0);
     }
 
     @Override

@@ -27,6 +27,7 @@ package de.elamx.clt.plateui.buckling.batchrun;
 
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
+import de.elamx.core.BatchOutputWriter;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
 
@@ -34,6 +35,6 @@ import java.io.PrintStream;
  *
  * @author Andreas Hauffe
  */
-public interface BucklingOutputWriterService {
+public interface BucklingOutputWriterService extends BatchOutputWriter {
     public void writeResults(PrintStream out, BucklingModuleData data, Laminat laminate, BucklingResult result);
 }

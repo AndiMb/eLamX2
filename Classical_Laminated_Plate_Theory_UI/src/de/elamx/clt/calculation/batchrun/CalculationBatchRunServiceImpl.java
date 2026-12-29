@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.calculation.batchrun;
 
+import de.elamx.core.BatchOutputWriter;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
@@ -33,10 +34,8 @@ import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
@@ -50,7 +49,7 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
 
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends CalculationModuleData> col = laminate.getLookup().lookupAll(CalculationModuleData.class);
         if (col.isEmpty()) {
             return;
@@ -60,13 +59,11 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
             clt_lam = new CLT_Laminate(laminate);
         }
 
-        List<CalculationOutputWriterService> writerServices = new ArrayList<>(Lookup.getDefault().lookupAll(CalculationOutputWriterService.class));
-        CalculationOutputWriterService outputWriter = writerServices.get(Math.min(Math.max(outputType, 0), writerServices.size() - 1));
+        CalculationOutputWriterService outputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(CalculationOutputWriterService.class), outputType);
 
         HDF5CalculationOutputWriterService hdf5OutputWriter = null;
         if (hdf5writer != null) {
-            List<HDF5CalculationOutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5CalculationOutputWriterService.class));
-            hdf5OutputWriter = hdf5WriterServices.get(Math.min(Math.max(outputType, 0), hdf5WriterServices.size() - 1));
+            hdf5OutputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(HDF5CalculationOutputWriterService.class), outputType);
 
         }
 

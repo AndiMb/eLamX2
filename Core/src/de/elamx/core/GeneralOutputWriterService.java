@@ -34,7 +34,7 @@ import java.util.Date;
  *
  * @author Andreas Hauffe
  */
-public interface GeneralOutputWriterService {
+public interface GeneralOutputWriterService extends BatchOutputWriter {
     
     public void writeHeader(PrintStream out, File inputFile, String inputFileMD5, Date date);
     
