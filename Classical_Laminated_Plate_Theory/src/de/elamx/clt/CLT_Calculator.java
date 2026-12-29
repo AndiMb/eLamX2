@@ -289,6 +289,7 @@ public class CLT_Calculator {
             );
             tempLam.addLayer(layer);
         }
+        tempLam.setOffset(lam.getLaminat().getOffset());
         CLT_Laminate clt_lam = new CLT_Laminate(tempLam);
 
         boolean[] zfw_fail = new boolean[numLayers];
