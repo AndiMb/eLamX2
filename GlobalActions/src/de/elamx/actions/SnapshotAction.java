@@ -25,6 +25,7 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileOutput;
 import de.elamx.core.SnapshotService;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -79,6 +80,12 @@ public final class SnapshotAction implements ActionListener {
             if (!filePath.toLowerCase().endsWith(".png")) {
                 file = new File(filePath + ".png");
             }
+            save(file);
+        }
+    }
+
+    void save(File file) {
+        if (FileOutput.confirmOverwrite(file)) {
             context.saveSnapshot(file);
         }
     }
