@@ -86,6 +86,17 @@ public abstract class LSDynaExport extends Export<LSDynaExportOptions>{
             tempt += t;
         }
         exportString += "$\n";
+        // Die Karte selbst hat kein Feld für die Winkel
+        exportString += "$ WARNING: the ply angles need *SECTION_SHELL with ICOMP = 1 and these cards:";
+        for (int ii = 0; ii < layers.size(); ii++) {
+            if (ii % 8 == 0) {
+                exportString += "\n$ B" + (ii + 1) + " to B" + Math.min(ii + 8, layers.size()) + "\n$";
+                exportString += String.format(Locale.ENGLISH, "%9.3f", layers.get(ii).getAngle());
+            } else {
+                exportString += String.format(Locale.ENGLISH, "%10.3f", layers.get(ii).getAngle());
+            }
+        }
+        exportString += "\n$\n";
         
         return exportString;
     }

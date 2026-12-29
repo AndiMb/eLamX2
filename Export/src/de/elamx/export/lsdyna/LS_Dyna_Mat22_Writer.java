@@ -76,8 +76,8 @@ public class LS_Dyna_Mat22_Writer extends LSDynaExport{
             exportString += "$      GAB       GBC       GCA     KFAIL      AOPT      MACF" + "\n";
             if (m.getG13() != 0.0 && m.getG23() != 0.0){
                 exportString += String.format(Locale.ENGLISH, format4, m.getG()*ms_/(ts_*ts_*ls_),
-                                                         m.getG13()*ms_/(ts_*ts_*ls_),
-                                                         m.getG23()*ms_/(ts_*ts_*ls_)) + "\n";
+                                                         m.getG23()*ms_/(ts_*ts_*ls_),
+                                                         m.getG13()*ms_/(ts_*ts_*ls_)) + "\n";
             }else{
                 exportString += String.format(Locale.ENGLISH, format2, m.getG()*ms_/(ts_*ts_*ls_),
                                                          m.getG13()*ms_/(ts_*ts_*ls_)) + "\n";
