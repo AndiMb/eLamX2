@@ -146,11 +146,8 @@ public class Plate {
      */
     public void addMass(CLT_Laminate laminat, double[][] mmat, int m, int n, Boundary bx, Boundary by){
         
+        // I1 (nur bei unsymmetrischem Aufbau ungleich null) kommt im Modell nicht vor, da es keine Verschiebungen in der Ebene enthält.
         MassMoments mm = laminat.getMassMoments();
-        
-        if (mm == null){
-            return;
-        }
         
         double I0 = mm.getI0();
         double I2 = mm.getI2();
