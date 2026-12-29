@@ -29,6 +29,8 @@ import de.elamx.sandwichui.SandwichModuleData;
 import java.awt.Image;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.Action;
 import org.openide.awt.Actions;
@@ -90,7 +92,9 @@ public class SandwichNode extends AbstractNode implements PropertyChangeListener
 
     @Override
     public Action[] getActions(boolean context) {
-        List<? extends Action> actions = Utilities.actionsForPath("eLamXActions/Sandwich");
+        List<Action> actions = new ArrayList<>(Arrays.asList(super.getActions(context)));
+        actions.add(null);
+        actions.addAll(Utilities.actionsForPath("eLamXActions/Sandwich"));
         return actions.toArray(new Action[0]);
     }
 

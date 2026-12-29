@@ -1,13 +1,13 @@
 /*
  *  This program developed in Java is based on the netbeans platform and is used
- *  to design and to analyse composite structures by means of analytical and
+ *  to design and to analyse composite structures by means of analytical and 
  *  numerical methods.
- *
+ * 
  *  Further information can be found here:
  *  http://www.elamx.de
- *
+ *    
  *  Copyright (C) 2026 Technische Universität Dresden - Andreas Hauffe
- *
+ * 
  *  This file is part of eLamX².
  *
  *  eLamX² is free software: you can redistribute it and/or modify
@@ -29,7 +29,7 @@ import de.elamx.core.GlobalProperties;
 import de.elamx.sandwich.Check;
 import de.elamx.sandwich.Reserve;
 import de.elamx.sandwich.SandwichResult;
-import java.awt.BorderLayout;
+import de.elamx.utilities.AutoRowHeightTable;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -37,49 +37,34 @@ import java.awt.Font;
 import java.text.DecimalFormat;
 import java.util.List;
 import java.util.Map;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import org.openide.util.NbBundle;
 
-/** Zusammenfassung und Tabelle der Nachweise. */
-final class ReservePanel extends JPanel {
+/** Tabelle der Nachweise. Ort und Einzelheit der gewählten Zeile zeigt das Ergebnisfeld daneben. */
+final class ReserveTable extends AutoRowHeightTable {
 
     private static final Color FAILED = new Color(0xd9363e);
+    /** So viele Nachweise hat ein Sandwich mit Schaumkern. */
+    private static final int VISIBLE_ROWS = 9;
 
-    private final JLabel summary = new JLabel();
-    private final JTable table;
-    private final Model model = new Model();
+    private final Model model;
 
-    ReservePanel() {
-        super(new BorderLayout(0, 4));
-        setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        table = new JTable(model);
-        table.setName("reserves");
-        table.setDefaultRenderer(String.class, new Renderer());
-        table.getTableHeader().setReorderingAllowed(false);
-        int[] widths = {230, 110, 130, 230};
-        for (int c = 0; c < widths.length; c++) {
-            table.getColumnModel().getColumn(c).setPreferredWidth(widths[c]);
-        }
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(500, (Check.values().length + 2) * table.getRowHeight()));
-        add(summary, BorderLayout.NORTH);
-        add(scroll, BorderLayout.CENTER);
-        show(null);
-    }
-
-    private static String text(String key, Object... parameters) {
-        return NbBundle.getMessage(ReservePanel.class, "ReservePanel." + key, parameters);
-    }
-
-    private static DecimalFormat format(String name) {
-        return GlobalProperties.getDefault().getFormat(name);
+    ReserveTable() {
+        super(new Model());
+        model = (Model) getModel();
+        setName("reserves");
+        setDefaultRenderer(String.class, new Renderer());
+        setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        getTableHeader().setReorderingAllowed(false);
+        getColumnModel().getColumn(0).setPreferredWidth(213);
+        getColumnModel().getColumn(1).setPreferredWidth(92);
+        // Wie AutoRowHeightTable beim ersten Zeichnen
+        setRowHeight(getFontMetrics(getFont()).getHeight() + 3);
+        setPreferredScrollableViewportSize(new Dimension(305, VISIBLE_ROWS * getRowHeight()));
     }
 
     /** @param result {@code null}, wenn es keines gibt */
@@ -87,21 +72,29 @@ final class ReservePanel extends JPanel {
         model.critical = result == null ? null : result.getCriticalCheck();
         model.rows = result == null ? List.of() : List.copyOf(result.getReserves().entrySet());
         model.fireTableDataChanged();
-        if (result == null) {
-            summary.setText(text("empty"));
-            return;
+        for (int row = 0; row < model.rows.size(); row++) {
+            if (model.rows.get(row).getKey() == model.critical) {
+                setRowSelectionInterval(row, row);
+                scrollRectToVisible(getCellRect(row, 0, true));
+            }
         }
-        StringBuilder html = new StringBuilder("<html>");
-        html.append(text("summary", format(GlobalProperties.FORMAT_DISPLACEMENT).format(result.getDeflection()),
-                format(GlobalProperties.FORMAT_DENSITY).format(result.getAreaWeight()), Integer.toString(result.getUnknowns())));
-        if (model.critical != null) {
-            html.append(" &nbsp; <b>").append(text("critical", format(GlobalProperties.FORMAT_RESERVE_FACTOR).format(result.getReserves().get(model.critical).value()),
-                    model.critical)).append("</b>");
-        }
-        for (String warning : result.getWarnings()) {
-            html.append("<br>\u26a0 ").append(warning.replace("&", "&amp;").replace("<", "&lt;"));
-        }
-        summary.setText(html.toString());
+    }
+
+    /** @return gewählter Nachweis oder {@code null} */
+    Reserve getSelected() {
+        int row = getSelectedRow();
+        return row < 0 || row >= model.rows.size() ? null : model.rows.get(row).getValue();
+    }
+
+    static String format(double reserve) {
+        return Double.isInfinite(reserve) ? NbBundle.getMessage(ReserveTable.class, "ReserveTable.unloaded")
+                : GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(reserve);
+    }
+
+    /** @return Stelle mit dem kleinsten Reservefaktor, leer bei Nachweisen für die ganze Platte */
+    static String getPlace(Reserve reserve) {
+        DecimalFormat length = new DecimalFormat("0.0", GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRESS).getDecimalFormatSymbols());
+        return Double.isNaN(reserve.x()) ? " " : length.format(reserve.x()) + "; " + length.format(reserve.y());
     }
 
     private static final class Model extends AbstractTableModel {
@@ -116,12 +109,12 @@ final class ReservePanel extends JPanel {
 
         @Override
         public int getColumnCount() {
-            return 4;
+            return 2;
         }
 
         @Override
         public String getColumnName(int column) {
-            return text("column" + column);
+            return NbBundle.getMessage(ReserveTable.class, "ReserveTable.column" + column);
         }
 
         @Override
@@ -131,16 +124,7 @@ final class ReservePanel extends JPanel {
 
         @Override
         public Object getValueAt(int row, int column) {
-            Reserve reserve = rows.get(row).getValue();
-            return switch (column) {
-                case 0 -> rows.get(row).getKey().toString();
-                case 1 -> Double.isInfinite(reserve.value()) ? text("unloaded") : format(GlobalProperties.FORMAT_RESERVE_FACTOR).format(reserve.value());
-                case 2 -> {
-                    DecimalFormat length = new DecimalFormat("0.0", format(GlobalProperties.FORMAT_STRESS).getDecimalFormatSymbols());
-                    yield Double.isNaN(reserve.x()) ? "" : length.format(reserve.x()) + "; " + length.format(reserve.y());
-                }
-                default -> reserve.detail();
-            };
+            return column == 0 ? rows.get(row).getKey().toString() : format(rows.get(row).getValue().value());
         }
     }
 
@@ -152,13 +136,17 @@ final class ReservePanel extends JPanel {
             setForeground(null);
             super.getTableCellRendererComponent(table, value, selected, focus, row, column);
             Map.Entry<Check, Reserve> entry = model.rows.get(row);
-            setHorizontalAlignment(column == 1 || column == 2 ? SwingConstants.RIGHT : SwingConstants.LEADING);
+            setHorizontalAlignment(column == 1 ? SwingConstants.RIGHT : SwingConstants.LEADING);
             if (entry.getKey() == model.critical) {
                 setFont(getFont().deriveFont(Font.BOLD));
             }
             if (column == 1 && !selected && entry.getValue().value() < 1.0) {
                 setForeground(FAILED);
             }
+            Reserve reserve = entry.getValue();
+            String place = getPlace(reserve).trim();
+            String tip = place.isEmpty() || reserve.detail().isEmpty() ? place + reserve.detail() : place + ", " + reserve.detail();
+            setToolTipText(tip.isEmpty() ? null : tip);
             return this;
         }
     }

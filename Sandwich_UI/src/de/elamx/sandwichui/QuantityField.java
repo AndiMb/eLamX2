@@ -30,6 +30,7 @@ import de.elamx.sandwich.Quantity;
 import de.elamx.sandwich.SandwichInput;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.text.DecimalFormat;
 import javax.swing.JFormattedTextField;
 import javax.swing.SwingConstants;
 import javax.swing.text.DefaultFormatterFactory;
@@ -46,7 +47,7 @@ final class QuantityField extends JFormattedTextField implements PropertyChangeL
     QuantityField(SandwichInput input, Quantity quantity) {
         this.input = input;
         this.quantity = quantity;
-        setFormatterFactory(new DefaultFormatterFactory(new NumberFormatter(GlobalProperties.getDefault().getFormat(getFormatName(quantity)))));
+        setFormatterFactory(new DefaultFormatterFactory(new NumberFormatter(getFormat(quantity))));
         setColumns(8);
         setHorizontalAlignment(SwingConstants.RIGHT);
         setName(quantity.name());
@@ -56,8 +57,8 @@ final class QuantityField extends JFormattedTextField implements PropertyChangeL
         input.addPropertyChangeListener(WeakListeners.propertyChange(this, input));
     }
 
-    private static String getFormatName(Quantity quantity) {
-        return switch (quantity) {
+    static DecimalFormat getFormat(Quantity quantity) {
+        return GlobalProperties.getDefault().getFormat(switch (quantity) {
             case CORE_ANGLE -> GlobalProperties.FORMAT_ANGLE;
             case PRESSURE, CORE_TENSION, CORE_COMPRESSION, CORE_SHEAR_L, CORE_SHEAR_W -> GlobalProperties.FORMAT_DOUBLE;
             case NX, NY, NXY, FORCE -> GlobalProperties.FORMAT_FORCE;
@@ -65,7 +66,7 @@ final class QuantityField extends JFormattedTextField implements PropertyChangeL
             case CORE_NULW -> GlobalProperties.FORMAT_POISSONRATIO;
             case CORE_DENSITY -> GlobalProperties.FORMAT_DENSITY;
             default -> GlobalProperties.FORMAT_THICKNESS;
-        };
+        });
     }
 
     private void accept() {

@@ -36,7 +36,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Sandwich", id = "de.elamx.sandwichui.actions.DeleteSandwichAction")
-@ActionRegistration(displayName = "#CTL_DeleteSandwichAction")
+@ActionRegistration(iconBase = "de/elamx/sandwichui/resources/sandwich.png", displayName = "#CTL_DeleteSandwichAction")
 @ActionReferences({
     @ActionReference(path = "eLamXActions/Sandwich", position = 1000)
 })

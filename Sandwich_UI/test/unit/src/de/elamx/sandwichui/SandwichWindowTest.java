@@ -39,6 +39,7 @@ import de.elamx.sandwich.Quantity;
 import de.elamx.sandwich.SandwichCalculator;
 import de.elamx.sandwich.SandwichInput;
 import de.elamx.sandwich.Structure;
+import de.elamx.sandwichui.actions.CopySandwichAction;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -179,6 +180,8 @@ public class SandwichWindowTest {
             JTable table = find(window, "reserves");
             assertEquals(data.getResult().getReserves().size(), table.getRowCount());
             assertNotNull(window.getLookup().lookup(RawDataExportService.class));
+            // Der kritische Nachweis ist gewählt
+            assertEquals(data.getResult().getCriticalCheck().toString(), table.getValueAt(table.getSelectedRow(), 0));
             // Alle Darstellungen zeichnen
             JComboBox<Object> field = find(window, "field");
             for (int i = 0; i < field.getItemCount(); i++) {
@@ -240,6 +243,25 @@ public class SandwichWindowTest {
             assertNull(data.getUpperLaminate());
             assertNull(data.getLowerLaminate());
             assertFalse(data.isComplete());
+        });
+    }
+
+    @Test
+    public void copyIsIndependent() throws Exception {
+        EventQueue.invokeAndWait(() -> {
+            data.setMirrored(false);
+            data.setLowerLaminate(laminate);
+            data.setName("Platte");
+            new CopySandwichAction(List.of(data)).actionPerformed(null);
+            SandwichModuleData copy = eLamXLookup.getDefault().lookupAll(SandwichModuleData.class).stream()
+                    .filter(s -> s != data).findFirst().orElseThrow();
+            assertTrue(copy.getName().startsWith("Platte-"));
+            assertSame(laminate, copy.getUpperLaminate());
+            assertSame(laminate, copy.getLowerLaminate());
+            assertFalse(copy.isMirrored());
+            assertEquals(MeshQuality.COARSE, copy.getInput().getMesh());
+            copy.getInput().set(Quantity.LENGTH, 700.0);
+            assertEquals(500.0, data.getInput().get(Quantity.LENGTH), 0.0);
         });
     }
 
