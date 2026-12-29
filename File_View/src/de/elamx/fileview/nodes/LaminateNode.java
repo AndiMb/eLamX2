@@ -237,7 +237,7 @@ public class LaminateNode extends AbstractNode implements PropertyChangeListener
 
     @Override
     public Action getPreferredAction() {
-        return Actions.forID("Laminate", "de.elamx.core.laminateeditor.OpenLaminateEditorAction");
+        return Actions.forID("Laminate", "de.elamx.laminateditor.OpenLaminateEditorAction");
     }
 
     @Override

@@ -36,7 +36,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Calculation",
-id = "de.elamx.clt.calculation.OpenCalculationAction")
+id = "de.elamx.clt.calculation.action.OpenCalculationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/kcalc.png",
 displayName = "#CTL_OpenCLT_CalculationAction")
 @ActionReferences({

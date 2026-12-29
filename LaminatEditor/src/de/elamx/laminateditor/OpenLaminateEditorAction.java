@@ -35,7 +35,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Laminate",
-id = "de.elamx.core.laminateeditor.OpenLaminateEditorAction")
+id = "de.elamx.laminateditor.OpenLaminateEditorAction")
 @ActionRegistration(iconBase = "de/elamx/laminateditor/resources/ilr_icon16.png",
 displayName = "#CTL_OpenLaminateEditorAction")
 @ActionReferences({

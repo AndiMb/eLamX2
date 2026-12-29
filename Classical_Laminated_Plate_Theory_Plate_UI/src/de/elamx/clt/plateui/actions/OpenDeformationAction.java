@@ -36,7 +36,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Deformation",
-id = "de.elamx.clt.deformation.OpenDeformationAction")
+id = "de.elamx.clt.plateui.actions.OpenDeformationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/deformation.png",
 displayName = "#CTL_OpenCLT_DeformationAction")
 @ActionReferences({

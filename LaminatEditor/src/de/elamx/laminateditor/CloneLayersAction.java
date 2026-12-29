@@ -42,7 +42,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Layer",
-id = "org.lft.elamx.laminateditorui.actions.CloneLayersAction")
+id = "de.elamx.laminateditor.CloneLayersAction")
 @ActionRegistration(displayName = "#CTL_CloneLayersAction")
 @ActionReferences({
     @ActionReference(path = "eLamXActions/Layer", position = 50)

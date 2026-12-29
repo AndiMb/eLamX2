@@ -35,7 +35,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Deformation",
-        id = "de.elamx.clt.deformation.DeleteDeformationAction")
+        id = "de.elamx.clt.plateui.actions.DeleteDeformationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/deformation.png",
         displayName = "#CTL_DeleteCLT_DeformationAction")
 @ActionReferences({

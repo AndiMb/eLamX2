@@ -106,7 +106,7 @@ public class VibrationDataNode extends AbstractNode implements PropertyChangeLis
 
     @Override
     public Action getPreferredAction() {
-        return Actions.forID("Vibration", "de.elamx.clt.vibration.OpenVibrationAction");
+        return Actions.forID("Vibration", "de.elamx.clt.plateui.actions.OpenVibrationAction");
     }
 
     @Override

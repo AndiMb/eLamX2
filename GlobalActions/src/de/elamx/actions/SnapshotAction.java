@@ -40,7 +40,7 @@ import org.openide.util.NbBundle;
 
 @ActionID(
         category = "eLamX_Modules",
-        id = "de.elamx.core.actions.SnapshotAction")
+        id = "de.elamx.actions.SnapshotAction")
 @ActionRegistration(
         iconBase = "de/elamx/actions/resources/snapshot.png",
         displayName = "#CTL_SnapshotAction")

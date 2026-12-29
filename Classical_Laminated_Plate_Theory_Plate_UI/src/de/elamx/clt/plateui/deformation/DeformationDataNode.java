@@ -106,7 +106,7 @@ public class DeformationDataNode extends AbstractNode implements PropertyChangeL
 
     @Override
     public Action getPreferredAction() {
-        return Actions.forID("Deformation", "de.elamx.clt.deformation.OpenDeformationAction");
+        return Actions.forID("Deformation", "de.elamx.clt.plateui.actions.OpenDeformationAction");
     }
 
     @Override

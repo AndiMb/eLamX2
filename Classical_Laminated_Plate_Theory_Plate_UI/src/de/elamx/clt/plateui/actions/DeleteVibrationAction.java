@@ -39,7 +39,7 @@ import org.openide.awt.ActionRegistration;
  * @author raedel
  */
 @ActionID(category = "Vibration",
-        id = "de.elamx.clt.vibration.DeleteVibrationAction")
+        id = "de.elamx.clt.plateui.actions.DeleteVibrationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/vibration.png",
         displayName = "#CTL_DeleteCLT_VibrationAction")
 @ActionReferences({

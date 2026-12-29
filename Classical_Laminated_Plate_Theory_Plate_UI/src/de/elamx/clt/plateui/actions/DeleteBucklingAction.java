@@ -35,7 +35,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Buckling",
-        id = "de.elamx.clt.buckling.DeleteBucklingAction")
+        id = "de.elamx.clt.plateui.actions.DeleteBucklingAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/buckling.png",
         displayName = "#CTL_DeleteCLT_BucklingAction")
 @ActionReferences({

@@ -52,7 +52,7 @@ import org.openide.util.NbBundle;
 
 // An example action demonstrating how the wizard could be called from within
 // your code. You can move the code below wherever you need, or register an action:
-// @ActionID(category="...", id="de.elamx.clt.optimizationui.OptimizationWizardAction")
+// @ActionID(category="...", id="de.elamx.clt.optimizationui.actions.OptimizationWizardAction")
 // @ActionRegistration(displayName="Open Optimization Wizard")
 // @ActionReference(path="Menu/Tools", position=...)
 @ActionID(category = "Wizard", id = "de.elamx.clt.optimizationui.actions.OptimizationWizardAction")

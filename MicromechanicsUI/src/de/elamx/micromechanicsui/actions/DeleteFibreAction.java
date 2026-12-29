@@ -40,7 +40,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Fibre",
-        id = "de.elamx.core.DeleteFibreAction")
+        id = "de.elamx.micromechanicsui.actions.DeleteFibreAction")
 @ActionRegistration(iconBase = "de/elamx/micromechanicsui/resources/deletefibre.png",
         displayName = "#CTL_DeleteFibreAction")
 @ActionReferences({

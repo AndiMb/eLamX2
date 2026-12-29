@@ -35,7 +35,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Calculation",
-        id = "de.elamx.clt.calculation.DeleteCalculationAction")
+        id = "de.elamx.clt.calculation.action.DeleteCalculationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/kcalc.png",
         displayName = "#CTL_DeleteCLT_CalculationAction")
 @ActionReferences({

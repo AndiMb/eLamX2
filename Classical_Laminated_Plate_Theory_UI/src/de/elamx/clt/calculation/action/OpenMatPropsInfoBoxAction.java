@@ -42,7 +42,7 @@ import org.openide.util.NbBundle;
  * @author Andreas Hauffe
  */
 @ActionID(category = "LayerResultContainer",
-id = "de.elamx.clt.calculation.OpenMatPropsInfoBoxAction")
+id = "de.elamx.clt.calculation.action.OpenMatPropsInfoBoxAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/ilr_icon16.png",
 displayName = "#CTL_OpenCLT_MatPropsInfoBox_Action")
 @ActionReferences({

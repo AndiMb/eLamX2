@@ -116,7 +116,7 @@ public class BucklingDataNode extends AbstractNode implements PropertyChangeList
 
     @Override
     public Action getPreferredAction() {
-        return Actions.forID("Buckling", "de.elamx.clt.buckling.OpenBucklingAction");
+        return Actions.forID("Buckling", "de.elamx.clt.plateui.actions.OpenBucklingAction");
     }
 
     @Override

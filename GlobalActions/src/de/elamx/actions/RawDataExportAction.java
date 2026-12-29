@@ -45,7 +45,7 @@ import org.openide.util.NbBundle;
 
 @ActionID(
     category = "eLamX_Modules",
-id = "de.elamx.core.actions.RawDataExportAction")
+id = "de.elamx.actions.RawDataExportAction")
 @ActionRegistration(
     iconBase = "de/elamx/actions/resources/export.png",
 displayName = "#CTL_RawDataExportAction")

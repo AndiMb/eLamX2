@@ -41,7 +41,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Material",
-id = "de.elamx.core.DeleteMaterialAction")
+id = "de.elamx.actions.DeleteMaterialAction")
 @ActionRegistration(iconBase = "de/elamx/actions/resources/deletematerial.png",
 displayName = "#CTL_DeleteMaterialAction")
 @ActionReferences({

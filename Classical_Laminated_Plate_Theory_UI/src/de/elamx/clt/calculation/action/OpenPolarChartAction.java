@@ -36,7 +36,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Laminate",
-id = "de.elamx.clt.calculation.OpenPolarChartAction")
+id = "de.elamx.clt.calculation.action.OpenPolarChartAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/polarchart.png",
 displayName = "#CTL_OpenCLT_PolarChartAction")
 @ActionReferences({

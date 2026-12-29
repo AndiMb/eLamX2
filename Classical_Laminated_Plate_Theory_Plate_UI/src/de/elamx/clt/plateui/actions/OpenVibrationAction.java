@@ -41,7 +41,7 @@ import org.openide.awt.ActionRegistration;
  */
 
 @ActionID(category = "Vibration",
-id = "de.elamx.clt.vibration.OpenVibrationAction")
+id = "de.elamx.clt.plateui.actions.OpenVibrationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/vibration.png",
 displayName = "#CTL_OpenCLT_VibrationAction")
 @ActionReferences({

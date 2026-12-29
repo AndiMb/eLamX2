@@ -35,7 +35,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Laminate",
-id = "de.elamx.clt.buckling.AddBucklingAction")
+id = "de.elamx.clt.plateui.actions.AddBucklingAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/buckling.png",
 displayName = "#CTL_AddCLT_BucklingAction")
 @ActionReferences({

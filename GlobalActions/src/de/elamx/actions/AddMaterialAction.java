@@ -39,7 +39,7 @@ import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Materials",
-id = "de.elamx.core.AddMaterialAction")
+id = "de.elamx.actions.AddMaterialAction")
 @ActionRegistration(iconBase = "de/elamx/actions/resources/addmaterial.png",
 displayName = "#CTL_AddMaterialAction")
 @ActionReferences({

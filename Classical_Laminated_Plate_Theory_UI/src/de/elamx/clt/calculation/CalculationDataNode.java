@@ -34,6 +34,6 @@ import de.elamx.fileview.nodes.ModuleDataNode;
 public class CalculationDataNode extends ModuleDataNode {
 
     public CalculationDataNode(CalculationModuleData data) {
-        super(data, "Calculation", "de.elamx.clt.calculation.OpenCalculationAction", "de/elamx/clt/calculation/resources/kcalc.png");
+        super(data, "Calculation", "de.elamx.clt.calculation.action.OpenCalculationAction", "de/elamx/clt/calculation/resources/kcalc.png");
     }
 }

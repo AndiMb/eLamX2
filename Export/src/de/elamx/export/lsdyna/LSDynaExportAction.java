@@ -37,7 +37,7 @@ import org.openide.util.NbBundle.Messages;
 
 @ActionID(
         category = "LaminateNode/Export",
-        id = "de.elamx.export.LSDyna.LSDynaExportAction"
+        id = "de.elamx.export.lsdyna.LSDynaExportAction"
 )
 @ActionRegistration(
         displayName = "#CTL_LSDynaExportAction"
