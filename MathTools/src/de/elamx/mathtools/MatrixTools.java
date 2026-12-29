@@ -25,6 +25,9 @@
  */
 package de.elamx.mathtools;
 
+import java.text.MessageFormat;
+import java.util.ResourceBundle;
+
 /**
  *
  * @author Andreas Hauffe
@@ -120,6 +123,46 @@ public class MatrixTools {
         return inv;
     }
 
+    /**
+     * Cholesky-Faktorisierung A = L*L' einer symmetrischen Matrix.
+     *
+     * @param A symmetrisch positiv definite Matrix
+     * @param nm Anzahl der Zeilen
+     * @return L, Elemente unterhalb und auf der Hauptdiagonalen
+     * @throws ArithmeticException wenn A nicht positiv definit ist
+     */
+    private static double[][] getCholesky(double[][] A, int nm) {
+        int i, j, ii;
+        double h;
+        double[] tempVec;
+        double[][] L = new double[nm][nm];
+
+        for (i = 0; i < nm; i++) {
+            h = 0.0;
+            tempVec = L[i];
+            for (j = 0; j <= i - 1; j++) {
+                h += tempVec[j] * tempVec[j];
+            }
+            h = A[i][i] - h;
+            if (!(h > 0.0)) {   // so wird auch NaN erkannt
+                throw new ArithmeticException(getMessage("MatrixTools.notPositiveDefinite", i + 1));
+            }
+            L[i][i] = Math.sqrt(h);
+            for (ii = i + 1; ii < nm; ii++) {
+                h = 0;
+                for (j = 0; j <= i - 1; j++) {
+                    h += L[ii][j] * tempVec[j];
+                }
+                L[ii][i] = (A[ii][i] - h) / tempVec[i];
+            }
+        }
+        return L;
+    }
+
+    private static String getMessage(String key, Object... args) {
+        return MessageFormat.format(ResourceBundle.getBundle("de.elamx.mathtools.Bundle").getString(key), args);
+    }
+
     private static double[][] getInverseCholesky(double[][] mat) {
 
         int i, ii, j;
@@ -127,24 +170,7 @@ public class MatrixTools {
         double h;
         double[] tempVec;
         double[] x = new double[m];
-        double[][] L = new double[m][m];
-
-        // Choleskyzerlegung der Matrix mat
-        for (i = 0; i < m; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j < i; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(mat[i][i] - h); // Wenn das nicht geht, ist die Matrix nicht positiv definit!
-            for (ii = i + 1; ii < m; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (mat[ii][i] - h) / tempVec[i];
-            }
-        }
+        double[][] L = getCholesky(mat, m);
 
         //Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
         //Inverse von L berechnen:
@@ -203,33 +229,17 @@ public class MatrixTools {
      * @param A symmetrisch positiv definite Matrix
      * @param b rechte Seite
      * @return Lösungsvektor des Gleichungssystems.
+     * @throws ArithmeticException wenn A nicht positiv definit ist
      */
     public static double[] solveAbCholesky(double[][] A, double[] b) {
 
-        int i, j, ii;
+        int i;
         int nm = A.length;
-        double[][] L = new double[nm][nm];
         double[] x = new double[nm];
-        double h;
-        double[] tempVec;
 
         // Cholesky-Faktorisierung von A:
         // L*L'*x = b
-        for (i = 0; i < nm; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j <= i - 1; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(A[i][i] - h);
-            for (ii = i + 1; ii < nm; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (A[ii][i] - h) / tempVec[i];
-            }
-        }//Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
+        double[][] L = getCholesky(A, nm);
 
         // Umspeichern der rechte Seite in den Lösungsvektor
         for (i = 0; i < nm; i++) {
@@ -402,6 +412,7 @@ public class MatrixTools {
      * @param n
      * @param eigenvecs
      * @return
+     * @throws ArithmeticException wenn K nicht positiv definit ist
      */
     public static double[] getEigenValues(double[][] Kg, double[][] K, int number, int m, int n, double[][][] eigenvecs) {
 
@@ -410,7 +421,6 @@ public class MatrixTools {
         int nm = m * n;
 
         int i, j, ii, zeiger, p, q, zaehler;
-        double[][] L = new double[nm][nm];
         double[] x = new double[nm];
         double[] eigenvalues = new double[number];
         double[] z = new double[nm];
@@ -418,22 +428,7 @@ public class MatrixTools {
         double[][] eigvec = new double[nm][number];
         double[] tempVec;
         //Cholesky-Faktorisierung von K:
-
-        for (i = 0; i < nm; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j <= i - 1; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(K[i][i] - h);           // hier steigt der Eigenwertlöser aus, weil der Wert aus dem die Wurzel gezogen werden soll negativ wird
-            for (ii = i + 1; ii < nm; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (K[ii][i] - h) / tempVec[i];
-            }
-        }
+        double[][] L = getCholesky(K, nm);
 
         //Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
         //Inverse von L berechnen:

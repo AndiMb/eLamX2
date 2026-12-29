@@ -29,6 +29,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.mathtools.MatrixTools;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Diese Klasse repräsentiert ein gesamten Laminat bestehend aus 
@@ -181,7 +182,15 @@ public class CLT_Laminate extends CLT_Object{
             }
         }
 
-        ABDInv = MatrixTools.getInverse(ABD);
+        try {
+            ABDInv = MatrixTools.getInverse(ABD);
+        } catch (ArithmeticException ex) {
+            // Leeres Laminat oder Material ohne Steifigkeit: Die Nachgiebigkeit ist nicht definiert.
+            ABDInv = new double[6][6];
+            for (double[] row : ABDInv) {
+                Arrays.fill(row, Double.NaN);
+            }
+        }
     }
       
     private void calculateNonDimensionalParameters() {
