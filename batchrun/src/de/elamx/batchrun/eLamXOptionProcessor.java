@@ -103,16 +103,16 @@ public class eLamXOptionProcessor extends OptionProcessor {
         auf die Konsole. Das Projekt in der Oberfläche darf nicht ersetzt werden.
          */
         if (env.getOutputStream() != System.out && !GraphicsEnvironment.isHeadless()) {
-            throw error(env, "Batch.alreadyRunning");
+            throw error("Batch.alreadyRunning");
         }
         try {
             run(env, maps);
         } catch (IOException ex) {
             Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.INFO, null, ex);
-            throw error(env, "Batch.failed", ex.getLocalizedMessage());
+            throw error("Batch.failed", ex.getLocalizedMessage());
         } catch (RuntimeException ex) {
             Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
-            throw error(env, "Batch.failed", ex);
+            throw error("Batch.failed", ex);
         } finally {
             /*
             Falls sich Änderungen hinsichtlich des Inputs und somit in der 
@@ -127,9 +127,9 @@ public class eLamXOptionProcessor extends OptionProcessor {
         LifecycleManager.getDefault().exit();
     }
 
-    private static CommandException error(Env env, String key, Object... parameters) {
+    /** Die Meldung schreibt NetBeans auf die Fehlerausgabe. */
+    private static CommandException error(String key, Object... parameters) {
         String message = NbBundle.getMessage(eLamXOptionProcessor.class, key, parameters);
-        env.getErrorStream().println(message);
         return new CommandException(1, message);
     }
 
@@ -173,8 +173,7 @@ public class eLamXOptionProcessor extends OptionProcessor {
         String md5checksum = getMD5(inputFile);
         load(inputFile, maps.containsKey(reducedInputOption));
         for (String message : LoadReport.drain()) {
-            env.getErrorStream().println(message);
-        }
+            }
 
         PrintStream out = outputName == null ? System.out : new PrintStream(getFile(env, outputName), StandardCharsets.UTF_8);
         try (HDF5Writer hdf5out = hdf5Name == null ? null : openHDF5(getFile(env, hdf5Name))) {

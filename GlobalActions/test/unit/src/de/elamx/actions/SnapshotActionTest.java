@@ -27,8 +27,10 @@ package de.elamx.actions;
 
 import static org.junit.Assert.assertEquals;
 
+import de.elamx.core.RawDataExportService;
 import java.awt.Dialog;
 import java.io.File;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Rule;
@@ -63,6 +65,7 @@ public class SnapshotActionTest {
 
     @Test
     public void existingImagesAreReplacedOnlyOnRequest() throws Exception {
+        int before = Answer.questions;
         List<File> saved = new ArrayList<>();
         SnapshotAction action = new SnapshotAction(saved::add);
         File file = folder.newFile("bild.png");
@@ -72,9 +75,26 @@ public class SnapshotActionTest {
         Answer.answer = NotifyDescriptor.YES_OPTION;
         action.save(file);
         assertEquals(List.of(file), saved);
-        assertEquals(2, Answer.questions);
+        assertEquals(before + 2, Answer.questions);
         action.save(new File(folder.getRoot(), "neu.png"));
-        assertEquals(2, Answer.questions);
+        assertEquals(before + 2, Answer.questions);
         assertEquals(2, saved.size());
+    }
+
+    @Test
+    public void failedRawDataExportShowsAMessage() {
+        RawDataExportAction action = new RawDataExportAction(new RawDataExportService() {
+            @Override
+            public void export(Writer writer) {
+            }
+
+            @Override
+            public String getFileExtension() {
+                return "txt";
+            }
+        });
+        int before = Answer.questions;
+        action.save(new File(folder.getRoot(), "fehlt/daten.txt"));
+        assertEquals(before + 1, Answer.questions);
     }
 }

@@ -182,7 +182,9 @@ public class BatchRunTest {
             errors.reset();
             CommandException ex = assertThrows(String.join(" ", call), CommandException.class, () -> run(call));
             assertEquals(1, ex.getExitCode());
-            assertFalse(errors.toString().isBlank());
+            assertFalse(ex.getLocalizedMessage().isBlank());
+            // NetBeans gibt die Meldung aus, sie soll nicht doppelt erscheinen
+            assertEquals("", errors.toString());
         }
         assertEquals(0, TestLifecycle.exits);
     }
