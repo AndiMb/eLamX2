@@ -35,6 +35,9 @@ public class BucklingResult extends Result{
     
     private double[]     n_crit;
     private double       smallestPositiveEigenValue;
+    private double       refinedEigenValue = Double.NaN;
+    private int          refinedM;
+    private int          refinedN;
     private double[]     eigenvalues_;
     private double[][][] eigenvectors_;
     
@@ -58,6 +61,44 @@ public class BucklingResult extends Result{
         this.smallestPositiveEigenValue = smallestPositiveEigenValue;
     }
     
+    /**
+     * Kleinster positiver Eigenwert mit {@link #getRefinedM} x {@link #getRefinedN}
+     * statt der eingegebenen Terme. Der Ritz-Ansatz nähert sich dem wahren Wert
+     * von oben, dieser Wert ist also der bessere, aber noch nicht der wahre.
+     *
+     * @return NaN, wenn er nicht berechnet wurde
+     */
+    public double getRefinedEigenValue() {
+        return refinedEigenValue;
+    }
+
+    public int getRefinedM() {
+        return refinedM;
+    }
+
+    public int getRefinedN() {
+        return refinedN;
+    }
+
+    void setRefinedEigenValue(double refinedEigenValue, int m, int n) {
+        this.refinedEigenValue = refinedEigenValue;
+        refinedM = m;
+        refinedN = n;
+    }
+
+    /**
+     * Anteil, um den die Beullast mit den zusätzlichen Termen sinkt. Der Fehler
+     * des Ergebnisses ist mindestens so groß.
+     *
+     * @return NaN, wenn er nicht bekannt ist
+     */
+    public double getRefinementChange() {
+        if (!(refinedEigenValue > 0.0 && smallestPositiveEigenValue > 0.0)) {
+            return Double.NaN;
+        }
+        return Math.max(0.0, 1.0 - refinedEigenValue / smallestPositiveEigenValue);
+    }
+
     public void setEigenForms(double[] eigenvalues, double[][][] eigenvectors){
         eigenvalues_  = eigenvalues;
         eigenvectors_ = eigenvectors;

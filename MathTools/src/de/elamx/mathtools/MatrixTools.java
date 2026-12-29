@@ -26,6 +26,7 @@
 package de.elamx.mathtools;
 
 import java.text.MessageFormat;
+import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.concurrent.CancellationException;
 
@@ -165,6 +166,129 @@ public class MatrixTools {
             }
         }
         return L;
+    }
+
+    /**
+     * Kleinster positiver Eigenwert von (K + lambda*Kg)*x = 0 mit dem
+     * Lanczos-Verfahren. Ohne die übrigen Eigenwerte und ohne Eigenvektoren
+     * geht das bei großen Matrizen viel schneller als {@link #getEigenValues}.
+     *
+     * @param Kg symmetrische Matrix
+     * @param K symmetrisch positiv definite Matrix
+     * @return kleinster positiver Eigenwert, NaN, wenn es keinen gibt
+     * @throws ArithmeticException wenn K nicht positiv definit ist oder das
+     * Verfahren nicht konvergiert
+     */
+    public static double getSmallestPositiveEigenValue(double[][] Kg, double[][] K) {
+        int nm = K.length;
+        double[][] L = getCholesky(K, nm);
+        int maxSteps = Math.min(nm, 500);
+        double[][] basis = new double[maxSteps][];
+        double[] diagonal = new double[maxSteps];
+        double[] offDiagonal = new double[maxSteps];
+
+        // Zufälliger Startvektor mit festem Startwert: Er enthält Anteile aller Eigenformen
+        Random random = new Random(1);
+        double[] v = new double[nm];
+        for (int i = 0; i < nm; i++) {
+            v[i] = random.nextDouble() - 0.5;
+        }
+        scale(v, 1.0 / Math.sqrt(dot(v, v)));
+
+        // Gesucht ist der größte Eigenwert 1/lambda von -inv(L)*Kg*inv(L^t)
+        double previous = Double.NaN;
+        for (int step = 0; step < maxSteps; step++) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new CancellationException();
+            }
+            basis[step] = v;
+            double[] w = applyInverse(Kg, L, v);
+            double norm = Math.sqrt(dot(w, w));
+            diagonal[step] = dot(w, v);
+            // Zweimal, damit die Vektoren trotz Rundung orthogonal bleiben
+            for (int pass = 0; pass < 2; pass++) {
+                for (int k = 0; k <= step; k++) {
+                    double h = dot(w, basis[k]);
+                    for (int i = 0; i < nm; i++) {
+                        w[i] -= h * basis[k][i];
+                    }
+                }
+            }
+            double beta = Math.sqrt(dot(w, w));
+            boolean complete = step == nm - 1 || !(beta > 1.0E-13 * norm);
+            if (complete || step % 10 == 9) {
+                double largest = getLargestEigenValue(diagonal, offDiagonal, step + 1);
+                if (complete || Math.abs(largest - previous) <= 1.0E-9 * Math.abs(largest)) {
+                    return largest > 0.0 ? 1.0 / largest : Double.NaN;
+                }
+                previous = largest;
+            }
+            offDiagonal[step] = beta;
+            scale(w, 1.0 / beta);
+            v = w;
+        }
+        throw new ArithmeticException(getMessage("MatrixTools.noConvergence", maxSteps));
+    }
+
+    /** -inv(L)*Kg*inv(L^t)*v */
+    private static double[] applyInverse(double[][] Kg, double[][] L, double[] v) {
+        int nm = v.length;
+        double[] x = v.clone();
+        for (int i = nm - 1; i >= 0; i--) {
+            x[i] /= L[i][i];
+            for (int j = 0; j < i; j++) {
+                x[j] -= L[i][j] * x[i];
+            }
+        }
+        double[] y = new double[nm];
+        for (int i = 0; i < nm; i++) {
+            double h = -dot(Kg[i], x);
+            for (int j = 0; j < i; j++) {
+                h -= L[i][j] * y[j];
+            }
+            y[i] = h / L[i][i];
+        }
+        return y;
+    }
+
+    /** Größter Eigenwert einer symmetrischen Tridiagonalmatrix durch Bisektion. */
+    private static double getLargestEigenValue(double[] diagonal, double[] offDiagonal, int size) {
+        double low = Double.NEGATIVE_INFINITY;
+        double high = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < size; i++) {
+            low = Math.max(low, diagonal[i]);
+            high = Math.max(high, diagonal[i] + (i > 0 ? offDiagonal[i - 1] : 0.0) + (i < size - 1 ? offDiagonal[i] : 0.0));
+        }
+        while (true) {
+            double middle = 0.5 * (low + high);
+            if (!(middle > low && middle < high)) {
+                return high;
+            }
+            // Sind alle Pivots von T - middle*I negativ, liegen alle Eigenwerte darunter
+            double pivot = diagonal[0] - middle;
+            for (int i = 1; i < size && pivot < 0.0; i++) {
+                pivot = diagonal[i] - middle - offDiagonal[i - 1] * offDiagonal[i - 1] / pivot;
+            }
+            if (pivot < 0.0) {
+                high = middle;
+            } else {
+                low = middle;
+            }
+        }
+    }
+
+    private static double dot(double[] a, double[] b) {
+        double sum = 0.0;
+        for (int i = 0; i < a.length; i++) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+
+    private static void scale(double[] a, double factor) {
+        for (int i = 0; i < a.length; i++) {
+            a[i] *= factor;
+        }
     }
 
     private static String getMessage(String key, Object... args) {
