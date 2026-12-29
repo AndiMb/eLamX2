@@ -1,0 +1,1130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<elamx version="1">
+    <laminates>
+        <laminate invert_z="false" name="Laminat 0" offset="0.0" symmetric="false" uuid="22222222-0000-0000-0000-000000000000" with_middle_layer="false">
+            <layer name="Lage 0 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0000-000000000000">
+                <thickness>1.75</thickness>
+                <angle>-85.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Lage 1 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0000-000000000001">
+                <thickness>3.0</thickness>
+                <angle>-45.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.addFailureCriteria.TsaiWu</criterion>
+            </layer>
+            <layer name="Lage 2 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0000-000000000002">
+                <thickness>4.25</thickness>
+                <angle>-5.5</angle>
+                <material>11111111-0000-0000-0000-000000000002</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <calculation name="CLT 0">
+                <n_x>5.5</n_x>
+                <n_y>6.75</n_y>
+                <n_xy>8.0</n_xy>
+                <m_x>9.25</m_x>
+                <m_y>10.5</m_y>
+                <m_xy>11.75</m_xy>
+                <deltat>13.0</deltat>
+                <deltah>14.25</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>15.5</epsilon_x>
+                <epsilon_y>16.75</epsilon_y>
+                <gamma_xy>18.0</gamma_xy>
+                <kappa_x>19.25</kappa_x>
+                <kappa_y>20.5</kappa_y>
+                <kappa_xy>21.75</kappa_xy>
+            </calculation>
+            <buckling name="Beulen 0">
+                <n_x>23.0</n_x>
+                <n_y>24.25</n_y>
+                <n_xy>25.5</n_xy>
+                <length>26.75</length>
+                <width>28.0</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>4</m>
+                <n>7</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>29.25</position>
+                    <direction>0</direction>
+                    <E>30.5</E>
+                    <I>31.75</I>
+                    <G>33.0</G>
+                    <J>34.25</J>
+                    <Rho>35.5</Rho>
+                    <A>36.75</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>38.0</position>
+                    <direction>1</direction>
+                    <w1>39.25</w1>
+                    <t1>40.5</t1>
+                    <E>41.75</E>
+                    <G>43.0</G>
+                    <Rho>44.25</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>45.5</position>
+                    <direction>0</direction>
+                    <w1>46.75</w1>
+                    <t1>48.0</t1>
+                    <w2>49.25</w2>
+                    <t2>50.5</t2>
+                    <E>51.75</E>
+                    <G>53.0</G>
+                    <Rho>54.25</Rho>
+                </Stiffener>
+            </buckling>
+            <deformation name="Verformung 0">
+                <length>55.5</length>
+                <width>56.75</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>58.0</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>59.25</xposition>
+                    <yposition>60.5</yposition>
+                    <force>61.75</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>63.0</xposition>
+                    <yposition>64.25</yposition>
+                    <force>65.5</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>66.75</force>
+                </surfaceLoad_const_full>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>68.0</position>
+                    <direction>0</direction>
+                    <E>69.25</E>
+                    <I>70.5</I>
+                    <G>71.75</G>
+                    <J>73.0</J>
+                    <Rho>74.25</Rho>
+                    <A>75.5</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>76.75</position>
+                    <direction>1</direction>
+                    <w1>78.0</w1>
+                    <t1>79.25</t1>
+                    <E>80.5</E>
+                    <G>81.75</G>
+                    <Rho>83.0</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>84.25</position>
+                    <direction>0</direction>
+                    <w1>85.5</w1>
+                    <t1>86.75</t1>
+                    <w2>88.0</w2>
+                    <t2>89.25</t2>
+                    <E>90.5</E>
+                    <G>91.75</G>
+                    <Rho>93.0</Rho>
+                </Stiffener>
+            </deformation>
+            <vibration name="Schwingung 0">
+                <length>94.25</length>
+                <width>95.5</width>
+                <bcx>2</bcx>
+                <bcy>0</bcy>
+                <m>6</m>
+                <n>9</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>96.75</position>
+                    <direction>0</direction>
+                    <E>98.0</E>
+                    <I>99.25</I>
+                    <G>100.5</G>
+                    <J>101.75</J>
+                    <Rho>103.0</Rho>
+                    <A>104.25</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>105.5</position>
+                    <direction>1</direction>
+                    <w1>106.75</w1>
+                    <t1>108.0</t1>
+                    <E>109.25</E>
+                    <G>110.5</G>
+                    <Rho>111.75</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>113.0</position>
+                    <direction>0</direction>
+                    <w1>114.25</w1>
+                    <t1>115.5</t1>
+                    <w2>116.75</w2>
+                    <t2>118.0</t2>
+                    <E>119.25</E>
+                    <G>120.5</G>
+                    <Rho>121.75</Rho>
+                </Stiffener>
+            </vibration>
+            <lastplyfailure name="LPF 0">
+                <n_x>123.0</n_x>
+                <n_y>124.25</n_y>
+                <n_xy>125.5</n_xy>
+                <m_x>126.75</m_x>
+                <m_y>128.0</m_y>
+                <m_xy>129.25</m_xy>
+                <degradationFactor>130.5</degradationFactor>
+                <degradeAllOnFibreFailure>false</degradeAllOnFibreFailure>
+                <epsilon_crit>131.75</epsilon_crit>
+                <j_a>133.0</j_a>
+            </lastplyfailure>
+            <pressurevessel name="Druck 0">
+                <pressure>134.25</pressure>
+                <radius>135.5</radius>
+                <radiustype>0</radiustype>
+            </pressurevessel>
+            <springIn name="SpringIn 0">
+                <alphat_thick>136.75</alphat_thick>
+                <angle>138.0</angle>
+                <baseTemp>139.25</baseTemp>
+                <hardeningTemp>140.5</hardeningTemp>
+                <radius>141.75</radius>
+                <useAutoCalcAlphat_thick>true</useAutoCalcAlphat_thick>
+                <zeroDegAsCircumDir>false</zeroDegAsCircumDir>
+                <SpringInModel classname="de.elamx.clt.springin.SimpleRadfordSpringInModel" name="Modell">
+                </SpringInModel>
+            </springIn>
+            <cutout name="Ausschnitt 00">
+                <n_xx>143.0</n_xx>
+                <n_yy>144.25</n_yy>
+                <n_xy>145.5</n_xy>
+                <m_xx>146.75</m_xx>
+                <m_yy>148.0</m_yy>
+                <m_xy>149.25</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.EllipticalCutoutGeometry" name="Loch">
+                    <A>150.5</A>
+                    <B>151.75</B>
+                </CutoutGeometry>
+            </cutout>
+            <cutout name="Ausschnitt 01">
+                <n_xx>153.0</n_xx>
+                <n_yy>154.25</n_yy>
+                <n_xy>155.5</n_xy>
+                <m_xx>156.75</m_xx>
+                <m_yy>158.0</m_yy>
+                <m_xy>159.25</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.SquareCutoutGeometry" name="Loch">
+                    <A>160.5</A>
+                    <Terme>7</Terme>
+                </CutoutGeometry>
+            </cutout>
+            <calculation name="CLT 1">
+                <n_x>161.75</n_x>
+                <n_y>163.0</n_y>
+                <n_xy>164.25</n_xy>
+                <m_x>165.5</m_x>
+                <m_y>166.75</m_y>
+                <m_xy>168.0</m_xy>
+                <deltat>169.25</deltat>
+                <deltah>170.5</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>171.75</epsilon_x>
+                <epsilon_y>173.0</epsilon_y>
+                <gamma_xy>174.25</gamma_xy>
+                <kappa_x>175.5</kappa_x>
+                <kappa_y>176.75</kappa_y>
+                <kappa_xy>178.0</kappa_xy>
+            </calculation>
+            <buckling name="Beulen 1">
+                <n_x>179.25</n_x>
+                <n_y>180.5</n_y>
+                <n_xy>181.75</n_xy>
+                <length>183.0</length>
+                <width>184.25</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>185.5</position>
+                    <direction>0</direction>
+                    <E>186.75</E>
+                    <I>188.0</I>
+                    <G>189.25</G>
+                    <J>190.5</J>
+                    <Rho>191.75</Rho>
+                    <A>193.0</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>194.25</position>
+                    <direction>1</direction>
+                    <w1>195.5</w1>
+                    <t1>196.75</t1>
+                    <E>198.0</E>
+                    <G>199.25</G>
+                    <Rho>200.5</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>201.75</position>
+                    <direction>0</direction>
+                    <w1>203.0</w1>
+                    <t1>204.25</t1>
+                    <w2>205.5</w2>
+                    <t2>206.75</t2>
+                    <E>208.0</E>
+                    <G>209.25</G>
+                    <Rho>210.5</Rho>
+                </Stiffener>
+            </buckling>
+            <deformation name="Verformung 1">
+                <length>211.75</length>
+                <width>213.0</width>
+                <bcx>2</bcx>
+                <bcy>0</bcy>
+                <m>6</m>
+                <n>9</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>214.25</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>215.5</xposition>
+                    <yposition>216.75</yposition>
+                    <force>218.0</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>219.25</xposition>
+                    <yposition>220.5</yposition>
+                    <force>221.75</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>223.0</force>
+                </surfaceLoad_const_full>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>224.25</position>
+                    <direction>0</direction>
+                    <E>225.5</E>
+                    <I>226.75</I>
+                    <G>228.0</G>
+                    <J>229.25</J>
+                    <Rho>230.5</Rho>
+                    <A>231.75</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>233.0</position>
+                    <direction>1</direction>
+                    <w1>234.25</w1>
+                    <t1>235.5</t1>
+                    <E>236.75</E>
+                    <G>238.0</G>
+                    <Rho>239.25</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>240.5</position>
+                    <direction>0</direction>
+                    <w1>241.75</w1>
+                    <t1>243.0</t1>
+                    <w2>244.25</w2>
+                    <t2>245.5</t2>
+                    <E>246.75</E>
+                    <G>248.0</G>
+                    <Rho>249.25</Rho>
+                </Stiffener>
+            </deformation>
+            <vibration name="Schwingung 1">
+                <length>250.5</length>
+                <width>251.75</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>7</m>
+                <n>10</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>253.0</position>
+                    <direction>0</direction>
+                    <E>254.25</E>
+                    <I>255.5</I>
+                    <G>256.75</G>
+                    <J>258.0</J>
+                    <Rho>259.25</Rho>
+                    <A>260.5</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>261.75</position>
+                    <direction>1</direction>
+                    <w1>263.0</w1>
+                    <t1>264.25</t1>
+                    <E>265.5</E>
+                    <G>266.75</G>
+                    <Rho>268.0</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>269.25</position>
+                    <direction>0</direction>
+                    <w1>270.5</w1>
+                    <t1>271.75</t1>
+                    <w2>273.0</w2>
+                    <t2>274.25</t2>
+                    <E>275.5</E>
+                    <G>276.75</G>
+                    <Rho>278.0</Rho>
+                </Stiffener>
+            </vibration>
+            <lastplyfailure name="LPF 1">
+                <n_x>279.25</n_x>
+                <n_y>280.5</n_y>
+                <n_xy>281.75</n_xy>
+                <m_x>283.0</m_x>
+                <m_y>284.25</m_y>
+                <m_xy>285.5</m_xy>
+                <degradationFactor>286.75</degradationFactor>
+                <degradeAllOnFibreFailure>true</degradeAllOnFibreFailure>
+                <epsilon_crit>288.0</epsilon_crit>
+                <j_a>289.25</j_a>
+            </lastplyfailure>
+            <pressurevessel name="Druck 1">
+                <pressure>290.5</pressure>
+                <radius>291.75</radius>
+                <radiustype>1</radiustype>
+            </pressurevessel>
+            <springIn name="SpringIn 1">
+                <alphat_thick>293.0</alphat_thick>
+                <angle>294.25</angle>
+                <baseTemp>295.5</baseTemp>
+                <hardeningTemp>296.75</hardeningTemp>
+                <radius>298.0</radius>
+                <useAutoCalcAlphat_thick>false</useAutoCalcAlphat_thick>
+                <zeroDegAsCircumDir>true</zeroDegAsCircumDir>
+                <SpringInModel classname="de.elamx.clt.springin.additionalmodels.EnhancedRadfordSpringInModel" name="Modell">
+                    <eps_cr>299.25</eps_cr>
+                    <eps_cu>300.5</eps_cu>
+                </SpringInModel>
+            </springIn>
+            <cutout name="Ausschnitt 10">
+                <n_xx>301.75</n_xx>
+                <n_yy>303.0</n_yy>
+                <n_xy>304.25</n_xy>
+                <m_xx>305.5</m_xx>
+                <m_yy>306.75</m_yy>
+                <m_xy>308.0</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.cutout.CircularCutoutGeometry" name="Loch">
+                    <A>309.25</A>
+                </CutoutGeometry>
+            </cutout>
+            <cutout name="Ausschnitt 11">
+                <n_xx>310.5</n_xx>
+                <n_yy>311.75</n_yy>
+                <n_xy>313.0</n_xy>
+                <m_xx>314.25</m_xx>
+                <m_yy>315.5</m_yy>
+                <m_xy>316.75</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.RectangularCutoutGeometry" name="Loch">
+                    <A>318.0</A>
+                    <B>319.25</B>
+                    <Terme>7</Terme>
+                </CutoutGeometry>
+            </cutout>
+        </laminate>
+        <laminate invert_z="true" name="Laminat 1" offset="0.25" symmetric="true" uuid="22222222-0000-0000-0000-000000000001" with_middle_layer="false">
+            <layer name="Lage 0 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0001-000000000000">
+                <thickness>320.5</thickness>
+                <angle>-84.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Lage 1 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0001-000000000001">
+                <thickness>321.75</thickness>
+                <angle>-44.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.addFailureCriteria.TsaiWu</criterion>
+            </layer>
+            <layer name="Lage 2 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0001-000000000002">
+                <thickness>323.0</thickness>
+                <angle>-4.5</angle>
+                <material>11111111-0000-0000-0000-000000000002</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <calculation name="CLT 0">
+                <n_x>324.25</n_x>
+                <n_y>325.5</n_y>
+                <n_xy>326.75</n_xy>
+                <m_x>328.0</m_x>
+                <m_y>329.25</m_y>
+                <m_xy>330.5</m_xy>
+                <deltat>331.75</deltat>
+                <deltah>333.0</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>334.25</epsilon_x>
+                <epsilon_y>335.5</epsilon_y>
+                <gamma_xy>336.75</gamma_xy>
+                <kappa_x>338.0</kappa_x>
+                <kappa_y>339.25</kappa_y>
+                <kappa_xy>340.5</kappa_xy>
+            </calculation>
+            <buckling name="Beulen 0">
+                <n_x>341.75</n_x>
+                <n_y>343.0</n_y>
+                <n_xy>344.25</n_xy>
+                <length>345.5</length>
+                <width>346.75</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>4</m>
+                <n>7</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>348.0</position>
+                    <direction>0</direction>
+                    <E>349.25</E>
+                    <I>350.5</I>
+                    <G>351.75</G>
+                    <J>353.0</J>
+                    <Rho>354.25</Rho>
+                    <A>355.5</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>356.75</position>
+                    <direction>1</direction>
+                    <w1>358.0</w1>
+                    <t1>359.25</t1>
+                    <E>360.5</E>
+                    <G>361.75</G>
+                    <Rho>363.0</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>364.25</position>
+                    <direction>0</direction>
+                    <w1>365.5</w1>
+                    <t1>366.75</t1>
+                    <w2>368.0</w2>
+                    <t2>369.25</t2>
+                    <E>370.5</E>
+                    <G>371.75</G>
+                    <Rho>373.0</Rho>
+                </Stiffener>
+            </buckling>
+            <deformation name="Verformung 0">
+                <length>374.25</length>
+                <width>375.5</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>376.75</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>378.0</xposition>
+                    <yposition>379.25</yposition>
+                    <force>380.5</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>381.75</xposition>
+                    <yposition>383.0</yposition>
+                    <force>384.25</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>385.5</force>
+                </surfaceLoad_const_full>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>386.75</position>
+                    <direction>0</direction>
+                    <E>388.0</E>
+                    <I>389.25</I>
+                    <G>390.5</G>
+                    <J>391.75</J>
+                    <Rho>393.0</Rho>
+                    <A>394.25</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>395.5</position>
+                    <direction>1</direction>
+                    <w1>396.75</w1>
+                    <t1>398.0</t1>
+                    <E>399.25</E>
+                    <G>400.5</G>
+                    <Rho>401.75</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>403.0</position>
+                    <direction>0</direction>
+                    <w1>404.25</w1>
+                    <t1>405.5</t1>
+                    <w2>406.75</w2>
+                    <t2>408.0</t2>
+                    <E>409.25</E>
+                    <G>410.5</G>
+                    <Rho>411.75</Rho>
+                </Stiffener>
+            </deformation>
+            <vibration name="Schwingung 0">
+                <length>413.0</length>
+                <width>414.25</width>
+                <bcx>2</bcx>
+                <bcy>0</bcy>
+                <m>6</m>
+                <n>9</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>415.5</position>
+                    <direction>0</direction>
+                    <E>416.75</E>
+                    <I>418.0</I>
+                    <G>419.25</G>
+                    <J>420.5</J>
+                    <Rho>421.75</Rho>
+                    <A>423.0</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>424.25</position>
+                    <direction>1</direction>
+                    <w1>425.5</w1>
+                    <t1>426.75</t1>
+                    <E>428.0</E>
+                    <G>429.25</G>
+                    <Rho>430.5</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>431.75</position>
+                    <direction>0</direction>
+                    <w1>433.0</w1>
+                    <t1>434.25</t1>
+                    <w2>435.5</w2>
+                    <t2>436.75</t2>
+                    <E>438.0</E>
+                    <G>439.25</G>
+                    <Rho>440.5</Rho>
+                </Stiffener>
+            </vibration>
+            <lastplyfailure name="LPF 0">
+                <n_x>441.75</n_x>
+                <n_y>443.0</n_y>
+                <n_xy>444.25</n_xy>
+                <m_x>445.5</m_x>
+                <m_y>446.75</m_y>
+                <m_xy>448.0</m_xy>
+                <degradationFactor>449.25</degradationFactor>
+                <degradeAllOnFibreFailure>false</degradeAllOnFibreFailure>
+                <epsilon_crit>450.5</epsilon_crit>
+                <j_a>451.75</j_a>
+            </lastplyfailure>
+            <pressurevessel name="Druck 0">
+                <pressure>453.0</pressure>
+                <radius>454.25</radius>
+                <radiustype>0</radiustype>
+            </pressurevessel>
+            <springIn name="SpringIn 0">
+                <alphat_thick>455.5</alphat_thick>
+                <angle>456.75</angle>
+                <baseTemp>458.0</baseTemp>
+                <hardeningTemp>459.25</hardeningTemp>
+                <radius>460.5</radius>
+                <useAutoCalcAlphat_thick>true</useAutoCalcAlphat_thick>
+                <zeroDegAsCircumDir>false</zeroDegAsCircumDir>
+                <SpringInModel classname="de.elamx.clt.springin.SimpleRadfordSpringInModel" name="Modell">
+                </SpringInModel>
+            </springIn>
+            <cutout name="Ausschnitt 00">
+                <n_xx>461.75</n_xx>
+                <n_yy>463.0</n_yy>
+                <n_xy>464.25</n_xy>
+                <m_xx>465.5</m_xx>
+                <m_yy>466.75</m_yy>
+                <m_xy>468.0</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.EllipticalCutoutGeometry" name="Loch">
+                    <A>469.25</A>
+                    <B>470.5</B>
+                </CutoutGeometry>
+            </cutout>
+            <cutout name="Ausschnitt 01">
+                <n_xx>471.75</n_xx>
+                <n_yy>473.0</n_yy>
+                <n_xy>474.25</n_xy>
+                <m_xx>475.5</m_xx>
+                <m_yy>476.75</m_yy>
+                <m_xy>478.0</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.SquareCutoutGeometry" name="Loch">
+                    <A>479.25</A>
+                    <Terme>7</Terme>
+                </CutoutGeometry>
+            </cutout>
+            <calculation name="CLT 1">
+                <n_x>480.5</n_x>
+                <n_y>481.75</n_y>
+                <n_xy>483.0</n_xy>
+                <m_x>484.25</m_x>
+                <m_y>485.5</m_y>
+                <m_xy>486.75</m_xy>
+                <deltat>488.0</deltat>
+                <deltah>489.25</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>490.5</epsilon_x>
+                <epsilon_y>491.75</epsilon_y>
+                <gamma_xy>493.0</gamma_xy>
+                <kappa_x>494.25</kappa_x>
+                <kappa_y>495.5</kappa_y>
+                <kappa_xy>496.75</kappa_xy>
+            </calculation>
+            <buckling name="Beulen 1">
+                <n_x>498.0</n_x>
+                <n_y>499.25</n_y>
+                <n_xy>500.5</n_xy>
+                <length>501.75</length>
+                <width>503.0</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>504.25</position>
+                    <direction>0</direction>
+                    <E>505.5</E>
+                    <I>506.75</I>
+                    <G>508.0</G>
+                    <J>509.25</J>
+                    <Rho>510.5</Rho>
+                    <A>511.75</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>513.0</position>
+                    <direction>1</direction>
+                    <w1>514.25</w1>
+                    <t1>515.5</t1>
+                    <E>516.75</E>
+                    <G>518.0</G>
+                    <Rho>519.25</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>520.5</position>
+                    <direction>0</direction>
+                    <w1>521.75</w1>
+                    <t1>523.0</t1>
+                    <w2>524.25</w2>
+                    <t2>525.5</t2>
+                    <E>526.75</E>
+                    <G>528.0</G>
+                    <Rho>529.25</Rho>
+                </Stiffener>
+            </buckling>
+            <deformation name="Verformung 1">
+                <length>530.5</length>
+                <width>531.75</width>
+                <bcx>2</bcx>
+                <bcy>0</bcy>
+                <m>6</m>
+                <n>9</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>533.0</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>534.25</xposition>
+                    <yposition>535.5</yposition>
+                    <force>536.75</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>538.0</xposition>
+                    <yposition>539.25</yposition>
+                    <force>540.5</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>541.75</force>
+                </surfaceLoad_const_full>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>543.0</position>
+                    <direction>0</direction>
+                    <E>544.25</E>
+                    <I>545.5</I>
+                    <G>546.75</G>
+                    <J>548.0</J>
+                    <Rho>549.25</Rho>
+                    <A>550.5</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>551.75</position>
+                    <direction>1</direction>
+                    <w1>553.0</w1>
+                    <t1>554.25</t1>
+                    <E>555.5</E>
+                    <G>556.75</G>
+                    <Rho>558.0</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>559.25</position>
+                    <direction>0</direction>
+                    <w1>560.5</w1>
+                    <t1>561.75</t1>
+                    <w2>563.0</w2>
+                    <t2>564.25</t2>
+                    <E>565.5</E>
+                    <G>566.75</G>
+                    <Rho>568.0</Rho>
+                </Stiffener>
+            </deformation>
+            <vibration name="Schwingung 1">
+                <length>569.25</length>
+                <width>570.5</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>7</m>
+                <n>10</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+                <Stiffener classname="de.elamx.clt.plateui.stiffenerui.DefaultStiffenerProperties" name="S1">
+                    <position>571.75</position>
+                    <direction>0</direction>
+                    <E>573.0</E>
+                    <I>574.25</I>
+                    <G>575.5</G>
+                    <J>576.75</J>
+                    <Rho>578.0</Rho>
+                    <A>579.25</A>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.I_StiffenerProperties" name="S2">
+                    <position>580.5</position>
+                    <direction>1</direction>
+                    <w1>581.75</w1>
+                    <t1>583.0</t1>
+                    <E>584.25</E>
+                    <G>585.5</G>
+                    <Rho>586.75</Rho>
+                </Stiffener>
+                <Stiffener classname="de.elamx.clt.plate.AdditionalStiffeners.T_StiffenerProperties" name="S3">
+                    <position>588.0</position>
+                    <direction>0</direction>
+                    <w1>589.25</w1>
+                    <t1>590.5</t1>
+                    <w2>591.75</w2>
+                    <t2>593.0</t2>
+                    <E>594.25</E>
+                    <G>595.5</G>
+                    <Rho>596.75</Rho>
+                </Stiffener>
+            </vibration>
+            <lastplyfailure name="LPF 1">
+                <n_x>598.0</n_x>
+                <n_y>599.25</n_y>
+                <n_xy>600.5</n_xy>
+                <m_x>601.75</m_x>
+                <m_y>603.0</m_y>
+                <m_xy>604.25</m_xy>
+                <degradationFactor>605.5</degradationFactor>
+                <degradeAllOnFibreFailure>true</degradeAllOnFibreFailure>
+                <epsilon_crit>606.75</epsilon_crit>
+                <j_a>608.0</j_a>
+            </lastplyfailure>
+            <pressurevessel name="Druck 1">
+                <pressure>609.25</pressure>
+                <radius>610.5</radius>
+                <radiustype>1</radiustype>
+            </pressurevessel>
+            <springIn name="SpringIn 1">
+                <alphat_thick>611.75</alphat_thick>
+                <angle>613.0</angle>
+                <baseTemp>614.25</baseTemp>
+                <hardeningTemp>615.5</hardeningTemp>
+                <radius>616.75</radius>
+                <useAutoCalcAlphat_thick>false</useAutoCalcAlphat_thick>
+                <zeroDegAsCircumDir>true</zeroDegAsCircumDir>
+                <SpringInModel classname="de.elamx.clt.springin.additionalmodels.EnhancedRadfordSpringInModel" name="Modell">
+                    <eps_cr>618.0</eps_cr>
+                    <eps_cu>619.25</eps_cu>
+                </SpringInModel>
+            </springIn>
+            <cutout name="Ausschnitt 10">
+                <n_xx>620.5</n_xx>
+                <n_yy>621.75</n_yy>
+                <n_xy>623.0</n_xy>
+                <m_xx>624.25</m_xx>
+                <m_yy>625.5</m_yy>
+                <m_xy>626.75</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.cutout.CircularCutoutGeometry" name="Loch">
+                    <A>628.0</A>
+                </CutoutGeometry>
+            </cutout>
+            <cutout name="Ausschnitt 11">
+                <n_xx>629.25</n_xx>
+                <n_yy>630.5</n_yy>
+                <n_xy>631.75</n_xy>
+                <m_xx>633.0</m_xx>
+                <m_yy>634.25</m_yy>
+                <m_xy>635.5</m_xy>
+                <val>181</val>
+                <CutoutGeometry classname="de.elamx.clt.plate.AdditionalCutoutGeometries.RectangularCutoutGeometry" name="Loch">
+                    <A>636.75</A>
+                    <B>638.0</B>
+                    <Terme>7</Terme>
+                </CutoutGeometry>
+            </cutout>
+        </laminate>
+        <laminate invert_z="false" name="Laminat 2" offset="0.5" symmetric="true" uuid="22222222-0000-0000-0000-000000000002" with_middle_layer="true">
+            <layer name="Lage 0 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0002-000000000000">
+                <thickness>639.25</thickness>
+                <angle>-83.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Lage 1 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0002-000000000001">
+                <thickness>640.5</thickness>
+                <angle>-43.5</angle>
+                <material>11111111-0000-0000-0000-000000000001</material>
+                <criterion>de.elamx.laminate.addFailureCriteria.TsaiWu</criterion>
+            </layer>
+            <layer name="Lage 2 &amp; &lt;x&gt;" uuid="33333333-0000-0000-0002-000000000002">
+                <thickness>641.75</thickness>
+                <angle>-3.5</angle>
+                <material>11111111-0000-0000-0000-000000000002</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+        </laminate>
+    </laminates>
+    <materials>
+        <material class="de.elamx.laminate.DefaultMaterial" name="Werkstoff 1" uuid="11111111-0000-0000-0000-000000000001">
+            <Epar>643.0</Epar>
+            <Enor>644.25</Enor>
+            <nue12>645.5</nue12>
+            <G>646.75</G>
+            <G13>648.0</G13>
+            <G23>649.25</G23>
+            <rho>650.5</rho>
+            <alphaTPar>651.75</alphaTPar>
+            <alphaTNor>653.0</alphaTNor>
+            <betaPar>654.25</betaPar>
+            <betaNor>655.5</betaNor>
+            <RParTen>656.75</RParTen>
+            <RParCom>658.0</RParCom>
+            <RNorTen>659.25</RNorTen>
+            <RNorCom>660.5</RNorCom>
+            <RShear>661.75</RShear>
+        </material>
+        <material class="de.elamx.micromechanics.MicroMechanicMaterial" name="Mikro" uuid="11111111-0000-0000-0000-000000000002">
+            <fibre>44444444-0000-0000-0000-000000000001</fibre>
+            <matrix>55555555-0000-0000-0000-000000000001</matrix>
+            <phi>0.6</phi>
+            <Epar>663.0</Epar>
+            <Enor>664.25</Enor>
+            <nue12>665.5</nue12>
+            <G>666.75</G>
+            <G13>668.0</G13>
+            <G23>669.25</G23>
+            <rho>694.0</rho>
+            <alphaTPar>671.75</alphaTPar>
+            <alphaTNor>673.0</alphaTNor>
+            <betaPar>674.25</betaPar>
+            <betaNor>675.5</betaNor>
+            <RParTen>676.75</RParTen>
+            <RParCom>678.0</RParCom>
+            <RNorTen>679.25</RNorTen>
+            <RNorCom>680.5</RNorCom>
+            <RShear>681.75</RShear>
+            <Epar_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Epar_micromechmodel>
+            <Enor_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Enor_micromechmodel>
+            <Nue12_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Nue12_micromechmodel>
+            <G_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</G_micromechmodel>
+        </material>
+    </materials>
+    <fibres>
+        <fibre class="de.elamx.micromechanics.Fiber" name="Faser" uuid="44444444-0000-0000-0000-000000000001">
+            <Epar>683.0</Epar>
+            <Enor>684.25</Enor>
+            <nue12>685.5</nue12>
+            <G>686.75</G>
+            <G13>688.0</G13>
+            <G23>689.25</G23>
+            <rho>690.5</rho>
+            <alphaTPar>691.75</alphaTPar>
+            <alphaTNor>693.0</alphaTNor>
+            <betaPar>694.25</betaPar>
+            <betaNor>695.5</betaNor>
+        </fibre>
+    </fibres>
+    <matrices>
+        <matrix class="de.elamx.micromechanics.Matrix" name="Harz" uuid="55555555-0000-0000-0000-000000000001">
+            <E>696.75</E>
+            <nue>698.0</nue>
+            <rho>699.25</rho>
+            <alpha>700.5</alpha>
+            <beta>701.75</beta>
+        </matrix>
+    </matrices>
+    <optimizations>
+        <optimization name="Optimierung 0">
+            <angletype>1</angletype>
+            <optimizer>de.elamx.clt.optimization.hauffe.HauffeOptimizer</optimizer>
+            <thickness>703.0</thickness>
+            <material>11111111-0000-0000-0000-000000000001</material>
+            <criterion>de.elamx.laminate.failure.Puck</criterion>
+            <symmetriclaminat>false</symmetriclaminat>
+            <angles number="3">
+                <angle0>704.25</angle0>
+                <angle1>705.5</angle1>
+                <angle2>706.75</angle2>
+            </angles>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.plate.MinimalBucklingReserveFactorImpl">
+                <n_x>708.0</n_x>
+                <n_y>709.25</n_y>
+                <n_xy>710.5</n_xy>
+                <length>711.75</length>
+                <width>713.0</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>4</m>
+                <n>7</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.optimization.MinimalReserveFactorImplementation">
+                <n_x>714.25</n_x>
+                <n_y>715.5</n_y>
+                <n_xy>716.75</n_xy>
+                <m_x>718.0</m_x>
+                <m_y>719.25</m_y>
+                <m_xy>720.5</m_xy>
+                <deltat>721.75</deltat>
+                <deltah>723.0</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>724.25</epsilon_x>
+                <epsilon_y>725.5</epsilon_y>
+                <gamma_xy>726.75</gamma_xy>
+                <kappa_x>728.0</kappa_x>
+                <kappa_y>729.25</kappa_y>
+                <kappa_xy>730.5</kappa_xy>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.plate.MinimalDeformationReserveFactorImpl">
+                <length>731.75</length>
+                <width>733.0</width>
+                <bcx>0</bcx>
+                <bcy>1</bcy>
+                <m>4</m>
+                <n>7</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>734.25</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>735.5</xposition>
+                    <yposition>736.75</yposition>
+                    <force>738.0</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>739.25</xposition>
+                    <yposition>740.5</yposition>
+                    <force>741.75</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>743.0</force>
+                </surfaceLoad_const_full>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.pressurevessel.optimization.MinimalReserveFactorImplementation">
+                <pressure>744.25</pressure>
+                <radius>745.5</radius>
+                <radiustype>0</radiustype>
+            </minimalReserverFactorCalculator>
+        </optimization>
+        <optimization name="Optimierung 1">
+            <angletype>2</angletype>
+            <optimizer>de.elamx.clt.optimization.sda.SequentialDecisionApproach</optimizer>
+            <thickness>746.75</thickness>
+            <material>11111111-0000-0000-0000-000000000001</material>
+            <criterion>de.elamx.laminate.failure.Puck</criterion>
+            <symmetriclaminat>true</symmetriclaminat>
+            <angles number="3">
+                <angle0>748.0</angle0>
+                <angle1>749.25</angle1>
+                <angle2>750.5</angle2>
+            </angles>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.plate.MinimalBucklingReserveFactorImpl">
+                <n_x>751.75</n_x>
+                <n_y>753.0</n_y>
+                <n_xy>754.25</n_xy>
+                <length>755.5</length>
+                <width>756.75</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.optimization.MinimalReserveFactorImplementation">
+                <n_x>758.0</n_x>
+                <n_y>759.25</n_y>
+                <n_xy>760.5</n_xy>
+                <m_x>761.75</m_x>
+                <m_y>763.0</m_y>
+                <m_xy>764.25</m_xy>
+                <deltat>765.5</deltat>
+                <deltah>766.75</deltah>
+                <useStrain0>true</useStrain0>
+                <useStrain1>false</useStrain1>
+                <useStrain2>false</useStrain2>
+                <useStrain3>false</useStrain3>
+                <useStrain4>true</useStrain4>
+                <useStrain5>false</useStrain5>
+                <epsilon_x>768.0</epsilon_x>
+                <epsilon_y>769.25</epsilon_y>
+                <gamma_xy>770.5</gamma_xy>
+                <kappa_x>771.75</kappa_x>
+                <kappa_y>773.0</kappa_y>
+                <kappa_xy>774.25</kappa_xy>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.plate.MinimalDeformationReserveFactorImpl">
+                <length>775.5</length>
+                <width>776.75</width>
+                <bcx>1</bcx>
+                <bcy>2</bcy>
+                <m>5</m>
+                <n>8</n>
+                <dmatrixservice>de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl</dmatrixservice>
+                <maxDisplacement>778.0</maxDisplacement>
+                <pointload name="Punkt 0">
+                    <xposition>779.25</xposition>
+                    <yposition>780.5</yposition>
+                    <force>781.75</force>
+                </pointload>
+                <pointload name="Punkt 1">
+                    <xposition>783.0</xposition>
+                    <yposition>784.25</yposition>
+                    <force>785.5</force>
+                </pointload>
+                <surfaceLoad_const_full name="Flaeche">
+                    <force>786.75</force>
+                </surfaceLoad_const_full>
+            </minimalReserverFactorCalculator>
+            <minimalReserverFactorCalculator classname="de.elamx.clt.pressurevessel.optimization.MinimalReserveFactorImplementation">
+                <pressure>788.0</pressure>
+                <radius>789.25</radius>
+                <radiustype>1</radiustype>
+            </minimalReserverFactorCalculator>
+        </optimization>
+    </optimizations>
+</elamx>

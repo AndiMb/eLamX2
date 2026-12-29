@@ -28,15 +28,13 @@ package de.elamx.clt.cutoutui;
 import de.elamx.clt.cutout.CutoutGeometry;
 import de.elamx.clt.cutout.CutoutGeometry.Property;
 import de.elamx.clt.cutout.CutoutInput;
-import java.lang.reflect.InvocationTargetException;
-import java.util.HashMap;
-import org.openide.util.Exceptions;
+import de.elamx.filesupport.LoadReport;
+import de.elamx.filesupport.PropertyValues;
+import de.elamx.filesupport.SavedClass;
+import de.elamx.filesupport.XmlValues;
 import org.openide.util.Lookup;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -52,91 +50,22 @@ public class LoadSaveCutoutGeometry {
     }
 
     private static void load(Element elem, CutoutInput input) {
-        NodeList propList = elem.getElementsByTagName(CUTOUTGEOMETRY_ELEMENT);
-        if (propList.getLength() > 0) {
-
-            HashMap<String, CutoutGeometry> serviceMap = new HashMap<>();
-            for (CutoutGeometry s: Lookup.getDefault().lookupAll(CutoutGeometry.class)){
-                serviceMap.put(s.getClass().getName(), s);
+        for (Element propElem : XmlValues.getElements(elem, CUTOUTGEOMETRY_ELEMENT)) {
+            String className = propElem.getAttribute("classname");
+            CutoutGeometry cg = SavedClass.find(Lookup.getDefault().lookupAll(CutoutGeometry.class), className);
+            if (cg == null) {
+                LoadReport.addSkipped(propElem, className);
+                continue;
             }
-            
-            for (int jj = 0; jj < propList.getLength(); jj++) {
-                org.w3c.dom.Node propNode = propList.item(jj);
-                if (propNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element propElem = (Element) propNode;
-                    String className = propElem.getAttribute("classname");
-                    
-                    Object sObject = serviceMap.get(className);
-                    
-                    if (sObject == null){
-                        continue;
-                    }
-                    
-                    CutoutGeometry cg = ((CutoutGeometry)sObject).getCopy();
-                    
-                    String propName = propElem.getAttribute(NAME_TAG);
-                    cg.setName(propName);
-                    
-                    for (Property p : cg.getPropertyDefinitions()) {
-                        if (p.getCl().getName().equals(double.class.getName())) {
-
-                            try {
-                                String methodeName = "set";
-                                methodeName += p.getName().substring(0, 1).toUpperCase();
-                                if (p.getName().length() > 1) {
-                                    methodeName += p.getName().substring(1);
-                                }
-
-                                java.lang.reflect.Method method = cg.getClass().getMethod(methodeName, double.class);
-                                
-                                if (method == null){continue;}
-
-                                String value = getTagValue(p.getName(), propElem);
-                                double val = 0.0;
-                                if (value != null){val = Double.parseDouble(value);}
-                                method.invoke(cg, val);
-                            } catch (SecurityException | NoSuchMethodException | IllegalArgumentException | IllegalAccessException | InvocationTargetException e) {
-                                Exceptions.printStackTrace(e);
-                            }
-                        }else if (p.getCl().getName().equals(int.class.getName())) {
-                            
-                            try {
-                                String methodeName = "set";
-                                methodeName += p.getName().substring(0, 1).toUpperCase();
-                                if (p.getName().length() > 1) {
-                                    methodeName += p.getName().substring(1);
-                                }
-
-                                java.lang.reflect.Method method = cg.getClass().getMethod(methodeName, int.class);
-                                
-                                if (method == null){continue;}
-
-                                String value = getTagValue(p.getName(), propElem);
-                                
-                                int val = 0;
-                                if (value != null){val = Integer.parseInt(value);}
-                                method.invoke(cg, val);
-                            } catch (SecurityException | NoSuchMethodException | IllegalArgumentException | IllegalAccessException | InvocationTargetException e) {
-                                Exceptions.printStackTrace(e);
-                            }
-                        }
-                    }
-                    input.setCutoutGeometry(cg);
-                }
+            cg = cg.getCopy();
+            cg.setName(propElem.getAttribute(NAME_TAG));
+            for (Property p : cg.getPropertyDefinitions()) {
+                PropertyValues.load(propElem, cg, p.getName(), p.getCl());
             }
+            input.setCutoutGeometry(cg);
         }
     }
     
-    private static String getTagValue(String sTag, Element eElement) {
-        Node n = eElement.getElementsByTagName(sTag).item(0);
-        
-        if (n == null) return null;
-
-        org.w3c.dom.Node nValue = n.getChildNodes().item(0);
-
-        return nValue.getNodeValue();
-    }
-
     public static void storeCutoutGeometry(Document doc, Element dataElement, CutoutInput input) {
         store(doc, dataElement, input.getCutoutGeometry());
     }
@@ -144,70 +73,13 @@ public class LoadSaveCutoutGeometry {
     private static void store(Document doc, Element dataElement, CutoutGeometry serv) {
 
         Element propElem = doc.createElement(CUTOUTGEOMETRY_ELEMENT);
-
-        Attr attr = doc.createAttribute(NAME_TAG);
-        attr.setValue(serv.getName());
-        propElem.setAttributeNode(attr);
-        attr = doc.createAttribute("classname");
-        attr.setValue(serv.getClass().getName());
-        propElem.setAttributeNode(attr);
+        propElem.setAttribute(NAME_TAG, serv.getName());
+        propElem.setAttribute("classname", serv.getClass().getName());
 
         for (Property p : serv.getPropertyDefinitions()) {
-            if (p.getCl().getName().equals(double.class.getName())) {
-
-                java.lang.reflect.Method method = null;
-                try {
-                    String methodeName = "get";
-                    methodeName += p.getName().substring(0, 1).toUpperCase();
-                    if (p.getName().length() > 1) {
-                        methodeName += p.getName().substring(1);
-                    }
-
-                    method = serv.getClass().getMethod(methodeName);
-                } catch (SecurityException | NoSuchMethodException e) {
-                    Exceptions.printStackTrace(e);
-                }
-                if (method == null){
-                    continue;
-                }
-
-                try {
-                    addValue(doc, p.getName(), ((Double) method.invoke(serv)).toString(), propElem);
-                } catch (IllegalArgumentException | IllegalAccessException | InvocationTargetException e) {
-                    Exceptions.printStackTrace(e);
-                }
-            }else if (p.getCl().getName().equals(int.class.getName())) {
-
-                java.lang.reflect.Method method = null;
-                
-                try {
-                    String methodeName = "get";
-                    methodeName += p.getName().substring(0, 1).toUpperCase();
-                    if (p.getName().length() > 1) {
-                        methodeName += p.getName().substring(1);
-                    }
-                    method = serv.getClass().getMethod(methodeName);
-                } catch (SecurityException | NoSuchMethodException e) {
-                    Exceptions.printStackTrace(e);
-                }
-                
-                if (method == null){continue;}
-
-                try {
-                    addValue(doc, p.getName(), ((Integer) method.invoke(serv)).toString(), propElem);
-                } catch (IllegalArgumentException | IllegalAccessException | InvocationTargetException e) {
-                    Exceptions.printStackTrace(e);
-                }
-            }
+            PropertyValues.store(doc, propElem, serv, p.getName(), p.getCl());
         }
 
         dataElement.appendChild(propElem);
     }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-    
 }
