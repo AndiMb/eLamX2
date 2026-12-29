@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling;
 
+import de.elamx.clt.plateui.LoadSaveAnsatz;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plateui.stiffenerui.LoadSaveDMatrixService;
 import de.elamx.clt.plateui.stiffenerui.LoadSaveStiffeners;
@@ -76,6 +77,9 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         input.setDMatrixService(LoadSaveDMatrixService.loadDMatrixService(BucklingElement));
 
+        LoadSaveAnsatz.load(BucklingElement, input);
+        input.setStiffenerLoad(XmlValues.getBoolean(BucklingElement, "stiffenerLoad", false));
+
         LoadSaveStiffeners.loadStiffeners(BucklingElement, input);
 
         return input;
@@ -116,5 +120,10 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         XmlValues.add(doc, dataElement, "n", input.getN());
 
         LoadSaveDMatrixService.storeDMatrixService(doc, dataElement, input.getDMatrixService());
+
+        LoadSaveAnsatz.store(doc, dataElement, input);
+        if (input.isStiffenerLoad()) {
+            XmlValues.add(doc, dataElement, "stiffenerLoad", true);
+        }
     }
 }

@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.vibration;
 
+import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
@@ -327,6 +328,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcx()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcy()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>"
+                + AnsatzComboBox.getHtmlLine(input.getAnsatz())
                 + NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + df.format(data.getResult().getFrequencies()[eigenvalueComboBox.getSelectedIndex()]) + "<br>"
                 + "</html>");
         l.setFont(jLabel1.getFont());

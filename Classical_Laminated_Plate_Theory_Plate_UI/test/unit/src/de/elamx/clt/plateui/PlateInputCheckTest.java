@@ -26,13 +26,17 @@
 package de.elamx.clt.plateui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.DeformationInput;
+import de.elamx.clt.plate.Input;
 import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Stiffener.Properties.DefaultStiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
+import de.elamx.clt.plate.VibrationInput;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
@@ -81,6 +85,28 @@ public class PlateInputCheckTest {
         input.setM(10);
         input.setN(4);
         assertEquals(1, warnings());
+    }
+
+    /** Beweglich sind auch Platten mit nur einem gelenkigen Rand. Schwingen können sie trotzdem. */
+    @Test
+    public void movablePlates() {
+        assertEquals(Ansatz.LEGENDRE, input.getAnsatz());
+        for (int[] bc : new int[][]{{3, 3}, {3, 5}, {5, 3}}) {
+            VibrationInput vibration = new VibrationInput();
+            for (Input plate : new Input[]{input, vibration}) {
+                plate.setBcx(bc[0]);
+                plate.setBcy(bc[1]);
+            }
+            PlateWindowsTest.MESSAGES.clear();
+            assertFalse(PlateInputCheck.check(input, laminate));
+            assertEquals(1, PlateWindowsTest.MESSAGES.size());
+            assertTrue(PlateInputCheck.check(vibration, laminate));
+        }
+        VibrationInput beam = new VibrationInput();
+        beam.setAnsatz(Ansatz.BEAM);
+        beam.setBcx(3);
+        beam.setBcy(3);
+        assertFalse(PlateInputCheck.check(beam, laminate));
     }
 
     private DefaultStiffenerProperties stiffener(int direction, double position) {

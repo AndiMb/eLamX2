@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.deformation;
 
+import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
@@ -462,6 +463,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcx()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcy()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel8.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>"
+                + AnsatzComboBox.getHtmlLine(input.getAnsatz())
                 + NbBundle.getMessage(ResultPanel.class, "ResultPanel.resultTypeLabel.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + resultTypeComboBox.getSelectedItem().toString().replaceAll("<html>", "").replaceAll("</html>", "") + "<br>"
                 + (resultTypeComboBox.getSelectedIndex() != 0
                 ? NbBundle.getMessage(ResultPanel.class, "ResultPanel.layerNumberLabel.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + layerNumberComboBox.getSelectedItem().toString().replaceAll("<html>", "").replaceAll("</html>", "") + "<br>"

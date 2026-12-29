@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling;
 
+import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
@@ -354,6 +355,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel6.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " +  GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNy()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel7.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " +  GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNxy()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel8.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>" +
+                AnsatzComboBox.getHtmlLine(input.getAnsatz()) +
                 NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + DFEIGVAL.format(data.getResult().getEigenvalues_()[eigenvalueComboBox.getSelectedIndex()]) + "<br>" +
                 "</html>");
         l.setFont(nxLabel.getFont());

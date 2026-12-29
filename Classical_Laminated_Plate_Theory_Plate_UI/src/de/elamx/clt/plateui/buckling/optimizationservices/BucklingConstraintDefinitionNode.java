@@ -25,6 +25,8 @@
  */
 package de.elamx.clt.plateui.buckling.optimizationservices;
 
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.MinimalBucklingReserveFactorImpl;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
@@ -137,6 +139,11 @@ public class BucklingConstraintDefinitionNode extends AbstractNode implements Pr
             mProp.setDisplayName(NbBundle.getMessage(InputPanel.class, "InputPanel.jLabel8.text"));
             mProp.setPropertyEditorClass(TermPropertyEditorSupport.class);
             geometryProp.put(mProp);
+            
+            PropertySupport.Reflection<Ansatz> ansatzProp = new PropertySupport.Reflection<>(data.getInput(), Ansatz.class, BucklingInput.PROP_ANSATZ);
+            ansatzProp.setDisplayName(AnsatzComboBox.getLabel());
+            ansatzProp.setPropertyEditorClass(AnsatzPropertyEditorSupport.class);
+            geometryProp.put(ansatzProp);
             
             
         } catch (NoSuchMethodException ex) {
