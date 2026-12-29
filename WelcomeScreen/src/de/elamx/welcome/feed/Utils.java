@@ -113,13 +113,13 @@ public class Utils {
     
     public static Color getColor( String resId ) {
         if (resId.equals("RssDateTimeColor")){
-            Integer rgb = Integer.decode("0xCA6900");
+            Integer rgb = Integer.decode("0xC85000");
             return ThemeColors.foreground(new Color(rgb.intValue()));
         }else if (resId.equals("RssDetailsColor")){
             Integer rgb = Integer.decode("0x454545");
             return ThemeColors.foreground(new Color(rgb.intValue()));
         }else if (resId.equals("HeaderForegroundColor")){
-            Integer rgb = Integer.decode("0x1D2153");
+            Integer rgb = Integer.decode("0x00008C");
             return ThemeColors.foreground(new Color(rgb.intValue()));
         }else if (resId.equals("RssDetailsColor")){
             Integer rgb = Integer.decode("0x454545");

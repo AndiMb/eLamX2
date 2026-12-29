@@ -43,13 +43,12 @@ public interface Constants {
     static final String COLOR_HEADER = "HeaderForegroundColor"; //NOI18N
     
     static final int FONT_SIZE = Utils.getDefaultFontSize()+1;
-    static final String FONT_NAME = "Arial"; //NOI18N
-    static final Font BUTTON_FONT = new Font( FONT_NAME, Font.PLAIN, FONT_SIZE+1 );
-    static final Font RSS_DESCRIPTION_FONT = new Font( FONT_NAME, Font.PLAIN, FONT_SIZE-1 );
-    static final Font TAB_FONT = new Font( FONT_NAME, Font.PLAIN, FONT_SIZE+1 ); //NOI18N
-    static final Font SECTION_HEADER_FONT = new Font( FONT_NAME, Font.BOLD, FONT_SIZE+7 ); //NOI18N
-    static final Font GET_STARTED_FONT = new Font( FONT_NAME, Font.PLAIN, FONT_SIZE+1 ) ; //NOI18N
-    static final Font CONTENT_HEADER_FONT = new Font( FONT_NAME, Font.BOLD, FONT_SIZE+13 ) ; //NOI18N
+    static final Font BUTTON_FONT = de.elamx.welcome.Constants.regular( FONT_SIZE+1 );
+    static final Font RSS_DESCRIPTION_FONT = de.elamx.welcome.Constants.regular( FONT_SIZE-1 );
+    static final Font TAB_FONT = de.elamx.welcome.Constants.regular( FONT_SIZE+1 ); //NOI18N
+    static final Font SECTION_HEADER_FONT = de.elamx.welcome.Constants.semiBold( FONT_SIZE+7 ); //NOI18N
+    static final Font GET_STARTED_FONT = de.elamx.welcome.Constants.regular( FONT_SIZE+1 ) ; //NOI18N
+    static final Font CONTENT_HEADER_FONT = de.elamx.welcome.Constants.semiBold( FONT_SIZE+13 ) ; //NOI18N
 
     static final Stroke LINK_IN_FOCUS_STROKE = new BasicStroke(1, BasicStroke.CAP_SQUARE,
         BasicStroke.JOIN_BEVEL, 0, new float[] {0, 2}, 0);
