@@ -189,6 +189,24 @@ public class BatchRunTest {
         assertEquals(0, TestLifecycle.exits);
     }
 
+    /** 3.0.2 schrieb hier NaN und rechnete weiter. */
+    @Test
+    public void unsolvableCalculationDoesNotStopTheOthers() throws Exception {
+        String complete = runExample("batchexample1.elamx");
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        File input = folder.newFile("eingabe.elamx");
+        Files.writeString(input.toPath(), xml.replaceFirst("<length>500.0</length>", "<length>0.0</length>"));
+        CommandException ex = assertThrows(CommandException.class, () -> run("-i" + input, "-oaus.txt", "-haus.h5"));
+        assertEquals(1, ex.getExitCode());
+        assertTrue(ex.getLocalizedMessage(), ex.getLocalizedMessage().contains("Neues Laminat / Plattenbeulen: "));
+
+        String text = Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+        assertTrue(text.contains("Neues Laminat / Plattenbeulen: "));
+        assertEquals(count(complete, "LAMINATE INFORMATION"), count(text, "LAMINATE INFORMATION"));
+        assertEquals(count(complete, "LAST PLY FAILURE"), count(text, "LAST PLY FAILURE"));
+        assertEquals(count(complete, "nx_crit") - 1, count(text, "nx_crit"));
+    }
+
     @Test
     public void openFilesAreClosedAfterAnError() throws Exception {
         String input = "-i" + new File(EXAMPLES, "batchexample1.elamx").getAbsolutePath();

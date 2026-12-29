@@ -45,10 +45,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
@@ -176,8 +178,9 @@ public class eLamXOptionProcessor extends OptionProcessor {
             }
 
         PrintStream out = outputName == null ? System.out : new PrintStream(getFile(env, outputName), StandardCharsets.UTF_8);
+        List<String> unsolved;
         try (HDF5Writer hdf5out = hdf5Name == null ? null : openHDF5(getFile(env, hdf5Name))) {
-            write(inputFile, md5checksum, out, BatchOutputWriter.find(writerServices, outputType), hdf5out, outputType);
+            unsolved = write(inputFile, md5checksum, out, BatchOutputWriter.find(writerServices, outputType), hdf5out, outputType);
             if (outputName != null && out.checkError()) {
                 throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.notWritten", outputName));
             }
@@ -185,6 +188,9 @@ public class eLamXOptionProcessor extends OptionProcessor {
             if (out != System.out) {
                 out.close();
             }
+        }
+        if (!unsolved.isEmpty()) {
+            throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.unsolved", String.join("\n", unsolved)));
         }
     }
 
@@ -219,7 +225,8 @@ public class eLamXOptionProcessor extends OptionProcessor {
         }
     }
 
-    private static void write(File inputFile, String md5checksum, PrintStream out, GeneralOutputWriterService writerService,
+    /** @return Berechnungen ohne Lösung, je mit Laminat, Name und Grund */
+    private static List<String> write(File inputFile, String md5checksum, PrintStream out, GeneralOutputWriterService writerService,
             HDF5Writer hdf5out, String outputType) {
         Date date = new Date();
         writerService.writeHeader(out, inputFile, md5checksum, date);
@@ -235,6 +242,7 @@ public class eLamXOptionProcessor extends OptionProcessor {
             }
         }
 
+        List<String> unsolved = new ArrayList<>();
         // Schleife über alle in der eLamX-Datei enthaltenen Laminate
         for (Laminat lam : eLamXLookup.getDefault().lookupAll(Laminat.class)) {
             // Schreiben der Laminatinformationen
@@ -247,8 +255,12 @@ public class eLamXOptionProcessor extends OptionProcessor {
             Berechnungen und Ausgaben anzustoßen, z.B. das Berechnungsmodul.
              */
             for (BatchRunService tos : Lookup.getDefault().lookupAll(BatchRunService.class)) {
-                tos.performBatchTasksAndOutput(lam, out, hdf5out, outputType);
+                for (String message : tos.performBatchTasksAndOutput(lam, out, hdf5out, outputType)) {
+                    unsolved.add(lam.getName() + " / " + message);
+                    out.println(unsolved.get(unsolved.size() - 1));
+                }
             }
         }
+        return unsolved;
     }
 }

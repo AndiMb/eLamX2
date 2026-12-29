@@ -34,8 +34,10 @@ import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
@@ -49,10 +51,10 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
 
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
+    public List<String> performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends CalculationModuleData> col = laminate.getLookup().lookupAll(CalculationModuleData.class);
         if (col.isEmpty()) {
-            return;
+            return List.of();
         }
         CLT_Laminate clt_lam = laminate.getLookup().lookup(CLT_Laminate.class);
         if (clt_lam == null) {
@@ -71,9 +73,16 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
         String minRF_calculation = "";
         int minRF_layer = -1;
         String minRF_position = "";
+        List<String> unsolved = new ArrayList<>();
         for (CalculationModuleData data : col) {
-            CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
-            CLT_LayerResult[] layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains());
+            CLT_LayerResult[] layerResults;
+            try {
+                CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
+                layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains());
+            } catch (ArithmeticException ex) {
+                unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
+                continue;
+            }
             outputWriter.writeResults(ps, data, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
 
             if (hdf5OutputWriter != null) {
@@ -111,5 +120,6 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
             String calculationGroup = hdf5writer.getGroup(laminate).concat("/calculation");
             hdf5writer.writeCompound(calculationGroup.concat("/min RF"), minRFRow);
         }
+        return unsolved;
     }
 }

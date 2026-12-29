@@ -34,7 +34,9 @@ import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -46,10 +48,10 @@ import org.openide.util.lookup.ServiceProvider;
 public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
+    public List<String> performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends LastPlyFailureModuleData> col = laminate.getLookup().lookupAll(LastPlyFailureModuleData.class);
         if (col.isEmpty()) {
-            return;
+            return List.of();
         }
         CLT_Laminate clt_lam = laminate.getLookup().lookup(CLT_Laminate.class);
         if (clt_lam == null) {
@@ -63,23 +65,31 @@ public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
             hdf5OutputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(HDF5LastPlyFailureOutputWriterService.class), outputType);
         }
 
+        List<String> unsolved = new ArrayList<>();
         for (LastPlyFailureModuleData data : col) {
 
-            CLT_LastPlyFailureResult lpfResult = CLT_Calculator.determineValuesLastPlyFailure(
-                    clt_lam,
-                    data.getLastPlyFailureInput().getLoad(),
-                    data.getLastPlyFailureInput().getStrain(),
-                    data.getLastPlyFailureInput().isUseStrains(),
-                    data.getLastPlyFailureInput().getDegradationFactor(),
-                    data.getLastPlyFailureInput().getEpsilon_crit(),
-                    data.getLastPlyFailureInput().getJ_a(),
-                    data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
-            );
+            CLT_LastPlyFailureResult lpfResult;
+            try {
+                lpfResult = CLT_Calculator.determineValuesLastPlyFailure(
+                        clt_lam,
+                        data.getLastPlyFailureInput().getLoad(),
+                        data.getLastPlyFailureInput().getStrain(),
+                        data.getLastPlyFailureInput().isUseStrains(),
+                        data.getLastPlyFailureInput().getDegradationFactor(),
+                        data.getLastPlyFailureInput().getEpsilon_crit(),
+                        data.getLastPlyFailureInput().getJ_a(),
+                        data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
+                );
+            } catch (ArithmeticException ex) {
+                unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
+                continue;
+            }
 
             outputWriter.writeResults(ps, data, lpfResult);
             if (hdf5OutputWriter != null) {
                 hdf5OutputWriter.writeResults(hdf5writer, data, lpfResult);
             }
         }
+        return unsolved;
     }
 }
