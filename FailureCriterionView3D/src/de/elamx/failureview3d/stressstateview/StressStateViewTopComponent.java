@@ -54,7 +54,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
-import org.openide.util.Exceptions;
+import javax.swing.JLabel;
 import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
@@ -74,6 +74,7 @@ public final class StressStateViewTopComponent extends TopComponent implements P
     public final static Set<LayerResultContainer> uniqueLayerResultContainer = new HashSet<LayerResultContainer>();
 
     private final LayerResultContainer result;
+    private final JLabel errorLabel = new JLabel();
 
     public StressStateViewTopComponent(LayerResultContainer result) {
         this.result = result;
@@ -82,6 +83,7 @@ public final class StressStateViewTopComponent extends TopComponent implements P
         initComponents();
         setName(result.getLayerResult().getLayer().getName() + " - " + result.getLayerResult().getLayer().getAngle());
         setToolTipText("Test");
+        add(errorLabel, java.awt.BorderLayout.PAGE_START);
         associateLookup(Lookups.fixed(result, new Snapshot(), new VTKExport()));
         result.addPropertyChangeListener(this);
         result.getLayerResult().getClt_layer().addCLTRefreshListener(this);
@@ -154,10 +156,15 @@ public final class StressStateViewTopComponent extends TopComponent implements P
         Layer l = result.getLayerResult().getLayer();
         LayerMaterial m = l.getMaterial();
         Criterion c = l.getCriterion();
-        Mesh shape = c.getAsMesh(m, View3DProperties.getDefault().getNetQuality());
-        setCriterionAppearance(shape, c.getColor());
         List<Spatial> list = new ArrayList<>(3);
-        list.add(shape);
+        String error = c.getInputError(m);
+        errorLabel.setText(error);
+        errorLabel.setVisible(error != null);
+        if (error == null) {
+            Mesh shape = c.getAsMesh(m, View3DProperties.getDefault().getNetQuality());
+            setCriterionAppearance(shape, c.getColor());
+            list.add(shape);
+        }
         StressStrainState sss;
         if (result.getLayerResult().getRr_lower().getMinimalReserveFactor() > result.getLayerResult().getRr_upper().getMinimalReserveFactor()) {
             sss = result.getLayerResult().getSss_upper();
@@ -174,6 +181,9 @@ public final class StressStateViewTopComponent extends TopComponent implements P
         maxValue = Math.max(maxValue, m.getRNorTen());
         maxValue = Math.max(maxValue, m.getRNorCom());
         maxValue = Math.max(maxValue, m.getRShear());
+        if (maxValue <= 0.0) {
+            maxValue = Math.max(1.0, Math.max(Math.abs(stresses[0]), Math.max(Math.abs(stresses[1]), Math.abs(stresses[2]))));
+        }
         view3D1.setShape3D(list, 1.0 / maxValue);
     }
 
@@ -190,12 +200,8 @@ public final class StressStateViewTopComponent extends TopComponent implements P
     private class VTKExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            try {
-                view3D1.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            view3D1.exportQuadArrays(fw);
         }
 
         @Override
