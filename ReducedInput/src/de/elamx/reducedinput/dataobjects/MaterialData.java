@@ -44,6 +44,10 @@ public class MaterialData extends ReducedInputDataObject {
     private Double G23 = null;
     private Double rho = null;
 
+    private Double alphaTPar = null;
+    private Double alphaTNor = null;
+    private Double betaPar = null;
+    private Double betaNor = null;
     private Double RParTen = null;
     private Double RParCom = null;
     private Double RNorTen = null;
@@ -232,4 +236,35 @@ public class MaterialData extends ReducedInputDataObject {
         this.TsaiWu_f12star = TsaiWu_f12star;
     }
 
+    public Double getAlphaTPar() {
+        return alphaTPar;
+    }
+
+    public void setAlphaTPar(Double alphaTPar) {
+        this.alphaTPar = alphaTPar;
+    }
+
+    public Double getAlphaTNor() {
+        return alphaTNor;
+    }
+
+    public void setAlphaTNor(Double alphaTNor) {
+        this.alphaTNor = alphaTNor;
+    }
+
+    public Double getBetaPar() {
+        return betaPar;
+    }
+
+    public void setBetaPar(Double betaPar) {
+        this.betaPar = betaPar;
+    }
+
+    public Double getBetaNor() {
+        return betaNor;
+    }
+
+    public void setBetaNor(Double betaNor) {
+        this.betaNor = betaNor;
+    }
 }

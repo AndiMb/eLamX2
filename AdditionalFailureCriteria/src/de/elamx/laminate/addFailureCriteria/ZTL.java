@@ -25,11 +25,8 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -90,17 +87,19 @@ public class ZTL extends Criterion {
         rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
 
         double value;
+        // Bei reiner Faserspannung sind beide Reservefaktoren bis auf Rundung gleich, es versagt die Faser
+        double limit = resFac * (1.0 + 1.0e-12);
 
         if (stresses[0] >= 0.0) {
             value = material.getRParTen() / stresses[0];
-            if (value < rf.getMinimalReserveFactor()) {
+            if (value <= limit) {
                 rf.setMinimalReserveFactor(value);
                 rf.setFailureName("FiberFailureTension");
                 rf.setFailureType(ReserveFactor.FIBER_FAILURE);
             }
         } else {
             value = -material.getRParCom() / stresses[0];
-            if (value < rf.getMinimalReserveFactor()) {
+            if (value <= limit) {
                 rf.setMinimalReserveFactor(value);
                 rf.setFailureName("FiberFailureCompression");
                 rf.setFailureType(ReserveFactor.FIBER_FAILURE);
@@ -185,7 +184,7 @@ public class ZTL extends Criterion {
                 ynor = 2 * F22 * y + 2 * F12 * x + F2;
                 znor = 2 * F66 * z;
                 normal = new Vector3((float) xnor, (float) ynor, (float) znor);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(ii + jj * numPoints_x) * 4] = normal;
 
                 y = schnitt_halb_a * Math.cos(delta_phi * (jj + 1)) + schnitt_s1;
@@ -195,7 +194,7 @@ public class ZTL extends Criterion {
                 ynor = 2 * F22 * y + 2 * F12 * x + F2;
                 znor = 2 * F66 * z;
                 normal = new Vector3((float) xnor, (float) ynor, (float) znor);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(ii + jj * numPoints_x) * 4 + 1] = normal;
             }
 
@@ -214,7 +213,7 @@ public class ZTL extends Criterion {
                 ynor = 2 * F22 * y + 2 * F12 * x + F2;
                 znor = 2 * F66 * z;
                 normal = new Vector3((float) xnor, (float) ynor, (float) znor);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(ii + jj * numPoints_x) * 4 + 2] = normal;
 
                 y = schnitt_halb_a * Math.cos(delta_phi * (jj)) + schnitt_s1;
@@ -224,7 +223,7 @@ public class ZTL extends Criterion {
                 ynor = 2 * F22 * y + 2 * F12 * x + F2;
                 znor = 2 * F66 * z;
                 normal = new Vector3((float) xnor, (float) ynor, (float) znor);
-                normal.normalizeLocal();
+                normal = normal.normalize();
                 normals[(ii + jj * numPoints_x) * 4 + 3] = normal;
             }
         }
@@ -294,14 +293,8 @@ public class ZTL extends Criterion {
             }
         }
      
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

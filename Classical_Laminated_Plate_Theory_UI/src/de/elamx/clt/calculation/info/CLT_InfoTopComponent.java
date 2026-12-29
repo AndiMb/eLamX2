@@ -31,8 +31,6 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.HashSet;
-import java.util.Set;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
@@ -45,7 +43,6 @@ import org.openide.windows.TopComponent;
  */
 public final class CLT_InfoTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener {
 
-    public final static Set<Laminat> uniqueLaminates = new HashSet<Laminat>();
     private final Laminat laminat;
     private final CLT_Laminate clt_lam;
     private final Lookup.Result<Laminat> result;
@@ -143,7 +140,6 @@ public final class CLT_InfoTopComponent extends TopComponent implements LookupLi
     public void componentClosed() {
         this.laminat.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
-        uniqueLaminates.remove(laminat);
     }
 
     @Override

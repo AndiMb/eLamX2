@@ -36,8 +36,12 @@ import de.elamx.mathtools.Polynom;
  */
 public class SymHoleQuantitiesMoment extends HoleQuantities {
     
-    public SymHoleQuantitiesMoment(CLT_Laminate lam, double[] load){
+    private final double[] m;                                                   // Konstanten der Lochgeometrie
+    
+    public SymHoleQuantitiesMoment(CLT_Laminate lam, double[] load, CutoutGeometry hole){
         super(lam,load);
+        
+        m = hole.getConstants();
         
         s = new Complex[2];
         p = new Complex[3];
@@ -67,7 +71,7 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         //(14) zum finden des größten Q
         double[] arr5 = new double[5];
         arr5[4] =    Dnorm[1][1];
-        arr5[3] = 4* Dnorm[0][2];
+        arr5[3] = 4* Dnorm[1][2];
         arr5[2] = 2*(Dnorm[0][1] + 2*Dnorm[2][2]);
         arr5[1] = 4* Dnorm[0][2];
         arr5[0] =    Dnorm[0][0];
@@ -78,6 +82,7 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         
         //ohne konjugiert Komplexe
         for (int i = 0; i < 2; i++){s[i] = roots[i*2];}
+        separateDoubleRoot(s);
         
         //(19)
         for (int i = 0; i < 3; i++){
@@ -110,23 +115,16 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         double Y = vald*load[4];
         double Z = vald*load[5];
         
-        double[] T = new double[10];
-        T[0] =     X*cd[1] -     Y*cd[0];
-        T[1] = bd[0]*cd[2] - cd[0]*bd[2];
-        T[2] =     X*cd[2] -     Z*cd[0];
-        T[3] = bd[0]*cd[1] - cd[0]*bd[1];
-        T[4] = ad[0]*cd[1] - cd[0]*ad[1];
-        T[5] = ad[0]*cd[2] - cd[0]*ad[2];
-        T[6] =     X/cd[0];
-        T[7] =   T[0]*T[1] -  T[2]*T[3];
-        T[8] =   T[2]*T[4] -  T[0]*T[5];
-        T[9] =   T[1]*T[4] -  T[3]*T[5];
-        
         //[2](A.1) B* = B1; B'* = B2; C'* = C1
+        // Die Auflösung in [2] teilt durch cd[0]. Das ist 0, wenn die Wurzeln 
+        // rein imaginär sind und Dnorm[0][2] verschwindet. Daher Cramersche 
+        // Regel für ad[i]*B1 + bd[i]*B2 - cd[i]*C1 = {X, Y, Z}.
+        double[] rhs = new double[]{X, Y, Z};
+        double det = det3(ad, bd, cd);
         double B1, B2, C1;
-        B1 = T[7]/T[9];
-        B2 = T[8]/T[9];
-        C1 = (ad[0]*T[7] + bd[0]*T[8])/(cd[0]*T[9]) - T[6];
+        B1 =  det3(rhs, bd, cd)/det;
+        B2 =  det3(ad, rhs, cd)/det;
+        C1 = -det3(ad, bd, rhs)/det;
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // 
@@ -154,10 +152,38 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         valc2 = s[0].divide(valc1);
         valc3 = s[1].divide(valc1).getNegative();
         
-        a[2] = (q[0].multiply(K[2].add(Kkonj[3])).subtract(q[1].multiply(s[1]).multiply(K[0].add(Kkonj[1])))).multiply(valc2);
-        b[2] = (q[0].multiply(K[3].add(Kkonj[2])).subtract(q[1].multiply(s[1]).multiply(K[1].add(Kkonj[0])))).multiply(valc2);
-        a[3] = (p[0].multiply(K[2].add(Kkonj[3])).subtract(p[1].multiply(s[0]).multiply(K[0].add(Kkonj[1])))).multiply(valc3);
-        b[3] = (p[0].multiply(K[3].add(Kkonj[2])).subtract(p[1].multiply(s[0]).multiply(K[1].add(Kkonj[0])))).multiply(valc3);
+        Complex[] ra = new Complex[]{K[0].add(Kkonj[1]), K[2].add(Kkonj[3])};
+        Complex[] rb = new Complex[]{K[1].add(Kkonj[0]), K[3].add(Kkonj[2])};
+        
+        //Konstante c, bei der die Durchbiegung einwertig ist
+        Complex[] alpha = solve(ra, valc2, valc3);
+        Complex[] beta  = solve(rb, valc2, valc3);
+        Complex[] dra   = new Complex[]{new Complex(-0.5), new Complex(0.0,  0.5)};
+        Complex[] drb   = new Complex[]{new Complex(-0.5), new Complex(0.0, -0.5)};
+        Complex[] dalpha = solve(dra, valc2, valc3);
+        Complex[] dbeta  = solve(drb, valc2, valc3);
+        double c = -getDeflectionJump(alpha, beta, a, b, m)/getDeflectionJump(dalpha, dbeta, a, b, m);
+        
+        for (int i = 0; i < 2; i++){
+            a[i+2] = alpha[i].add(dalpha[i].multiply(c));
+            b[i+2] = beta[i].add(dbeta[i].multiply(c));
+        }
+    }
+    
+    /**
+     * Auflösung der Randbedingungen für die rechte Seite r nach [2](61)
+     */
+    private Complex[] solve(Complex[] r, Complex valc2, Complex valc3){
+        return new Complex[]{
+            (q[0].multiply(r[1]).subtract(q[1].multiply(s[1]).multiply(r[0]))).multiply(valc2),
+            (p[0].multiply(r[1]).subtract(p[1].multiply(s[0]).multiply(r[0]))).multiply(valc3)
+        };
+    }
+    
+    private static double det3(double[] u, double[] v, double[] w){
+        return u[0]*(v[1]*w[2] - v[2]*w[1])
+             - v[0]*(u[1]*w[2] - u[2]*w[1])
+             + w[0]*(u[1]*v[2] - u[2]*v[1]);
     }
     
 }

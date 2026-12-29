@@ -26,6 +26,8 @@
 package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
+import de.elamx.filesupport.ProjectOpener;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.utilities.SecureXml;
 import java.io.File;
@@ -36,7 +38,6 @@ import java.util.HashMap;
 import java.util.UUID;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
-import org.openide.util.Exceptions;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -282,11 +283,12 @@ public class MaterialDataBase {
         materials[10].setBetaPar(0.0);
         materials[10].setBetaNor(0.0);
         materials[10].setRho(1.49E-9);
-        materials[10].setRParTen(39.0);
-        materials[10].setRParCom(21.0);
-        materials[10].setRNorTen(0.9);
-        materials[10].setRNorCom(4.0);
-        materials[10].setRShear(2.9);
+        // Festigkeiten: B-Werte aus AGATE-WP3.3-033051-096 (Tomblin 2001), Tabelle 3.1.1.
+        materials[10].setRParTen(1848.0);
+        materials[10].setRParCom(993.0);
+        materials[10].setRNorTen(41.0);
+        materials[10].setRNorCom(195.0);
+        materials[10].setRShear(136.0);
         materials[10].setPhi(64.4);
         materials[10].setFibreType("C");
         materials[10].setFibreName("NAS-S 12K");
@@ -815,8 +817,9 @@ public class MaterialDataBase {
 
                         int index = 0;
                         for (DefaultMaterial m : tempMatList) {
-                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(m.getUUID(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
-                            matMap.put(edMaterials[index].getUUID(), edMaterials[index]);
+                            // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
+                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
+                            matMap.put(m.getUUID(), edMaterials[index]);
                             index++;
                         }
 
@@ -832,12 +835,12 @@ public class MaterialDataBase {
                                         String uuid = materialElem.getAttribute("uuid");
                                         String classname = materialElem.getAttribute("class");
                                         if (classname.equals(DefaultMaterial.class.getName())) {
-                                            String fibreName = DefaultMaterialLoadSaveImpl.getTagValue("fibreName", materialElem);
-                                            String fibreType = DefaultMaterialLoadSaveImpl.getTagValue("fibreType", materialElem);
-                                            String matrixName = DefaultMaterialLoadSaveImpl.getTagValue("matrixName", materialElem);
-                                            String matrixType = DefaultMaterialLoadSaveImpl.getTagValue("matrixType", materialElem);
-                                            String phi = DefaultMaterialLoadSaveImpl.getTagValue("phi", materialElem);
-                                            String type = DefaultMaterialLoadSaveImpl.getTagValue("type", materialElem);
+                                            String fibreName = XmlValues.getText(materialElem, "fibreName");
+                                            String fibreType = XmlValues.getText(materialElem, "fibreType");
+                                            String matrixName = XmlValues.getText(materialElem, "matrixName");
+                                            String matrixType = XmlValues.getText(materialElem, "matrixType");
+                                            String phi = XmlValues.getText(materialElem, "phi");
+                                            String type = XmlValues.getText(materialElem, "type");
                                             
                                             if (fibreName != null){
                                                 matMap.get(uuid).setFibreName(fibreName);
@@ -877,8 +880,8 @@ public class MaterialDataBase {
 
                     }
                 }
-            } catch (IOException | SAXException ex) {
-                Exceptions.printStackTrace(ex);
+            } catch (IOException | SAXException | IllegalArgumentException ex) {
+                ProjectOpener.showError(file.getPath(), ex instanceof IOException io ? io : new IOException(ex.getLocalizedMessage(), ex));
             }
         }
 

@@ -25,11 +25,22 @@
  */
 package de.elamx.mathtools;
 
+import java.text.MessageFormat;
+import java.util.ResourceBundle;
+import java.util.concurrent.CancellationException;
+
 /**
  *
  * @author Andreas Hauffe
  */
 public class MatrixTools {
+
+    /**
+     * Schranke des Jacobi-Verfahrens für die Nebendiagonalelemente, bezogen auf
+     * die Norm der Matrix. Ein absoluter Wert ginge nicht: Die Größe der
+     * Einträge hängt von den Einheiten ab.
+     */
+    private static final double JACOBI_EPS = 1.0e-14;
 
     /**
      * Liefert die Maximumnorm einer Matrix zurück.
@@ -120,6 +131,46 @@ public class MatrixTools {
         return inv;
     }
 
+    /**
+     * Cholesky-Faktorisierung A = L*L' einer symmetrischen Matrix.
+     *
+     * @param A symmetrisch positiv definite Matrix
+     * @param nm Anzahl der Zeilen
+     * @return L, Elemente unterhalb und auf der Hauptdiagonalen
+     * @throws ArithmeticException wenn A nicht positiv definit ist
+     */
+    private static double[][] getCholesky(double[][] A, int nm) {
+        int i, j, ii;
+        double h;
+        double[] tempVec;
+        double[][] L = new double[nm][nm];
+
+        for (i = 0; i < nm; i++) {
+            h = 0.0;
+            tempVec = L[i];
+            for (j = 0; j <= i - 1; j++) {
+                h += tempVec[j] * tempVec[j];
+            }
+            h = A[i][i] - h;
+            if (!(h > 0.0)) {   // so wird auch NaN erkannt
+                throw new ArithmeticException(getMessage("MatrixTools.notPositiveDefinite", i + 1));
+            }
+            L[i][i] = Math.sqrt(h);
+            for (ii = i + 1; ii < nm; ii++) {
+                h = 0;
+                for (j = 0; j <= i - 1; j++) {
+                    h += L[ii][j] * tempVec[j];
+                }
+                L[ii][i] = (A[ii][i] - h) / tempVec[i];
+            }
+        }
+        return L;
+    }
+
+    private static String getMessage(String key, Object... args) {
+        return MessageFormat.format(ResourceBundle.getBundle("de.elamx.mathtools.Bundle").getString(key), args);
+    }
+
     private static double[][] getInverseCholesky(double[][] mat) {
 
         int i, ii, j;
@@ -127,24 +178,7 @@ public class MatrixTools {
         double h;
         double[] tempVec;
         double[] x = new double[m];
-        double[][] L = new double[m][m];
-
-        // Choleskyzerlegung der Matrix mat
-        for (i = 0; i < m; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j < i; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(mat[i][i] - h); // Wenn das nicht geht, ist die Matrix nicht positiv definit!
-            for (ii = i + 1; ii < m; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (mat[ii][i] - h) / tempVec[i];
-            }
-        }
+        double[][] L = getCholesky(mat, m);
 
         //Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
         //Inverse von L berechnen:
@@ -203,33 +237,17 @@ public class MatrixTools {
      * @param A symmetrisch positiv definite Matrix
      * @param b rechte Seite
      * @return Lösungsvektor des Gleichungssystems.
+     * @throws ArithmeticException wenn A nicht positiv definit ist
      */
     public static double[] solveAbCholesky(double[][] A, double[] b) {
 
-        int i, j, ii;
+        int i;
         int nm = A.length;
-        double[][] L = new double[nm][nm];
         double[] x = new double[nm];
-        double h;
-        double[] tempVec;
 
         // Cholesky-Faktorisierung von A:
         // L*L'*x = b
-        for (i = 0; i < nm; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j <= i - 1; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(A[i][i] - h);
-            for (ii = i + 1; ii < nm; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (A[ii][i] - h) / tempVec[i];
-            }
-        }//Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
+        double[][] L = getCholesky(A, nm);
 
         // Umspeichern der rechte Seite in den Lösungsvektor
         for (i = 0; i < nm; i++) {
@@ -402,6 +420,8 @@ public class MatrixTools {
      * @param n
      * @param eigenvecs
      * @return
+     * @throws ArithmeticException wenn K nicht positiv definit ist oder das
+     * Jacobi-Verfahren nicht konvergiert
      */
     public static double[] getEigenValues(double[][] Kg, double[][] K, int number, int m, int n, double[][][] eigenvecs) {
 
@@ -409,31 +429,14 @@ public class MatrixTools {
         //int n_ = K[0].length;
         int nm = m * n;
 
-        int i, j, ii, zeiger, p, q, zaehler;
-        double[][] L = new double[nm][nm];
+        int i, j, ii, p;
         double[] x = new double[nm];
         double[] eigenvalues = new double[number];
-        double[] z = new double[nm];
-        double h, tau, delta, rho, t, s, c, w, eps, skp1;
+        double h, skp1;
         double[][] eigvec = new double[nm][number];
         double[] tempVec;
         //Cholesky-Faktorisierung von K:
-
-        for (i = 0; i < nm; i++) {
-            h = 0.0;
-            tempVec = L[i];
-            for (j = 0; j <= i - 1; j++) {
-                h += tempVec[j] * tempVec[j];
-            }
-            L[i][i] = Math.sqrt(K[i][i] - h);           // hier steigt der Eigenwertlöser aus, weil der Wert aus dem die Wurzel gezogen werden soll negativ wird
-            for (ii = i + 1; ii < nm; ii++) {
-                h = 0;
-                for (j = 0; j <= i - 1; j++) {
-                    h += L[ii][j] * tempVec[j];
-                }
-                L[ii][i] = (K[ii][i] - h) / tempVec[i];
-            }
-        }
+        double[][] L = getCholesky(K, nm);
 
         //Elemente von L sind jetzt unterhalb der Hauptdiagonale gespeichert
         //Inverse von L berechnen:
@@ -484,98 +487,8 @@ public class MatrixTools {
 
         //K ist jetzt unsere symmetrische Matrix, von der wir alle Eigenwerte bestimmen wollen.
         //(richtige Werte sind nur unterhalb der Hauptdiagonalen gespeichert)
-        //In Kg sollen nun die Eigenvektoren gespeichert werden.
         //Berechnung aller Eigenwerte und Eigenvektoren mittels Jacobi-Verfahren.
-        w = 0;
-        for (i = 0; i < nm; i++) {
-            Kg[i][i] = 1;
-        }
-
-        for (i = 1; i < nm; i++) {
-            for (j = 0; j <= i - 1; j++) {
-                Kg[i][j] = 0;
-                Kg[j][i] = 0;
-                w += K[i][j] * K[i][j];
-            }
-        }
-
-        eps = 1.0e-10;
-        zaehler = 0;
-        zeiger = 0;
-        p = q = 0;
-        while ((w > eps) && (zeiger == 0) && (zaehler < 100000)) {
-            zaehler += 1;
-            for (i = 0; i < nm; i++) {
-                x[i] = K[i][i];
-            }
-
-            h = 0;
-            for (i = 1; i < nm; i++) {
-                for (j = 0; j <= i - 1; j++) {
-                    if (h < Math.abs(K[i][j])) {
-                        h = Math.abs(K[i][j]);
-                        p = i;
-                        q = j;
-                    }
-                }
-            }
-
-            delta = (K[q][q] - K[p][p]) / 2 / K[p][q];
-            rho = Math.abs(delta) + Math.sqrt(1 + delta * delta);
-            if (delta >= 0) {
-                t = 1 / rho;
-            } else {
-                t = -1 / rho;
-            }
-            c = 1 / Math.sqrt(1 + t * t);
-            s = c * t;
-            tau = s / (1 + c);
-            w -= K[p][q] * K[p][q];
-
-            K[p][p] -= t * K[p][q];
-            K[q][q] += t * K[p][q];
-            K[p][q] = 0;
-
-            for (i = 0; i <= q - 1; i++) {
-                z[i] = K[p][i];
-                K[p][i] -= s * (K[q][i] + tau * K[p][i]);
-            }
-            for (i = q + 1; i <= p - 1; i++) {
-                z[i] = K[p][i];
-                K[p][i] -= s * (K[i][q] + tau * K[p][i]);
-            }
-            for (i = p + 1; i < nm; i++) {
-                z[i] = K[i][p];
-                K[i][p] -= s * (K[i][q] + tau * K[i][p]);
-            }
-            for (i = 0; i <= q - 1; i++) {
-                K[q][i] += tau * (z[i] + K[p][i]);
-            }
-
-            for (i = q + 1; i <= p - 1; i++) {
-                K[i][q] += tau * (z[i] + K[p][i]);
-            }
-
-            for (i = p + 1; i < nm; i++) {
-                K[i][q] += tau * (z[i] + K[i][p]);
-            }
-
-            for (i = 0; i < nm; i++) {
-                z[i] = Kg[i][p];
-                Kg[i][p] -= s * (Kg[i][q] + tau * Kg[i][p]);
-            }
-            for (i = 0; i < nm; i++) {
-                Kg[i][q] += tau * (z[i] + Kg[i][p]);
-            }
-
-            zeiger = 1;
-            for (i = 0; i < nm; i++) {
-                if (Math.abs(x[i] - K[i][i]) > eps) {
-                    zeiger = 0;
-                    break;
-                }
-            }
-        }
+        double[][] V = jacobi(K, nm);
 
         for (i = 0; i < number; i++) {
             h = 0;
@@ -589,7 +502,7 @@ public class MatrixTools {
             eigenvalues[i] = - 1 / h;
             K[p][p] = 0;
             for (j = 0; j < nm; j++) {
-                eigvec[j][i] = Kg[j][p];
+                eigvec[j][i] = V[p][j];
             }
 
             for (ii = 0; ii < nm; ii++) {
@@ -617,6 +530,143 @@ public class MatrixTools {
         }
 
         return eigenvalues;
+    }
+
+    /**
+     * Jacobi-Verfahren: Dreht jeweils das größte Nebendiagonalelement zu null,
+     * bis alle gegenüber der Norm der Matrix verschwinden. Das größte Element
+     * jeder Zeile wird mitgeführt, sonst kostet die Suche mehr als die Drehung.
+     *
+     * @param K symmetrische Matrix, nur die Werte unterhalb der Hauptdiagonalen
+     * werden verwendet; danach stehen die Eigenwerte auf der Hauptdiagonalen
+     * @param nm Anzahl der Zeilen
+     * @return die Eigenvektoren als Zeilen
+     */
+    private static double[][] jacobi(double[][] K, int nm) {
+        int i, j, p, q;
+        double h, tau, delta, rho, t, s, c;
+        double[] z = new double[nm];
+
+        double[][] V = new double[nm][nm];
+        for (i = 0; i < nm; i++) {
+            V[i][i] = 1;
+        }
+
+        double norm = 0.0;
+        for (i = 0; i < nm; i++) {
+            norm = Math.hypot(norm, K[i][i]);
+            for (j = 0; j < i; j++) {
+                norm = Math.hypot(norm, Math.sqrt(2.0) * K[i][j]);
+            }
+        }
+        if (!Double.isFinite(norm)) {
+            throw new ArithmeticException(getMessage("MatrixTools.notFinite"));
+        }
+        double eps = JACOBI_EPS * norm;
+
+        int[] maxCol = new int[nm];
+        double[] max = new double[nm];
+        for (i = 1; i < nm; i++) {
+            maxCol[i] = getMaxColumn(K, i);
+            max[i] = Math.abs(K[i][maxCol[i]]);
+        }
+
+        // Jede Drehung verringert die Quadratsumme der Nebendiagonalen mindestens um den Faktor
+        // 1-2/(nm*(nm-1)). Die Grenze liegt über der daraus folgenden größten Anzahl.
+        long maxRotations = 50L * nm * nm;
+        for (long rotation = 0;; rotation++) {
+            h = 0;
+            p = q = 0;
+            for (i = 1; i < nm; i++) {
+                if (h < max[i]) {
+                    h = max[i];
+                    p = i;
+                    q = maxCol[i];
+                }
+            }
+            if (h <= eps) {
+                return V;
+            }
+            if (rotation >= maxRotations) {
+                throw new ArithmeticException(getMessage("MatrixTools.noConvergence", rotation));
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                throw new CancellationException();
+            }
+
+            delta = (K[q][q] - K[p][p]) / 2 / K[p][q];
+            rho = Math.abs(delta) + Math.sqrt(1 + delta * delta);
+            if (delta >= 0) {
+                t = 1 / rho;
+            } else {
+                t = -1 / rho;
+            }
+            c = 1 / Math.sqrt(1 + t * t);
+            s = c * t;
+            tau = s / (1 + c);
+
+            K[p][p] -= t * K[p][q];
+            K[q][q] += t * K[p][q];
+            K[p][q] = 0;
+
+            for (i = 0; i <= q - 1; i++) {
+                z[i] = K[p][i];
+                K[p][i] -= s * (K[q][i] + tau * K[p][i]);
+            }
+            for (i = q + 1; i <= p - 1; i++) {
+                z[i] = K[p][i];
+                K[p][i] -= s * (K[i][q] + tau * K[p][i]);
+            }
+            for (i = 0; i <= q - 1; i++) {
+                K[q][i] += tau * (z[i] + K[p][i]);
+            }
+
+            for (i = q + 1; i <= p - 1; i++) {
+                K[i][q] += tau * (z[i] + K[p][i]);
+            }
+
+            for (i = p + 1; i < nm; i++) {
+                double[] row = K[i];
+                h = row[p];
+                row[p] -= s * (row[q] + tau * h);
+                row[q] += tau * (h + row[p]);
+            }
+
+            double[] vp = V[p];
+            double[] vq = V[q];
+            for (i = 0; i < nm; i++) {
+                h = vp[i];
+                vp[i] -= s * (vq[i] + tau * h);
+                vq[i] += tau * (h + vp[i]);
+            }
+
+            // geändert haben sich die Zeilen p und q sowie die Spalten p und q
+            for (i = Math.max(q, 1); i < nm; i++) {
+                if (i == p || i == q || maxCol[i] == q || maxCol[i] == p) {
+                    maxCol[i] = getMaxColumn(K, i);
+                } else {
+                    maxCol[i] = getLargerColumn(K[i], maxCol[i], q);
+                    if (i > p) {
+                        maxCol[i] = getLargerColumn(K[i], maxCol[i], p);
+                    }
+                }
+                max[i] = Math.abs(K[i][maxCol[i]]);
+            }
+        }
+    }
+
+    /** Spalte des betragsgrößten Elements der Zeile i links der Hauptdiagonalen, bei gleichen die erste. */
+    private static int getMaxColumn(double[][] K, int i) {
+        int col = 0;
+        for (int j = 1; j < i; j++) {
+            col = getLargerColumn(K[i], col, j);
+        }
+        return col;
+    }
+
+    private static int getLargerColumn(double[] row, int col1, int col2) {
+        double diff = Math.abs(row[col2]) - Math.abs(row[col1]);
+        return diff > 0 || (diff == 0 && col2 < col1) ? col2 : col1;
     }
 
     /**

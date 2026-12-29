@@ -25,6 +25,11 @@
  */
 package de.elamx.reducedinput;
 
+import de.elamx.clt.Loads;
+import de.elamx.filesupport.LoadReport;
+import de.elamx.filesupport.SavedClass;
+import de.elamx.laminate.ELamXObject;
+import de.elamx.laminate.eLamXLookup;
 import de.elamx.reducedinput.dataobjects.LoadCaseData;
 import de.elamx.reducedinput.dataobjects.BucklingData;
 import de.elamx.reducedinput.dataobjects.LayerData;
@@ -45,12 +50,21 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.reducedinput.dataobjects.LastPlyFailureData;
+import de.elamx.utilities.SecureXml;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
+import javax.xml.parsers.ParserConfigurationException;
 import org.openide.util.Lookup;
+import org.openide.util.NbBundle;
 import org.openide.util.lookup.Lookups;
 import org.xml.sax.Attributes;
+import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
@@ -103,6 +117,33 @@ public class ReducedInputHandler extends DefaultHandler {
     private BucklingData buckling;
     private LastPlyFailureData lastPlyFailure;
 
+    // Kommen erst nach dem Lesen der ganzen Datei in das Projekt
+    private List<ELamXObject> objects;
+    private Locator locator;
+
+    /**
+     * Fügt den Inhalt der Datei dem offenen Projekt hinzu. Unbekannte Angaben
+     * stehen danach in {@link LoadReport}.
+     *
+     * @throws IOException wenn die Datei nicht lesbar ist; das Projekt ist dann
+     * unverändert
+     */
+    public static void load(File file) throws IOException {
+        LoadReport.drain();
+        try {
+            SecureXml.newSAXParser().parse(file, new ReducedInputHandler());
+        } catch (SAXParseException ex) {
+            throw new IOException(NbBundle.getMessage(ReducedInputHandler.class, "ReducedInput.line", String.valueOf(ex.getLineNumber()), ex.getLocalizedMessage()), ex);
+        } catch (ParserConfigurationException | SAXException ex) {
+            throw new IOException(ex.getLocalizedMessage(), ex);
+        }
+    }
+
+    @Override
+    public void setDocumentLocator(Locator locator) {
+        this.locator = locator;
+    }
+
     @Override
     public void startDocument() throws SAXException {
         initialize();
@@ -110,6 +151,72 @@ public class ReducedInputHandler extends DefaultHandler {
 
     @Override
     public void endDocument() {
+        for (ELamXObject object : objects) {
+            eLamXLookup.getDefault().add(object);
+        }
+    }
+
+    private SAXException error(String key, Object... parameters) {
+        return new SAXParseException(NbBundle.getMessage(ReducedInputHandler.class, key, parameters), locator);
+    }
+
+    private String text() {
+        return elementValue.toString().trim();
+    }
+
+    private Double number() throws SAXException {
+        try {
+            return Double.valueOf(text());
+        } catch (NumberFormatException ex) {
+            throw error("ReducedInput.unreadable", text());
+        }
+    }
+
+    private Integer integer() throws SAXException {
+        try {
+            return Integer.valueOf(text());
+        } catch (NumberFormatException ex) {
+            throw error("ReducedInput.unreadable", text());
+        }
+    }
+
+    private Criterion criterion() throws SAXException {
+        Criterion criterion = criterionMap.get(SavedClass.getCurrentName(text()));
+        if (criterion == null) {
+            throw error("ReducedInput.unknown", "criterion", text());
+        }
+        return criterion;
+    }
+
+    private <T> T required(T value, String tag) throws SAXException {
+        if (value == null) {
+            throw error("ReducedInput.missing", tag);
+        }
+        return value;
+    }
+
+    private LoadCaseData findLoadCase(String name) throws SAXException {
+        LoadCaseData found = loadCaseNames.get(required(name, KEY_LOADCASE));
+        if (found == null) {
+            throw error("ReducedInput.unknown", KEY_LOADCASE, name);
+        }
+        return found;
+    }
+
+    private void setLoads(Loads loads, LoadCaseData lc) throws SAXException {
+        loads.setN_x(required(lc.getN_x(), "n_x"));
+        loads.setN_y(required(lc.getN_y(), "n_y"));
+        loads.setN_xy(required(lc.getN_xy(), "n_xy"));
+        loads.setM_x(required(lc.getM_x(), "m_x"));
+        loads.setM_y(required(lc.getM_y(), "m_y"));
+        loads.setM_xy(required(lc.getM_xy(), "m_xy"));
+        loads.setDeltaH(lc.getDelta_h() == null ? 0.0 : lc.getDelta_h());
+        loads.setDeltaT(lc.getDelta_t() == null ? 0.0 : lc.getDelta_t());
+    }
+
+    private void reportUnknown(String tag) {
+        LoadReport.add(NbBundle.getMessage(ReducedInputHandler.class, "ReducedInput.line", String.valueOf(locator.getLineNumber()),
+                NbBundle.getMessage(ReducedInputHandler.class, "ReducedInput.ignored", tag)));
     }
 
     @Override
@@ -139,8 +246,10 @@ public class ReducedInputHandler extends DefaultHandler {
                     name = attr.getValue(ARG_NAME);
                     createBucklingLaminate = false;
                     bucklingLaminate = null;
-                    laminate = new Laminat(UUID.randomUUID().toString(), name, true);
-                    laminate.setOffset(Double.parseDouble(attr.getValue("offset")));
+                    laminate = new Laminat(UUID.randomUUID().toString(), required(name, ARG_NAME), false);
+                    objects.add(laminate);
+                    elementValue.append(attr.getValue("offset") == null ? "0.0" : attr.getValue("offset"));
+                    laminate.setOffset(number());
                     laminate.setSymmetric(Boolean.parseBoolean(attr.getValue("symmetric")));
                     laminate.setWithMiddleLayer(Boolean.parseBoolean(attr.getValue("with_middle_layer")));
                     laminate.setInvertZ(Boolean.parseBoolean(attr.getValue("invert_z")));
@@ -165,7 +274,8 @@ public class ReducedInputHandler extends DefaultHandler {
                     name = attr.getValue(ARG_NAME);
                     buckling = new BucklingData(name);
                     if (createBucklingLaminate && (bucklingLaminate == null)) {
-                        bucklingLaminate = laminate.getCopy(true);
+                        bucklingLaminate = laminate.getCopy(false);
+                        objects.add(bucklingLaminate);
                         for (Layer l : bucklingLaminate.getOriginalLayers()) {
                             DefaultMaterial originalMaterial = ((DefaultMaterial) l.getMaterial());
                             if (bucklingMaterials.containsKey(originalMaterial)) {
@@ -181,6 +291,13 @@ public class ReducedInputHandler extends DefaultHandler {
                     name = attr.getValue(ARG_NAME);
                     lastPlyFailure = new LastPlyFailureData(name);
                     lastPlyFailure.setDegradeAllOnFibreFailure(Boolean.parseBoolean(attr.getValue("degrade_all_on_fibre_failure")));
+                    break;
+                case "elamx":
+                case "materials":
+                case "laminates":
+                    break;
+                default:
+                    reportUnknown(qName);
                     break;
             }
         } else {
@@ -226,104 +343,134 @@ public class ReducedInputHandler extends DefaultHandler {
         }
     }
 
-    private void processBucklingMaterial(String qName) {
+    private void processBucklingMaterial(String qName) throws SAXException {
         switch (qName) {
             case "epar":
-                materialDataBuckling.setEpar(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setEpar(number());
                 break;
             case "enor":
-                materialDataBuckling.setEnor(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setEnor(number());
                 break;
             case "nue12":
-                materialDataBuckling.setNue12(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setNue12(number());
                 break;
             case "g":
-                materialDataBuckling.setG(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setG(number());
                 break;
             case "g13":
-                materialDataBuckling.setG13(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setG13(number());
                 break;
             case "g23":
-                materialDataBuckling.setG23(Double.valueOf(elementValue.toString()));
+                materialDataBuckling.setG23(number());
                 break;
             case KEY_BUCKLING:
                 currentSubProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
-    private void processMaterial(String qName) {
+    private void processMaterial(String qName) throws SAXException {
         switch (qName) {
             case "epar":
-                materialData.setEpar(Double.valueOf(elementValue.toString()));
+                materialData.setEpar(number());
                 break;
             case "enor":
-                materialData.setEnor(Double.valueOf(elementValue.toString()));
+                materialData.setEnor(number());
                 break;
             case "nue12":
-                materialData.setNue12(Double.valueOf(elementValue.toString()));
+                materialData.setNue12(number());
                 break;
             case "g":
-                materialData.setG(Double.valueOf(elementValue.toString()));
+                materialData.setG(number());
                 break;
             case "g13":
-                materialData.setG13(Double.valueOf(elementValue.toString()));
+                materialData.setG13(number());
                 break;
             case "g23":
-                materialData.setG23(Double.valueOf(elementValue.toString()));
+                materialData.setG23(number());
                 break;
             case "rho":
-                materialData.setRho(Double.valueOf(elementValue.toString()));
+                materialData.setRho(number());
+                break;
+            case "alphatpar":
+                materialData.setAlphaTPar(number());
+                break;
+            case "alphatnor":
+                materialData.setAlphaTNor(number());
+                break;
+            case "betapar":
+                materialData.setBetaPar(number());
+                break;
+            case "betanor":
+                materialData.setBetaNor(number());
                 break;
             case "rparten":
-                materialData.setRParTen(Double.valueOf(elementValue.toString()));
+                materialData.setRParTen(number());
                 break;
             case "rparcom":
-                materialData.setRParCom(Double.valueOf(elementValue.toString()));
+                materialData.setRParCom(number());
                 break;
             case "rnorten":
-                materialData.setRNorTen(Double.valueOf(elementValue.toString()));
+                materialData.setRNorTen(number());
                 break;
             case "rnorcom":
-                materialData.setRNorCom(Double.valueOf(elementValue.toString()));
+                materialData.setRNorCom(number());
                 break;
             case "rshear":
-                materialData.setRShear(Double.valueOf(elementValue.toString()));
+                materialData.setRShear(number());
                 break;
             case "thickness":
-                materialData.setThickness(Double.valueOf(elementValue.toString()));
+                materialData.setThickness(number());
                 break;
             case "fmc.muesp":
-                materialData.setFMC_muesp(Double.valueOf(elementValue.toString()));
+                materialData.setFMC_muesp(number());
                 break;
             case "fmc.m":
-                materialData.setFMC_m(Double.valueOf(elementValue.toString()));
+                materialData.setFMC_m(number());
                 break;
             case "puck.a0":
-                materialData.setPuck_a0(Double.valueOf(elementValue.toString()));
+                materialData.setPuck_a0(number());
                 break;
             case "puck.pspz":
-                materialData.setPuck_pspz(Double.valueOf(elementValue.toString()));
+                materialData.setPuck_pspz(number());
                 break;
             case "puck.lambda_min":
-                materialData.setPuck_lambda_min(Double.valueOf(elementValue.toString()));
+                materialData.setPuck_lambda_min(number());
                 break;
             case "puck.pspd":
-                materialData.setPuck_pspd(Double.valueOf(elementValue.toString()));
+                materialData.setPuck_pspd(number());
                 break;
             case "tsai_wu.f12star":
-                materialData.setTsaiWu_f12star(Double.valueOf(elementValue.toString()));
+                materialData.setTsaiWu_f12star(number());
                 break;
             case "criterion":
-                materialData.setCriterion(criterionMap.get(elementValue.toString()));
+                materialData.setCriterion(criterion());
                 break;
             case KEY_MATERIAL:
-                DefaultMaterial material = new DefaultMaterial(UUID.randomUUID().toString(), materialData.getName(), materialData.getEpar(), materialData.getEnor(), materialData.getNue12(), materialData.getG(), materialData.getRho(), true);
+                DefaultMaterial material = new DefaultMaterial(UUID.randomUUID().toString(), required(materialData.getName(), ARG_NAME),
+                        required(materialData.getEpar(), "Epar"), required(materialData.getEnor(), "Enor"), required(materialData.getNue12(), "nue12"),
+                        required(materialData.getG(), "G"), required(materialData.getRho(), "rho"), false);
+                objects.add(material);
                 if (materialData.getG13() != null) {
                     material.setG13(materialData.getG13());
                 }
                 if (materialData.getG23() != null) {
                     material.setG23(materialData.getG23());
+                }
+                if (materialData.getAlphaTPar() != null) {
+                    material.setAlphaTPar(materialData.getAlphaTPar());
+                }
+                if (materialData.getAlphaTNor() != null) {
+                    material.setAlphaTNor(materialData.getAlphaTNor());
+                }
+                if (materialData.getBetaPar() != null) {
+                    material.setBetaPar(materialData.getBetaPar());
+                }
+                if (materialData.getBetaNor() != null) {
+                    material.setBetaNor(materialData.getBetaNor());
                 }
                 if (materialData.getRParTen() != null) {
                     material.setRParTen(materialData.getRParTen());
@@ -361,12 +508,13 @@ public class ReducedInputHandler extends DefaultHandler {
                 if (materialData.getTsaiWu_f12star() != null) {
                     material.putAdditionalValue("de.elamx.laminate.addFailureCriteria.TsaiWu.f12star", materialData.getTsaiWu_f12star());
                 }
-                materialNames.put(materialData.getName(), material);
+                materialNames.put(materialData.getName().trim(), material);
                 materialThicknesses.put(material, materialData.getThickness());
                 materialCriteria.put(material, materialData.getCriterion());
 
                 if (materialDataBuckling != null) {
-                    DefaultMaterial bMaterial = new DefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, true);
+                    DefaultMaterial bMaterial = new DefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false);
+                    objects.add(bMaterial);
                     bMaterial = material.copyValues(bMaterial);
                     bMaterial.setName(materialDataBuckling.getName());
                     if (materialDataBuckling.getEpar() != null) {
@@ -392,25 +540,31 @@ public class ReducedInputHandler extends DefaultHandler {
                 }
                 currentProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
-    private void processLayer(String qName) {
+    private void processLayer(String qName) throws SAXException {
         switch (qName) {
             case "thickness":
-                layerData.setThickness(Double.valueOf(elementValue.toString()));
+                layerData.setThickness(number());
                 break;
             case "angle":
-                layerData.setAngle(Double.valueOf(elementValue.toString()));
+                layerData.setAngle(number());
                 break;
             case "material":
-                layerData.setMaterialName(elementValue.toString());
+                layerData.setMaterialName(text());
                 break;
             case "criterion":
-                layerData.setCriterion(criterionMap.get(elementValue.toString()));
+                layerData.setCriterion(criterion());
                 break;
             case KEY_LAYER:
-                DefaultMaterial material = materialNames.get(layerData.getMaterialName());
+                DefaultMaterial material = materialNames.get(required(layerData.getMaterialName(), KEY_MATERIAL));
+                if (material == null) {
+                    throw error("ReducedInput.unknown", KEY_MATERIAL, layerData.getMaterialName());
+                }
                 if (bucklingMaterials.containsKey(material)) {
                     createBucklingLaminate = true;
                 }
@@ -418,7 +572,7 @@ public class ReducedInputHandler extends DefaultHandler {
                 if (layerData.getThickness() != null) {
                     thickness = layerData.getThickness();
                 } else {
-                    thickness = materialThicknesses.get(material);
+                    thickness = required(materialThicknesses.get(material), "thickness");
                 }
                 Criterion criterion;
                 if (layerData.getCriterion() != null) {
@@ -426,68 +580,66 @@ public class ReducedInputHandler extends DefaultHandler {
                 } else {
                     criterion = materialCriteria.get(material);
                 }
-                DataLayer layer = new DataLayer(UUID.randomUUID().toString(), layerData.getName(), material, layerData.getAngle(), thickness);
+                DataLayer layer = new DataLayer(UUID.randomUUID().toString(), layerData.getName(), material, required(layerData.getAngle(), "angle"), thickness);
                 if (criterion != null) {
                     layer.setCriterion(criterion);
                 }
                 laminate.addLayer(layer);
                 currentProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
-    private void processLoadCase(String qName) {
+    private void processLoadCase(String qName) throws SAXException {
         switch (qName) {
             case "n_x":
-                loadcase.setN_x(Double.valueOf(elementValue.toString()));
+                loadcase.setN_x(number());
                 break;
             case "n_y":
-                loadcase.setN_y(Double.valueOf(elementValue.toString()));
+                loadcase.setN_y(number());
                 break;
             case "n_xy":
-                loadcase.setN_xy(Double.valueOf(elementValue.toString()));
+                loadcase.setN_xy(number());
                 break;
             case "m_x":
-                loadcase.setM_x(Double.valueOf(elementValue.toString()));
+                loadcase.setM_x(number());
                 break;
             case "m_y":
-                loadcase.setM_y(Double.valueOf(elementValue.toString()));
+                loadcase.setM_y(number());
                 break;
             case "m_xy":
-                loadcase.setM_xy(Double.valueOf(elementValue.toString()));
+                loadcase.setM_xy(number());
                 break;
             case "deltat":
-                loadcase.setDelta_t(Double.valueOf(elementValue.toString()));
+                loadcase.setDelta_t(number());
                 break;
             case "deltah":
-                loadcase.setDelta_h(Double.valueOf(elementValue.toString()));
+                loadcase.setDelta_h(number());
                 break;
             case "ul_factor":
-                loadcase.setUl_factor(Double.valueOf(elementValue.toString()));
+                loadcase.setUl_factor(number());
                 break;
             case KEY_LOADCASE:
-                loadCaseNames.put(loadcase.getName(), loadcase);
+                loadCaseNames.put(required(loadcase.getName(), ARG_NAME).trim(), loadcase);
                 currentProcess = null;
+                break;
+            default:
+                reportUnknown(qName);
                 break;
         }
     }
 
-    private void processCalculation(String qName) {
+    private void processCalculation(String qName) throws SAXException {
         switch (qName) {
             case "loadcase":
-                calculation.setLoadcase(elementValue.toString());
+                calculation.setLoadcase(text());
                 break;
             case KEY_CALCULATION:
                 CLT_Input inputData = new CLT_Input();
-                LoadCaseData lc = loadCaseNames.get(calculation.getLoadcase());
-                inputData.getLoad().setN_x(lc.getN_x());
-                inputData.getLoad().setN_y(lc.getN_y());
-                inputData.getLoad().setN_xy(lc.getN_xy());
-                inputData.getLoad().setM_x(lc.getM_x());
-                inputData.getLoad().setM_y(lc.getM_y());
-                inputData.getLoad().setM_xy(lc.getM_xy());
-                inputData.getLoad().setDeltaH(lc.getDelta_h());
-                inputData.getLoad().setDeltaT(lc.getDelta_t());
+                setLoads(inputData.getLoad(), findLoadCase(calculation.getLoadcase()));
                 boolean[] useStrains = {false, false, false, false, false, false};
                 inputData.setUseStrains(useStrains);
                 CalculationModuleData calcModuleData = new CalculationModuleData(laminate, inputData);
@@ -495,34 +647,45 @@ public class ReducedInputHandler extends DefaultHandler {
                 laminate.getLookup().add(calcModuleData);
                 currentProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
-    private void processBuckling(String qName) {
+    private void processBuckling(String qName) throws SAXException {
         switch (qName) {
             case "loadcase":
-                buckling.setLoadcase(elementValue.toString());
+                buckling.setLoadcase(text());
                 break;
             case "bcx":
-                buckling.setBcx(Integer.valueOf(elementValue.toString()));
+                buckling.setBcx(integer());
                 break;
             case "bcy":
-                buckling.setBcy(Integer.valueOf(elementValue.toString()));
+                buckling.setBcy(integer());
                 break;
             case "m":
-                buckling.setM(Integer.valueOf(elementValue.toString()));
+                buckling.setM(integer());
                 break;
             case "n":
-                buckling.setN(Integer.valueOf(elementValue.toString()));
+                buckling.setN(integer());
                 break;
             case "length":
-                buckling.setLength(Double.valueOf(elementValue.toString()));
+                buckling.setLength(number());
                 break;
             case "width":
-                buckling.setWidth(Double.valueOf(elementValue.toString()));
+                buckling.setWidth(number());
                 break;
             case KEY_BUCKLING:
-                LoadCaseData lc = loadCaseNames.get(buckling.getLoadcase());
+                LoadCaseData lc = findLoadCase(buckling.getLoadcase());
+                required(lc.getN_x(), "n_x");
+                required(lc.getN_y(), "n_y");
+                required(lc.getN_xy(), "n_xy");
+                required(buckling.getLength(), "length");
+                required(buckling.getWidth(), "width");
+                required(buckling.getBcx(), "bcx");
+                required(buckling.getBcy(), "bcy");
+                required(buckling.getN(), "n");
                 Laminat lam;
                 if (bucklingLaminate != null) {
                     lam = bucklingLaminate;
@@ -549,42 +712,44 @@ public class ReducedInputHandler extends DefaultHandler {
                 }
                 currentProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
-    private void processLastPlyFailure(String qName) {
+    private void processLastPlyFailure(String qName) throws SAXException {
         switch (qName) {
             case "loadcase":
-                lastPlyFailure.setLoadcase(elementValue.toString());
+                lastPlyFailure.setLoadcase(text());
                 break;
             case "degradationfactor":
-                lastPlyFailure.setDegradationFactor(Double.valueOf(elementValue.toString()));
+                lastPlyFailure.setDegradationFactor(number());
                 break;
             case "epsilon_crit":
-                lastPlyFailure.setEpsilonCrit(Double.valueOf(elementValue.toString()));
+                lastPlyFailure.setEpsilonCrit(number());
                 break;
             case KEY_LASTPLYFAILURE:
                 LastPlyFailureInput inputData = new LastPlyFailureInput();
-                LoadCaseData lc = loadCaseNames.get(lastPlyFailure.getLoadcase());
-                inputData.getLoad().setN_x(lc.getN_x());
-                inputData.getLoad().setN_y(lc.getN_y());
-                inputData.getLoad().setN_xy(lc.getN_xy());
-                inputData.getLoad().setM_x(lc.getM_x());
-                inputData.getLoad().setM_y(lc.getM_y());
-                inputData.getLoad().setM_xy(lc.getM_xy());
-                inputData.setDegradationFactor(lastPlyFailure.getDegradationFactor());
+                LoadCaseData lc = findLoadCase(lastPlyFailure.getLoadcase());
+                setLoads(inputData.getLoad(), lc);
+                inputData.setDegradationFactor(required(lastPlyFailure.getDegradationFactor(), "degradationFactor"));
                 inputData.setDegradeAllOnFibreFailure(lastPlyFailure.getDegradeAllOnFibreFailure());
-                inputData.setEpsilon_crit(lastPlyFailure.getEpsilonCrit());
+                inputData.setEpsilon_crit(required(lastPlyFailure.getEpsilonCrit(), "epsilon_crit"));
                 inputData.setJ_a((lc.getUl_factor() == null) ? 1.0 : lc.getUl_factor());                        
                 LastPlyFailureModuleData lpfModuleData = new LastPlyFailureModuleData(laminate, inputData);
                 lpfModuleData.setName(lastPlyFailure.getName());
                 laminate.getLookup().add(lpfModuleData);
                 currentProcess = null;
                 break;
+            default:
+                reportUnknown(qName);
+                break;
         }
     }
 
     private void initialize() {
+        objects = new ArrayList<>();
         materialNames = new HashMap<>();
         loadCaseNames = new HashMap<>();
         materialThicknesses = new HashMap<>();

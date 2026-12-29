@@ -44,10 +44,8 @@ import java.util.List;
 public class CLT_Calculator {
 
     /**
-     * Berechnet die nicht vorgegebenen Größen (Kräfte oder Verzerrungen) nach
-     * der klassischen Laminattheorie. Über den Boolean-Vektor useStrain wird
-     * dabei ausgesagt, ob die entsprechende Kraft (false) vorgegeben ist oder
-     * die Dehnung (true).
+     * Wie {@link #calculate}, schreibt die berechneten Größen aber in die
+     * übergebenen Lasten und Verzerrungen.
      *
      * @param lam Laminat
      * @param loads Lasten
@@ -59,6 +57,60 @@ public class CLT_Calculator {
             return;
         }
 
+        CLT_LaminateResult result = calculate(lam, loads, strains, useStrain);
+        double[] formom = result.getLoads().getForceMomentAsVector();
+        double[] epskappa = result.getStrains().getEpsilonKappaAsVector();
+
+        // Speichern der Ergebnisse
+        if (useStrain[0]) {
+            loads.setN_x(formom[0]);
+        } else {
+            strains.setEpsilon_x(epskappa[0]);
+        }
+        if (useStrain[1]) {
+            loads.setN_y(formom[1]);
+        } else {
+            strains.setEpsilon_y(epskappa[1]);
+        }
+        if (useStrain[2]) {
+            loads.setN_xy(formom[2]);
+        } else {
+            strains.setGamma_xy(epskappa[2]);
+        }
+        if (useStrain[3]) {
+            loads.setM_x(formom[3]);
+        } else {
+            strains.setKappa_x(epskappa[3]);
+        }
+        if (useStrain[4]) {
+            loads.setM_y(formom[4]);
+        } else {
+            strains.setKappa_y(epskappa[4]);
+        }
+        if (useStrain[5]) {
+            loads.setM_xy(formom[5]);
+        } else {
+            strains.setKappa_xy(epskappa[5]);
+        }
+
+        // Setzen der hygrothermalen Kräfte
+        Loads all = result.getLoads();
+        loads.setHygrothermalForcesAsVector(new double[]{all.getnT_x(), all.getnT_y(), all.getnT_xy(), all.getmT_x(), all.getmT_y(), all.getmT_xy()});
+    }
+
+    /**
+     * Berechnet die nicht vorgegebenen Größen (Kräfte oder Verzerrungen) nach
+     * der klassischen Laminattheorie. Über den Boolean-Vektor useStrain wird
+     * dabei ausgesagt, ob die entsprechende Kraft (false) vorgegeben ist oder
+     * die Dehnung (true). Die übergebenen Objekte bleiben unverändert.
+     *
+     * @param lam Laminat
+     * @param loads Lasten
+     * @param strains Verzerrungen
+     * @param useStrain Boolean-Vektor der Länge 6
+     * @return vorgegebene und berechnete Lasten und Verzerrungen
+     */
+    public static CLT_LaminateResult calculate(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain) {
         double[] formom = loads.getForceMomentAsVector();
         double[] epskappa = strains.getEpsilonKappaAsVector();
 
@@ -93,40 +145,34 @@ public class CLT_Calculator {
             }
         }
 
-        // Speichern der Ergebnisse
-        if (useStrain[0]) {
-            loads.setN_x(results[0]);
-        } else {
-            strains.setEpsilon_x(results[0]);
-        }
-        if (useStrain[1]) {
-            loads.setN_y(results[1]);
-        } else {
-            strains.setEpsilon_y(results[1]);
-        }
-        if (useStrain[2]) {
-            loads.setN_xy(results[2]);
-        } else {
-            strains.setGamma_xy(results[2]);
-        }
-        if (useStrain[3]) {
-            loads.setM_x(results[3]);
-        } else {
-            strains.setKappa_x(results[3]);
-        }
-        if (useStrain[4]) {
-            loads.setM_y(results[4]);
-        } else {
-            strains.setKappa_y(results[4]);
-        }
-        if (useStrain[5]) {
-            loads.setM_xy(results[5]);
-        } else {
-            strains.setKappa_xy(results[5]);
+        for (int i = 0; i < 6; i++) {
+            if (useStrain[i]) {
+                formom[i] = results[i];
+            } else {
+                epskappa[i] = results[i];
+            }
         }
 
-        // Setzen der hygrothermalen Kräfte
-        loads.setHygrothermalForcesAsVector(tForce);
+        Loads allLoads = new Loads();
+        allLoads.setN_x(formom[0]);
+        allLoads.setN_y(formom[1]);
+        allLoads.setN_xy(formom[2]);
+        allLoads.setM_x(formom[3]);
+        allLoads.setM_y(formom[4]);
+        allLoads.setM_xy(formom[5]);
+        allLoads.setDeltaT(loads.getDeltaT());
+        allLoads.setDeltaH(loads.getDeltaH());
+        allLoads.setHygrothermalForcesAsVector(tForce);
+
+        Strains allStrains = new Strains();
+        allStrains.setEpsilon_x(epskappa[0]);
+        allStrains.setEpsilon_y(epskappa[1]);
+        allStrains.setGamma_xy(epskappa[2]);
+        allStrains.setKappa_x(epskappa[3]);
+        allStrains.setKappa_y(epskappa[4]);
+        allStrains.setKappa_xy(epskappa[5]);
+
+        return new CLT_LaminateResult(allLoads, allStrains);
     }
 
     public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain) {
@@ -145,8 +191,8 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, true);
             StressStrainState[] sss_upper = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -172,8 +218,8 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, meanRadius, true);
             StressStrainState[] sss_upper = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, meanRadius, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -289,6 +335,7 @@ public class CLT_Calculator {
             );
             tempLam.addLayer(layer);
         }
+        tempLam.setOffset(lam.getLaminat().getOffset());
         CLT_Laminate clt_lam = new CLT_Laminate(tempLam);
 
         boolean[] zfw_fail = new boolean[numLayers];
@@ -329,11 +376,11 @@ public class CLT_Calculator {
                 ReserveFactor rf_lower_min = layerResults[ii].getRr_lower();
                 ReserveFactor rf_upper_min = layerResults[ii].getRr_upper();
 
-                if (rf_min == null || rf_min.getMinimalReserveFactor() > rf_lower_min.getMinimalReserveFactor()) {
+                if (rf_min == null || isMoreCritical(rf_lower_min, rf_min)) {
                     rf_min = rf_lower_min;
                     minLayerIndex = ii;
                 }
-                if (rf_min.getMinimalReserveFactor() > rf_upper_min.getMinimalReserveFactor()) {
+                if (isMoreCritical(rf_upper_min, rf_min)) {
                     rf_min = rf_upper_min;
                     minLayerIndex = ii;
                 }
@@ -361,6 +408,9 @@ public class CLT_Calculator {
                         mat.setEnor(matReductionFactor * mat.getEnor());
                         mat.setG(matReductionFactor * mat.getG());
                         zfw_fail[minLayerIndex] = true;
+                    } else {
+                        // Hält nue21 konstant. Sonst wird 1 - nue12*nue21 und damit die Steifigkeit negativ.
+                        mat.setNue12(matReductionFactor * mat.getNue12());
                     }
                 } else {
                     lastIteration = true;
@@ -409,6 +459,11 @@ public class CLT_Calculator {
             failureNameList.add(rf_min.getFailureName());
             failureTypeList.add(rf_min.getFailureType());
 
+            // Ohne vollständige Festigkeiten lässt sich keine weitere Lage bestimmen
+            if (Double.isNaN(rf_min.getMinimalReserveFactor())) {
+                break;
+            }
+
             if ((rf_first_iff == null) && (rf_min.getFailureType() == ReserveFactor.MATRIX_FAILURE)) {
                 rf_first_iff = rf_min.getMinimalReserveFactor() * j_A_set;
                 iter_first_iff = iter;
@@ -448,22 +503,33 @@ public class CLT_Calculator {
         return lpfResult;
     }
 
+    /** Ein nicht bestimmbarer Reservefaktor (NaN) darf nicht untergehen und hat daher Vorrang. */
+    private static boolean isMoreCritical(ReserveFactor rf, ReserveFactor min) {
+        return Double.isNaN(rf.getMinimalReserveFactor()) || rf.getMinimalReserveFactor() < min.getMinimalReserveFactor();
+    }
+
     private static DefaultMaterial getAsDefaultMaterial(LayerMaterial material) {
         DefaultMaterial mat = new DefaultMaterial("1", "",
                 material.getEpar(),
                 material.getEnor(),
                 material.getNue12(),
                 material.getG(),
-                0.0,
+                material.getRho(),
                 false);
 
+        mat.setG13(material.getG13());
+        mat.setG23(material.getG23());
+        mat.setAlphaTPar(material.getAlphaTPar());
+        mat.setAlphaTNor(material.getAlphaTNor());
+        mat.setBetaPar(material.getBetaPar());
+        mat.setBetaNor(material.getBetaNor());
         mat.setRNorCom(material.getRNorCom());
         mat.setRNorTen(material.getRNorTen());
         mat.setRParCom(material.getRParCom());
         mat.setRParTen(material.getRParTen());
         mat.setRShear(material.getRShear());
-        for (String key : mat.getAdditionalValueKeySet()) {
-            mat.putAdditionalValue(key, mat.getAdditionalValue(key));
+        for (String key : material.getAdditionalValueKeySet()) {
+            mat.putAdditionalValue(key, material.getAdditionalValue(key));
         }
         return mat;
     }

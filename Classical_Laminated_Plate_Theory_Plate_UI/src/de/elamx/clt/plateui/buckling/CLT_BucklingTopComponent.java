@@ -25,27 +25,12 @@
  */
 package de.elamx.clt.plateui.buckling;
 
-import com.ardor3d.scenegraph.Mesh;
-import de.elamx.clt.CLTRefreshListener;
-import de.elamx.clt.CLT_Laminate;
-import de.elamx.core.RawDataExportService;
-import de.elamx.core.SnapshotService;
-import de.elamx.laminate.Laminat;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
+import de.elamx.clt.calculation.ModuleWindow;
+import de.elamx.clt.plateui.View3DOutput;
+import de.view3d.scene.Mesh;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 import org.openide.explorer.ExplorerUtils;
-import org.openide.util.Exceptions;
-import org.openide.util.Lookup;
-import org.openide.util.LookupEvent;
-import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
-import org.openide.util.lookup.Lookups;
 import org.openide.util.lookup.ProxyLookup;
 import org.openide.windows.TopComponent;
 
@@ -56,45 +41,18 @@ import org.openide.windows.TopComponent;
         preferredID = "CLT_BucklingTopComponent",
         iconBase = "de/elamx/clt/plateui/resources/buckling.png"
 )
-public final class CLT_BucklingTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener {
+public final class CLT_BucklingTopComponent extends TopComponent {
 
-    public final static Set<BucklingModuleData> uniqueBucklingData = new HashSet<BucklingModuleData>();
     private final BucklingModuleData data;
-    private final CLT_Laminate clt_lam;
-    private final Lookup.Result<BucklingModuleData> result;
+    private final ModuleWindow moduleWindow;
 
     public CLT_BucklingTopComponent(BucklingModuleData data) {
         this.data = data;
-        setName(this.data.getName() + " - " + this.data.getLaminat().getName());
         setToolTipText(NbBundle.getMessage(CLT_BucklingTopComponent.class, "HINT_CLT_BucklingTopComponent"));
-        data.getLaminat().addPropertyChangeListener(this);
-        CLT_Laminate tClt_lam = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        if (tClt_lam == null) {
-            clt_lam = new CLT_Laminate(data.getLaminat());
-        } else {
-            clt_lam = tClt_lam;
-        }
-        clt_lam.addCLTRefreshListener(this);
         initComponents();
         view3D.setShape3D(new ArrayList<Mesh>(), 1.0);
-        result = data.getLaminat().getLookup().lookupResult(BucklingModuleData.class);
-        result.addLookupListener(this);
-        data.getBucklingInput().addPropertyChangeListener(this);
-        data.addPropertyChangeListener(this);
-        associateLookup(new ProxyLookup(Lookups.fixed(data, data.getLaminat(), new Snapshot(), new VTKExport()), ExplorerUtils.createLookup(controlPanel.getLocalExplorerManager(), getActionMap())));
-        refreshed();
-    }
-    
-    @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
+        moduleWindow = new ModuleWindow(this, data, View3DOutput.vtkExport(view3D), View3DOutput.snapshot(view3D));
+        associateLookup(new ProxyLookup(moduleWindow.getLookup(), ExplorerUtils.createLookup(controlPanel.getLocalExplorerManager(), getActionMap())));
     }
 
     /**
@@ -127,13 +85,8 @@ public final class CLT_BucklingTopComponent extends TopComponent implements Look
 
     @Override
     public void componentClosed() {
-        clt_lam.removeCLTRefreshListener(this);
-        data.getLaminat().removePropertyChangeListener(this);
-        result.removeLookupListener(this);
-        data.getBucklingInput().removePropertyChangeListener(this);
-        data.removePropertyChangeListener(this);
+        moduleWindow.close();
         controlPanel.cleanup();
-        uniqueBucklingData.remove(data);
     }
 
     @Override
@@ -151,49 +104,5 @@ public final class CLT_BucklingTopComponent extends TopComponent implements Look
     void readProperties(java.util.Properties p) {
         //String version = p.getProperty("version");
         // TODO read your settings according to their version
-    }
-
-    @Override
-    public void refreshed() {
-    }
-
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getSource() instanceof Laminat && evt.getPropertyName().equals(Laminat.PROP_NAME)
-                || evt.getSource() instanceof BucklingModuleData && evt.getPropertyName().equals(BucklingModuleData.PROP_NAME)) {
-            setName(this.data.getName() + " - " + this.data.getLaminat().getName());
-        }
-    }
-
-    @Override
-    public void resultChanged(LookupEvent ev) {
-        if (!result.allInstances().contains(data)) {
-            this.close();
-        }
-    }
-
-    private class Snapshot implements SnapshotService {
-
-        @Override
-        public void saveSnapshot(File file) {
-            view3D.saveScreenshot(file, "png");
-        }
-    }
-
-    private class VTKExport implements RawDataExportService {
-
-        @Override
-        public void export(FileWriter fw) {
-            try {
-                view3D.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
-        }
-
-        @Override
-        public String getFileExtension() {
-            return "vtk";
-        }
     }
 }

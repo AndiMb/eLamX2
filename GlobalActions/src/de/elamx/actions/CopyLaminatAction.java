@@ -37,7 +37,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Laminates",
-        id = "de.elamx.core.CopyLaminatAction")
+        id = "de.elamx.actions.CopyLaminatAction")
 @ActionRegistration(displayName = "#CTL_CopyLaminatAction")
 @ActionReferences({
     @ActionReference(path = "Menu/Laminates", position = 50),

@@ -31,6 +31,7 @@ import de.elamx.core.propertyeditor.PositionPropertyEditorSupport;
 import java.awt.Image;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
+import org.openide.util.Exceptions;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
 
@@ -71,7 +72,7 @@ public class PointLoadNode extends TransverseLoadNode {
             defaultProp.put(yProp);
             defaultProp.put(fProp);
         } catch (NoSuchMethodException ex) {
-            ex.printStackTrace();
+            Exceptions.printStackTrace(ex);
         }
         
         sheet.put(defaultProp);

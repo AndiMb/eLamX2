@@ -108,36 +108,35 @@ public abstract class ELamXObject {
     }
     
     public void firePropertyChange(String propertyName, Object oldValue, Object newValue){
-        if (ELamXObjectUpdateObserver.getActual() == null){
-            ELamXObjectUpdateObserver.setActual(new ELamXObjectUpdateObserver(this));
-        }
-        setChanged(true);
-        propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue);
-        if (ELamXObjectUpdateObserver.getActual().getSource() == this){
-            ELamXObjectUpdateObserver.getActual().informAllELamXObjects();
-        }
+        fireAndUpdate(() -> propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue));
     }
             
     public void firePropertyChange(String propertyName, int oldValue, int newValue){
-        if (ELamXObjectUpdateObserver.getActual() == null){
-            ELamXObjectUpdateObserver.setActual(new ELamXObjectUpdateObserver(this));
-        }
-        setChanged(true);
-        propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue);
-        if (ELamXObjectUpdateObserver.getActual().getSource() == this){
-            ELamXObjectUpdateObserver.getActual().informAllELamXObjects();
-        }
+        fireAndUpdate(() -> propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue));
     }
     
     public void firePropertyChange(String propertyName, boolean oldValue, boolean newValue){
+        fireAndUpdate(() -> propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue));
+    }
+
+    /**
+     * Meldet eine Änderung und aktualisiert danach alle Objekte, die sich
+     * dadurch geändert haben, auch wenn ein Listener eine Ausnahme wirft.
+     */
+    private void fireAndUpdate(Runnable event){
         if (ELamXObjectUpdateObserver.getActual() == null){
             ELamXObjectUpdateObserver.setActual(new ELamXObjectUpdateObserver(this));
         }
-        setChanged(true);
-        propertyChangeSupport.firePropertyChange(propertyName, oldValue, newValue);
-        if (ELamXObjectUpdateObserver.getActual().getSource() == this){
-            ELamXObjectUpdateObserver.getActual().informAllELamXObjects();
-            changed = false;
+        try {
+            setChanged(true);
+            event.run();
+        } finally {
+            // null, wenn dieses Objekt sich beim Melden selbst noch einmal geändert hat
+            ELamXObjectUpdateObserver observer = ELamXObjectUpdateObserver.getActual();
+            if (observer != null && observer.getSource() == this){
+                observer.informAllELamXObjects();
+                changed = false;
+            }
         }
     }
     

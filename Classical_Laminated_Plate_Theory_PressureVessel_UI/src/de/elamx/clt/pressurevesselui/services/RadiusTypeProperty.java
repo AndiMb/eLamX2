@@ -166,8 +166,6 @@ public class RadiusTypeProperty extends PropertySupport.ReadWrite<Integer> {
             addItem(inner);
             addItem(mean);
             addItem(outer);;
-            int val = input.getRadiusType();
-            System.out.println("" + val);
             switch (input.getRadiusType()) {
                 case PressureVesselInput.RADIUSTYPE_INNER:
                     this.setSelectedIndex(0);

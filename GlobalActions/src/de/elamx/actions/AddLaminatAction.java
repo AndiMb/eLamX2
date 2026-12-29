@@ -39,7 +39,7 @@ import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Laminates",
-id = "de.elamx.core.AddLaminatAction")
+id = "de.elamx.actions.AddLaminatAction")
 @ActionRegistration(iconBase = "de/elamx/actions/resources/addlaminate.png",
 displayName = "#CTL_AddLaminatAction")
 @ActionReferences({

@@ -27,13 +27,12 @@ package de.elamx.clt.pressurevesselui;
 
 import de.elamx.clt.pressurevessel.PressureVesselInput;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -51,46 +50,26 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element pressureVesselElement, Laminat laminate) {
+        for (Element PressureVesselElement : XmlValues.getElements(pressureVesselElement, ELEMENT_TAG)) {
+            String name = PressureVesselElement.getAttribute(NAME_TAG);
 
-        NodeList pressurevesselList = pressureVesselElement.getElementsByTagName(ELEMENT_TAG);
-        if (pressurevesselList.getLength() > 0) {
-            for (int ii = pressurevesselList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node pressureVesselNode = pressurevesselList.item(ii);
-                if (pressureVesselNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element PressureVesselElement = (Element) pressureVesselNode;
-                    String name = PressureVesselElement.getAttribute(NAME_TAG);
+            PressureVesselInput input = loadInput(PressureVesselElement);
+            
+            PressureVesselModuleData data = new PressureVesselModuleData(laminate, input);
+            data.setName(name);
 
-                    PressureVesselInput input = loadInput(PressureVesselElement);
-                    
-                    PressureVesselModuleData data = new PressureVesselModuleData(laminate, input);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
     }
 
     public static PressureVesselInput loadInput(Element PressureVesselElement) {
         PressureVesselInput input = new PressureVesselInput();
                     
-        input.setPressure(Double.parseDouble(getTagValue(PRESSURE_TAG, PressureVesselElement)));
-        input.setRadius(Double.parseDouble(getTagValue(RADIUS_TAG, PressureVesselElement)));
-        input.setRadiusType(Integer.parseInt(getTagValue(RADIUSTYPE_TAG, PressureVesselElement)));
+        input.setPressure(XmlValues.getDouble(PressureVesselElement, PRESSURE_TAG));
+        input.setRadius(XmlValues.getDouble(PressureVesselElement, RADIUS_TAG));
+        input.setRadiusType(XmlValues.getInt(PressureVesselElement, RADIUSTYPE_TAG));
 
         return input;
-    }
-
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
     }
 
     @Override
@@ -98,25 +77,11 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         Collection<? extends PressureVesselModuleData> col = laminate.getLookup().lookupAll(PressureVesselModuleData.class);
 
-        if (col.isEmpty()) {
-            return;
-        }
-
-        NodeList list = cutoutElement.getElementsByTagName(ELEMENT_TAG);
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                cutoutElement.removeChild(list.item(ii));
-            }
-        }
-
         for (PressureVesselModuleData data : col) {
             PressureVesselInput input = data.getPressureVesselInput();
 
-            Element dataElement;
-            dataElement = doc.createElement(ELEMENT_TAG);
-            Attr attr = doc.createAttribute(NAME_TAG);
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement(ELEMENT_TAG);
+            dataElement.setAttribute(NAME_TAG, data.getName());
             
             storeInput(doc, dataElement, input);
 
@@ -125,14 +90,8 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     }
     
     public static void storeInput(Document doc, Element dataElement, PressureVesselInput input){
-        addValue(doc, PRESSURE_TAG, Double.toString(input.getPressure()), dataElement);
-        addValue(doc, RADIUS_TAG, Double.toString(input.getRadius()), dataElement);
-        addValue(doc, RADIUSTYPE_TAG, Integer.toString(input.getRadiusType()), dataElement);
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
+        XmlValues.add(doc, dataElement, PRESSURE_TAG, input.getPressure());
+        XmlValues.add(doc, dataElement, RADIUS_TAG, input.getRadius());
+        XmlValues.add(doc, dataElement, RADIUSTYPE_TAG, input.getRadiusType());
     }
 }

@@ -60,6 +60,11 @@ public abstract class LSDynaExport extends Export<LSDynaExportOptions>{
         
         String exportString = "";
         
+        exportString += getLayerOrderComment("$");
+        if (getLaminate().getOffset() != 0.0) {
+            // Lage der Bezugsfläche zur Mittelfläche, bezogen auf die halbe Dicke
+            exportString += "$ WARNING: the offset needs *SECTION_SHELL with NLOC = " + (-2.0 * getLaminate().getOffset() / getLaminate().getThickness()) + "\n";
+        }
         exportString += "*INTEGRATION_SHELL" + "\n";
         exportString += "$     irID       nIP      ESOP" + "\n";
         exportString += String.format(Locale.ENGLISH, intformat1, getLaminate().getNumberofLayers(), 0) + "\n";
@@ -81,6 +86,17 @@ public abstract class LSDynaExport extends Export<LSDynaExportOptions>{
             tempt += t;
         }
         exportString += "$\n";
+        // Die Karte selbst hat kein Feld für die Winkel
+        exportString += "$ WARNING: the ply angles need *SECTION_SHELL with ICOMP = 1 and these cards:";
+        for (int ii = 0; ii < layers.size(); ii++) {
+            if (ii % 8 == 0) {
+                exportString += "\n$ B" + (ii + 1) + " to B" + Math.min(ii + 8, layers.size()) + "\n$";
+                exportString += String.format(Locale.ENGLISH, "%9.3f", layers.get(ii).getAngle());
+            } else {
+                exportString += String.format(Locale.ENGLISH, "%10.3f", layers.get(ii).getAngle());
+            }
+        }
+        exportString += "\n$\n";
         
         return exportString;
     }

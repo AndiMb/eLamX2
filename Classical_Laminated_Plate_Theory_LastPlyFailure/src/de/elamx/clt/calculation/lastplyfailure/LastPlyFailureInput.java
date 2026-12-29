@@ -196,9 +196,7 @@ public class LastPlyFailureInput {
      * @param listener
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        if (notify) {
-            propertyChangeSupport.removePropertyChangeListener(listener);
-        }
+        propertyChangeSupport.removePropertyChangeListener(listener);
     }
     
     private void firePropertyChange(String propertyName, Object oldValue, Object newValue){
@@ -219,6 +217,11 @@ public class LastPlyFailureInput {
         ld.setN_x(load.getN_x());
         ld.setN_xy(load.getN_xy());
         ld.setN_y(load.getN_y());
+        
+        dataHolder.setJ_a(j_a);
+        dataHolder.setEpsilon_crit(epsilon_crit);
+        dataHolder.setDegradationFactor(degradationFactor);
+        dataHolder.setDegradeAllOnFibreFailure(degradeAllOnFibreFailure);
         
         return dataHolder;
     }

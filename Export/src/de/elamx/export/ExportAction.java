@@ -66,7 +66,7 @@ public final class ExportAction extends AbstractAction implements Presenter.Popu
     public JMenuItem getPopupPresenter() {
         JMenu menu = new JMenu(this);
 
-        List<? extends Action> actionsForPath = Utilities.actionsForPath("Actions/LaminateNode/Export");
+        List<? extends Action> actionsForPath = Utilities.actionsForPath("eLamXActions/Laminate/Export");
         for (Action a : actionsForPath) {
             menu.add(a);
         }

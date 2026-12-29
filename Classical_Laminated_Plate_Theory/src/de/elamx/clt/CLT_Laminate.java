@@ -29,6 +29,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.mathtools.MatrixTools;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Diese Klasse repräsentiert ein gesamten Laminat bestehend aus 
@@ -181,7 +182,15 @@ public class CLT_Laminate extends CLT_Object{
             }
         }
 
-        ABDInv = MatrixTools.getInverse(ABD);
+        try {
+            ABDInv = MatrixTools.getInverse(ABD);
+        } catch (ArithmeticException ex) {
+            // Leeres Laminat oder Material ohne Steifigkeit: Die Nachgiebigkeit ist nicht definiert.
+            ABDInv = new double[6][6];
+            for (double[] row : ABDInv) {
+                Arrays.fill(row, Double.NaN);
+            }
+        }
     }
       
     private void calculateNonDimensionalParameters() {
@@ -618,36 +627,18 @@ public class CLT_Laminate extends CLT_Object{
     public double[][] getNormalizedOffAxisFlexuralModuli(){
         
         double[][] Dnorm = new double[3][3];
-        
-        //(B.1)
-        int n = layers.length;
-        int nt = n*n*n;
-        int halb = (int)Math.floor(n/2) + n%2;
-        double ht, htmo;
+        double inertia = tges*tges*tges/12.0;
         
         for (int i = 0; i < 3; i++){
-            for (int j = i; j < 3; j++){
-                for (int t = 0; t < halb; t++){
-                    ht = halb-t;
-                    htmo = ht-1.0;
-                    Dnorm[i][j] += layers[t].getQMatGlobal()[i][j]*(ht*ht*ht-htmo*htmo*htmo);
-                }
-                Dnorm[i][j] = 8.0*Dnorm[i][j]/nt;
+            for (int j = 0; j < 3; j++){
+                Dnorm[i][j] = D[i][j]/inertia;
             }
         }
-        
-        Dnorm[1][0] = Dnorm[0][1];
-        Dnorm[2][0] = Dnorm[0][2];
-        Dnorm[2][1] = Dnorm[1][2];
         
         return Dnorm;
     }
     
     public MassMoments getMassMoments(){
-        
-        if (!isSym){
-            return null;
-        }
         
         double t, zm;
         double temp;
@@ -661,9 +652,6 @@ public class CLT_Laminate extends CLT_Object{
             t  = layer.getLayer().getThickness();
             zm = layer.getZm();
             temp = layer.getLayer().getMaterial().getRho()*t;
-            // Funktioniert das Ganz nur für Laminate, bei denen ober und unterhalb der Symmetrieebene dieselben Dichten und Dicken der Einzelschichten aufweisen?
-            // ist bei Wahl Symmetrie in eLamX ja gegeben
-            // die "Mass Moment of inertias" sollten also für symmetrische Laminate anwendbar sein, auch wenn die Schichten nicht dieselbe Dichte und Dicke haben
             I0 += temp;
             I1 += temp * zm;
             I2 += temp * (t*t/12.0 + zm*zm);

@@ -36,7 +36,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Laminate",
-id = "de.elamx.core.DeleteLaminateAction")
+id = "de.elamx.actions.DeleteLaminateAction")
 @ActionRegistration(iconBase = "de/elamx/actions/resources/deletelaminate.png",
 displayName = "#CTL_DeleteLaminateAction")
 @ActionReferences({

@@ -39,6 +39,7 @@ import org.openide.nodes.AbstractNode;
 import org.openide.nodes.Children;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
+import org.openide.util.Exceptions;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
 import org.openide.util.Utilities;
@@ -81,7 +82,7 @@ public class OptimizationNode extends AbstractNode implements PropertyChangeList
 
             generalProp.put(nameProp);
         } catch (NoSuchMethodException ex) {
-            ex.printStackTrace();
+            Exceptions.printStackTrace(ex);
         }
 
         sheet.put(generalProp);

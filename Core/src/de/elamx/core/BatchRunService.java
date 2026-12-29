@@ -25,14 +25,21 @@
  */
 package de.elamx.core;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
+import java.util.List;
 
 /**
  *
  * @author Andreas Hauffe
  */
 public interface BatchRunService {
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, IHDF5Writer hdf5writer, int outputType);
+    /**
+     * Rechnet alle Aufgaben des Moduls für ein Laminat und schreibt sie heraus.
+     * Eine Aufgabe ohne Lösung hält die übrigen nicht auf.
+     *
+     * @return je Aufgabe ohne Lösung ihr Name und der Grund
+     */
+    public List<String> performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType);
 }

@@ -26,7 +26,7 @@
 package de.elamx.clt.calculation.services;
 
 import de.elamx.clt.calculation.CalculationModuleData;
-import de.elamx.clt.optimization.MinimalReserveFactorImplementation;
+import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
 import de.elamx.laminate.optimization.ConstraintDefinitionService;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import org.openide.nodes.Node;

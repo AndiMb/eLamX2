@@ -205,14 +205,6 @@ public class GEP {
                 bestIndiv = individuum;
             }
         }
-        /*if (bestIndiv.getMinReserveFactor() < 1.0){
-            for (int ii = 0; ii < eltern_save.length; ii++){
-                System.out.println("eltern_save: " + ii + " " + eltern_save[ii].getNumLayers() + " " + eltern_save[ii].getMinReserveFactor());
-            }
-            for (int ii = 0; ii < eltern.length; ii++){
-                System.out.println("eltern: " + ii + " " + eltern[ii].getNumLayers() + " " + eltern[ii].getMinReserveFactor());
-            }
-        }*/
         return bestIndiv;
     }
     

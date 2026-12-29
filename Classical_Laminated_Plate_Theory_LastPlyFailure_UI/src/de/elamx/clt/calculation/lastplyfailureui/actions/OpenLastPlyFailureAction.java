@@ -27,14 +27,13 @@ package de.elamx.clt.calculation.lastplyfailureui.actions;
 
 import de.elamx.clt.calculation.lastplyfailureui.CLT_LastPlyFailureTopComponent;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -57,16 +56,10 @@ public class OpenLastPlyFailureAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_LastPlyFailureTopComponent.uniqueLastPlyFailureData.add(context)) {
+        if (!OpenWindows.activate(CLT_LastPlyFailureTopComponent.class, LastPlyFailureModuleData.class, context)) {
             CLT_LastPlyFailureTopComponent letc = new CLT_LastPlyFailureTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_LastPlyFailureTopComponent && tc.getLookup().lookup(LastPlyFailureModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
     

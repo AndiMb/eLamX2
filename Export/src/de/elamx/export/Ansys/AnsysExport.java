@@ -67,13 +67,14 @@ public class AnsysExport extends Export<AnsysExportOptions>{
         ArrayList<Layer> layers = getAllLayers();
         Layer layer;
 
+        exportString += getLayerOrderComment("!");
         exportString += "R," + 1 + "," + layers.size() + "\n";
         for (int ii = 0; ii < layers.size(); ii++) {
             layer = layers.get(ii);
             exportString += "RMODIF," + 1 + "," + (13 + 3 * ii) + "," + materialNums.get(layer.getMaterial()) + "," + layer.getAngle() + "," + layer.getThickness() + "\n";
         }
-        if (getOptions().getOffset() != AnsysExportOptions.OFFSET_MID) {
-            exportString += "! Offset must be defined via element KEYOPTS" + "\n";
+        if (getLaminate().getOffset() != 0.0) {
+            exportString += "! WARNING: real constants cannot hold the offset " + getLaminate().getOffset() + " of the laminate midplane." + "\n";
         }
 
         return exportString;
@@ -86,23 +87,16 @@ public class AnsysExport extends Export<AnsysExportOptions>{
         ArrayList<Layer> layers = getAllLayers();
         Layer layer;
 
+        exportString += getLayerOrderComment("!");
         exportString += "SECTYPE, " + 1 + " , SHELL" + "\n";
         for (int ii = 0; ii < layers.size(); ii++) {
             layer = layers.get(ii);
             exportString += "SECDATA, " + layer.getThickness() + " , " + materialNums.get(layer.getMaterial()) + ", " + layer.getAngle() + "\n";
         }
         
-        if (getOptions().getOffset() != AnsysExportOptions.OFFSET_MID) {
-            String offset;
-            switch(getOptions().getOffset()){
-                case AnsysExportOptions.OFFSET_TOP:
-                    offset = "TOP"; break;
-                case AnsysExportOptions.OFFSET_BOT:
-                    offset = "BOT"; break;
-                default:
-                    offset = "MID";
-            }
-            exportString += "SECOFFSET, " + offset + "\n";
+        if (getLaminate().getOffset() != 0.0) {
+            // Lage der Knoten zur Mittelfläche
+            exportString += "SECOFFSET, USER, " + -getLaminate().getOffset() + "\n";
         }
 
         return exportString;

@@ -25,22 +25,14 @@
  */
 package de.elamx.clt.cutoutui;
 
-import de.elamx.clt.CLTRefreshListener;
-import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.cutout.CutoutResult;
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
-import de.elamx.laminate.Laminat;
 import java.awt.BorderLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
-import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.Set;
 import org.jfree.XYPlotI;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartTheme;
@@ -58,11 +50,7 @@ import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.eLamXChartPanel;
 import org.openide.util.Exceptions;
-import org.openide.util.Lookup;
-import org.openide.util.LookupEvent;
-import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
-import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
 /**
@@ -73,12 +61,10 @@ import org.openide.windows.TopComponent;
         preferredID = "CLT_CutoutTopComponent",
         iconBase="de/elamx/clt/cutoutui/resources/cutout.png"
 )
-public class CLT_CutoutTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener{
+public class CLT_CutoutTopComponent extends TopComponent {
 
-    public final static Set<CutoutModuleData> uniqueCutoutData = new HashSet<CutoutModuleData>();
     private final CutoutModuleData data;
-    private final CLT_Laminate clt_lam;
-    private final Lookup.Result<CutoutModuleData> result;
+    private final ModuleWindow moduleWindow;
     
     private static final ChartTheme currentTheme = new StandardChartTheme("JFree");
     
@@ -92,26 +78,11 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
     @SuppressWarnings("this-escape")
     public CLT_CutoutTopComponent(CutoutModuleData data) {
         this.data = data;
-        setName(this.data.getName() + " - " + this.data.getLaminat().getName());
         setToolTipText(NbBundle.getMessage(CLT_CutoutTopComponent.class, "HINT_CLT_CutoutTopComponent"));
-        associateLookup(Lookups.fixed(data, data.getLaminat(), new CutoutSnapshot(), new RawDataExport()));
-        data.getLaminat().addPropertyChangeListener(this);
-        CLT_Laminate tClt_lam = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        if (tClt_lam == null) {
-            clt_lam = new CLT_Laminate(data.getLaminat());
-        } else {
-            clt_lam = tClt_lam;
-        }
-        clt_lam.addCLTRefreshListener(this);
         initChart();
         initComponents();
-        
-        result = data.getLaminat().getLookup().lookupResult(CutoutModuleData.class);
-        result.addLookupListener(this);
-        data.getCutoutInput().addPropertyChangeListener(this);
-        data.addPropertyChangeListener(this);
-        refreshed();
-        
+        moduleWindow = new ModuleWindow(this, data, new RawDataExport(), new ChartSnapshot());
+        associateLookup(moduleWindow.getLookup());
         initChartPanel();
         
         //chartJPanel.addPropertyChangeListener(this);
@@ -148,13 +119,8 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
 
     @Override
     public void componentClosed() {
-        clt_lam.removeCLTRefreshListener(this);
-        data.getLaminat().removePropertyChangeListener(this);
-        result.removeLookupListener(this);
-        data.getCutoutInput().removePropertyChangeListener(this);
-        data.removePropertyChangeListener(this);
+        moduleWindow.close();
         controlPanel.cleanup();
-        uniqueCutoutData.remove(data);
         cleanup();
     }
     
@@ -192,25 +158,6 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
         // TODO read your settings according to their version
     }
 
-    @Override
-    public void refreshed() {
-    }
-
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getSource() instanceof Laminat && evt.getPropertyName().equals(Laminat.PROP_NAME) ||
-            evt.getSource() instanceof CutoutModuleData && evt.getPropertyName().equals(CutoutModuleData.PROP_NAME)) {
-            setName(this.data.getName() + " - " + this.data.getLaminat().getName());
-        }
-    }
-
-    @Override
-    public void resultChanged(LookupEvent ev) {
-        if (!result.allInstances().contains(data)) {
-            this.close();
-        }
-    }
-    
     private void initChart() {
         dataset = new XYSeriesCollection();
         
@@ -236,12 +183,12 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
         this.add(chartPanel, BorderLayout.CENTER);
     }
     
-    private class CutoutSnapshot implements SnapshotService {
+    private class ChartSnapshot implements SnapshotService {
 
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
@@ -251,60 +198,8 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
-            try {
-                fw.write("");
-                
-                DecimalFormat df_coord = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
-                DecimalFormat df_phi   = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-                DecimalFormat df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-                
-                String ls = System.getProperty("line.separator");
-                
-                // write cutoutgeometry
-                fw.write("True scaled complex cutout geometry");
-                fw.write(ls);
-                fw.write("x" + "\t" + "y");
-                fw.write(ls);
-                double[][] geo = data.getCutoutInput().getCutoutGeometry().getScaledComplexGeometry();
-                for (double[] geo1 : geo) {
-                    fw.write(df_coord.format(geo1[0]) + "\t" + df_coord.format(geo1[1]));
-                    fw.write(ls);
-                }
-                
-                // write data over angle
-                fw.write(ls);
-                fw.write("--------------------------------------------------------------------------------");
-                fw.write(ls);
-                fw.write("Stress resultants over cutout angle");
-                fw.write(ls);
-                fw.write("alpha"//ResultPanel.ALPHA_KEY + " [°]"
-                         + "\t" + ResultPanel.NXX_KEY
-                         + "\t" + ResultPanel.NYY_KEY
-                         + "\t" + ResultPanel.NXY_KEY
-                         + "\t" + "nalpha"//ResultPanel.NALPHA_KEY
-                         + "\t" + ResultPanel.MXX_KEY
-                         + "\t" + ResultPanel.MYY_KEY
-                         + "\t" + ResultPanel.MXY_KEY
-                         + "\t" + "nalpha");//ResultPanel.MALPHA_KEY);
-                fw.write(ls);
-                
-                CutoutResult res = data.getResult();
-                for (int ii = 0; ii < res.getAlpha().length; ii++) {
-                    fw.write(        df_phi.format(res.getAlpha()[ii])
-                            + "\t" + df_value.format(res.getNxx()[ii])
-                            + "\t" + df_value.format(res.getNyy()[ii])
-                            + "\t" + df_value.format(res.getNxy()[ii])
-                            + "\t" + df_value.format(res.getNAlpha()[ii])
-                            + "\t" + df_value.format(res.getMxx()[ii])
-                            + "\t" + df_value.format(res.getMyy()[ii])
-                            + "\t" + df_value.format(res.getMxy()[ii])
-                            + "\t" + df_value.format(res.getMAlpha()[ii]));
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, data.getResult());
         }
 
         @Override
@@ -312,8 +207,51 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
             return "txt";
         }
     }
-    
-    
+
+    /** Schreibt das Ergebnis unabhängig von den Anzeigeeinstellungen mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, CutoutResult res) throws IOException {
+        String ls = System.getProperty("line.separator");
+
+        // write cutoutgeometry
+        fw.write("True scaled complex cutout geometry");
+        fw.write(ls);
+        fw.write("x" + "\t" + "y");
+        fw.write(ls);
+        for (double[] geo1 : res.getInput().getCutoutGeometry().getScaledComplexGeometry()) {
+            fw.write(geo1[0] + "\t" + geo1[1]);
+            fw.write(ls);
+        }
+
+        // write data over angle
+        fw.write(ls);
+        fw.write("--------------------------------------------------------------------------------");
+        fw.write(ls);
+        fw.write("Stress resultants over cutout angle");
+        fw.write(ls);
+        fw.write("alpha"//ResultPanel.ALPHA_KEY + " [°]"
+                 + "\t" + ResultPanel.NXX_KEY
+                 + "\t" + ResultPanel.NYY_KEY
+                 + "\t" + ResultPanel.NXY_KEY
+                 + "\t" + "nalpha"//ResultPanel.NALPHA_KEY
+                 + "\t" + ResultPanel.MXX_KEY
+                 + "\t" + ResultPanel.MYY_KEY
+                 + "\t" + ResultPanel.MXY_KEY
+                 + "\t" + "malpha");//ResultPanel.MALPHA_KEY);
+        fw.write(ls);
+
+        for (int ii = 0; ii < res.getAlpha().length; ii++) {
+            fw.write(       res.getAlpha()[ii]
+                    + "\t" + res.getNxx()[ii]
+                    + "\t" + res.getNyy()[ii]
+                    + "\t" + res.getNxy()[ii]
+                    + "\t" + res.getNAlpha()[ii]
+                    + "\t" + res.getMxx()[ii]
+                    + "\t" + res.getMyy()[ii]
+                    + "\t" + res.getMxy()[ii]
+                    + "\t" + res.getMAlpha()[ii]);
+            fw.write(ls);
+        }
+    }
 
     /**
      * Creates a line chart (based on an {@link XYDataset}) with default

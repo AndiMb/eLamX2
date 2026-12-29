@@ -25,14 +25,15 @@
  */
 package de.elamx.core;
 
-import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
 
 /**
  *
  * @author Andreas Hauffe
  */
 public interface RawDataExportService {
-    public void export(FileWriter fw);
+    public void export(Writer fw) throws IOException;
     
     public String getFileExtension();
 }

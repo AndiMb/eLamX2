@@ -38,7 +38,7 @@ import org.openide.util.Exceptions;
 
 @ActionID(
     category = "Stiffener",
-id = "de.elamx.clt.bucklingui.actions.DeleteStiffenerDefinition")
+id = "de.elamx.clt.plateui.actions.DeleteStiffenerProperties")
 @ActionRegistration(
     iconBase = "de/elamx/clt/plateui/resources/buckling.png",
 displayName = "#CTL_DeleteStiffenerDefinition")

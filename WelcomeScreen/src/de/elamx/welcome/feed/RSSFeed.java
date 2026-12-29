@@ -30,21 +30,14 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
-import java.net.SocketException;
 import java.net.URI;
 import java.net.URL;
-import java.net.UnknownHostException;
+import java.nio.file.Files;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -65,7 +58,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.xml.parsers.ParserConfigurationException;
-import org.openide.ErrorManager;
 import org.openide.awt.Mnemonics;
 import org.openide.modules.Places;
 import org.openide.util.NbPreferences;
@@ -97,11 +89,12 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
     private static DateFormat parsingDateFormatLong = new SimpleDateFormat( "yyyy-MM-dd'T'HH:mm:ss", Locale.ENGLISH ); // NOI18N
     private static DateFormat printingDateFormatShort = DateFormat.getDateInstance( DateFormat.SHORT );
     
-    private boolean isCached = false;
-    
     private final Logger LOGGER = Logger.getLogger( RSSFeed.class.getName() );
     
     private int maxDescriptionChars = -1;
+
+    private static final int TIMEOUT_MILLIS = 15000;
+    private static final int MAX_REDIRECTS = 5;
 
     private static final RequestProcessor RP = new RequestProcessor("StartPage"); //NOI18N
 
@@ -154,19 +147,57 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
         return 5;
     }
 
+    /** Geladener Inhalt; mit {@code lastModified} darf er in den Zwischenspeicher. */
+    private static class Content {
+        private final String path;
+        private final byte[] data;
+        private final boolean cached;
+        private final String lastModified;
+
+        Content( String path, byte[] data, boolean cached, String lastModified ) {
+            this.path = path;
+            this.data = data;
+            this.cached = cached;
+            this.lastModified = lastModified;
+        }
+    }
+
     protected List<FeedItem> buildItemList() throws SAXException, ParserConfigurationException, IOException {
+        Content content = load( URI.create(url) );
+        List<FeedItem> items;
+        try {
+            items = parse( content.data );
+        } catch( SAXException e ) {
+            clearCache( content.path );
+            if( !content.cached ) {
+                throw e;
+            }
+            // Die gespeicherte Kopie ist beschädigt, also vom Server holen
+            content = load( URI.create(url) );
+            items = parse( content.data );
+        }
+        // Erst jetzt steht fest, dass der Inhalt vollständig ist
+        if( !content.cached && null != content.lastModified ) {
+            Files.write( initCacheStore(content.path).toPath(), content.data );
+            NbPreferences.forModule( RSSFeed.class ).put( content.path, content.lastModified );
+        }
+        return items;
+    }
+
+    private List<FeedItem> parse( byte[] data ) throws SAXException, IOException {
         XMLReader reader = XMLUtil.createXMLReader( false, true );
         FeedHandler handler = new FeedHandler( getMaxItemCount() );
         reader.setContentHandler( handler );
         reader.setEntityResolver( new RSSEntityResolver() );
         reader.setErrorHandler( new ErrorCatcher() );
-
-        InputSource is = findInputSource(URI.create(url).toURL());
-        reader.parse( is );
-
+        reader.parse( new InputSource( new ByteArrayInputStream(data) ) );
         return handler.getItemList();
     }
 
+    private static void clearCache( String path ) throws IOException {
+        NbPreferences.forModule( RSSFeed.class ).remove( path );
+        Files.deleteIfExists( initCacheStore(path).toPath() );
+    }
 
     protected final String url2path( URL u ) {
         StringBuilder pathSB = new StringBuilder(u.getHost());
@@ -179,61 +210,78 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
         return pathSB.toString();
     }
     
+    protected HttpURLConnection openConnection( URL u ) throws IOException {
+        return (HttpURLConnection) u.openConnection();
+    }
+
     /** Searches either for localy cached copy of URL content of original.
      */
-    protected InputSource findInputSource( URL u ) throws IOException {
-        HttpURLConnection httpCon = (HttpURLConnection) u.openConnection();
-        httpCon.setUseCaches( true );
-        httpCon.setRequestProperty( "Accept-Encoding", "gzip, deflate" );     // NOI18N
+    private Content load( URI uri ) throws IOException {
+        for( int ii = 0; ii <= MAX_REDIRECTS; ii++ ) {
+            URL u = uri.toURL();
+            HttpURLConnection httpCon = openConnection( u );
+            httpCon.setUseCaches( true );
+            httpCon.setInstanceFollowRedirects( false );
+            httpCon.setConnectTimeout( TIMEOUT_MILLIS );
+            httpCon.setReadTimeout( TIMEOUT_MILLIS );
+            httpCon.setRequestProperty( "Accept-Encoding", "gzip, deflate" );     // NOI18N
 
-        Preferences prefs = NbPreferences.forModule( RSSFeed.class );
-        String path = url2path( u );
-        String lastModified = prefs.get( path, null );
-        if( lastModified != null ) {
-            httpCon.addRequestProperty("If-Modified-Since",lastModified); // NOI18N
+            Preferences prefs = NbPreferences.forModule( RSSFeed.class );
+            String path = url2path( u );
+            String lastModified = prefs.get( path, null );
+            if( lastModified != null ) {
+                httpCon.addRequestProperty("If-Modified-Since",lastModified); // NOI18N
+            }
+
+            httpCon.connect();
+            switch( httpCon.getResponseCode() ) {
+                case HttpURLConnection.HTTP_NOT_MODIFIED:
+                    //if it returns Not modified then we already have the content, return
+                    //disconnect() should only be used when you won't
+                    //connect to the same site in a while,
+                    //since it disconnects the socket. Only losing
+                    //the stream on an HTTP 1.1 connection will
+                    //maintain the connection waiting and be
+                    //faster the next time around
+                    File cacheFile = initCacheStore(path);
+                    LOGGER.log(Level.FINE, "Reading content of {0} from {1}", //NOI18N
+                            new Object[] {u.toString(), cacheFile.getAbsolutePath()});
+                    return new Content( path, Files.readAllBytes(cacheFile.toPath()), true, null );
+                case HttpURLConnection.HTTP_MOVED_PERM:
+                case HttpURLConnection.HTTP_MOVED_TEMP:
+                case HttpURLConnection.HTTP_SEE_OTHER:
+                case 307:
+                case 308:
+                    String newUrl = httpCon.getHeaderField( "Location"); //NOI18N
+                    if( null == newUrl || newUrl.isEmpty() ) {
+                        throw new IOException( "Invalid redirection" ); //NOI18N
+                    }
+                    uri = uri.resolve( newUrl );
+                    break;
+                default:
+                    LOGGER.log( Level.FINE, "Reading {0} from original source and caching", url ); //NOI18N
+                    try( InputStream is = decode( httpCon ) ) {
+                        return new Content( path, is.readAllBytes(), false, httpCon.getHeaderField("Last-Modified") ); //NOI18N
+                    }
+            }
         }
+        throw new IOException( "Too many redirections" ); //NOI18N
+    }
 
-        httpCon.connect();
-        //if it returns Not modified then we already have the content, return
-        if( httpCon.getResponseCode() == HttpURLConnection.HTTP_NOT_MODIFIED ) {
-            //disconnect() should only be used when you won't
-            //connect to the same site in a while,
-            //since it disconnects the socket. Only losing
-            //the stream on an HTTP 1.1 connection will
-            //maintain the connection waiting and be
-            //faster the next time around
-            File cacheFile = initCacheStore(path);
-            LOGGER.log(Level.FINE, "Reading content of {0} from {1}", //NOI18N
-                    new Object[] {u.toString(), cacheFile.getAbsolutePath()});
-            isCached = true;
-            return new org.xml.sax.InputSource( new BufferedInputStream( new FileInputStream(cacheFile) ) );
-        } else if( httpCon.getResponseCode() == HttpURLConnection.HTTP_MOVED_TEMP ) {
-            String newUrl = httpCon.getHeaderField( "Location"); //NOI18N
-            if( null != newUrl && !newUrl.isEmpty() ) {
-                return findInputSource( URI.create(newUrl).toURL() );
-            }
-            throw new IOException( "Invalid redirection" ); //NOI18N
+    private InputStream decode( HttpURLConnection httpCon ) throws IOException {
+        //obtain the encoding returned by the server
+        String encoding = httpCon.getContentEncoding();
+        LOGGER.log(Level.FINER, "Connection encoding: {0}", encoding); //NOI18N
+
+        LOGGER.log(Level.FINER, "ETag: {0}", httpCon.getHeaderField("ETag")); //NOI18N
+
+        if ("gzip".equalsIgnoreCase(encoding)) { //NOI18N
+            return new GZIPInputStream(httpCon.getInputStream());
         }
-        else {
-            //obtain the encoding returned by the server
-            String encoding = httpCon.getContentEncoding();
-            LOGGER.log(Level.FINER, "Connection encoding: {0}", encoding); //NOI18N
-
-            LOGGER.log(Level.FINER, "ETag: {0}", httpCon.getHeaderField("ETag")); //NOI18N
-
-            InputStream is = null;
-            if ("gzip".equalsIgnoreCase(encoding)) { //NOI18N
-                is = new GZIPInputStream(httpCon.getInputStream());
-            }
-            else if ("deflate".equalsIgnoreCase(encoding)) { //NOI18N
-                is = new InflaterInputStream(httpCon.getInputStream(), new Inflater(true));
-            }
-            else {
-              is = httpCon.getInputStream();
-            }
-            LOGGER.log( Level.FINE, "Reading {0} from original source and caching", url ); //NOI18N
-            return new org.xml.sax.InputSource(new CachingInputStream(is, path, httpCon.getHeaderField("Last-Modified"))); //NOI18N
+        if ("deflate".equalsIgnoreCase(encoding)) { //NOI18N
+            return new InflaterInputStream(httpCon.getInputStream(), new Inflater(true));
         }
+        return httpCon.getInputStream();
     }
     
         /** Inner class error catcher for handling SAXParseExceptions */
@@ -271,98 +319,52 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
 //                System.err.println("reloading: " + lastReload + "url=" + url);
 
                 List<FeedItem> itemList = buildItemList();
-                final JPanel contentPanel = new JPanel( new GridBagLayout() );
-                contentPanel.setOpaque( false );
-                int contentRow = 0;
-
-                Component header = getContentHeader();
-                if( null != header ) {
-                    contentPanel.add( header, new GridBagConstraints(0,contentRow++,1,1,0.0,0.0,
-                                GridBagConstraints.CENTER,GridBagConstraints.BOTH,
-                                new Insets(0,0,0,0),0,0 ) );
-                }
-
-                for( int i=0; i<Math.min(itemList.size(), getMaxItemCount()); i++ ) {
-                    FeedItem item = itemList.get(i);
-
-                    if( null != item.title && null != item.link ) {
-                        
-                        Component comp = createFeedItemComponent( item );
-
-                        contentPanel.add( comp, new GridBagConstraints(0,contentRow++,1,1,1.0,0.0,
-                                GridBagConstraints.NORTHWEST,GridBagConstraints.BOTH,
-                                new Insets(contentRow==1 ? 0/*UNDER_HEADER_MARGIN*/ : 0,0,16,0),0,0 ) );
-                    }
-                }
-                contentPanel.add( new JLabel(), new GridBagConstraints(0,contentRow++,1,1,0.0,1.0,
-                                GridBagConstraints.CENTER,GridBagConstraints.VERTICAL,new Insets(0,0,0,0),0,0 ) );
-
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-//                        contentPanel.setMinimumSize( contentPanel.getPreferredSize() );
-                        setContent( contentPanel );
-                    }
-                });
-
-                //schedule feed reload
-                reloadTimer = RP.post( this, RSS_FEED_TIMER_RELOAD_MILLIS );
-
-            } catch( UnknownHostException uhE ) {
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-                        setContent( buildProxyPanel() );
-                    }
-                });
-            } catch( SocketException sE ) {
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-                        setContent( buildProxyPanel() );
-                    }
-                });
+                SwingUtilities.invokeLater( () -> {
+                    setContent( buildContentPanel( itemList ) );
+                    //schedule feed reload
+                    reloadTimer = RP.post( this, RSS_FEED_TIMER_RELOAD_MILLIS );
+                } );
             } catch( IOException ioE ) {
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-                        setContent( buildProxyPanel() );
-                    }
-                });
-            } catch( SAXException e ) {
-                // cancel the feed loading task if there is a parse exception
-                stopReloading();
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-                        setContent( buildErrorLabel() );
-                    }
-                });
+                LOGGER.log( Level.INFO, url, ioE );
+                SwingUtilities.invokeLater( () -> setContent( buildProxyPanel() ) );
             } catch( Exception e ) {
-                if( isContentCached()) {
-                    isCached = false;
-                    clearCache();
-                    reload();
-                    return;
-                }
-                System.err.println(e.getMessage());
-                SwingUtilities.invokeLater( new Runnable() {
-                    @Override
-                    public void run() {
-                        setContent( buildErrorLabel() );
-                    }
-                });
-                ErrorManager.getDefault().notify( ErrorManager.INFORMATIONAL, e );
+                LOGGER.log( Level.INFO, url, e );
+                SwingUtilities.invokeLater( () -> {
+                    // cancel the feed loading task if there is a parse exception
+                    stopReloading();
+                    setContent( buildErrorLabel() );
+                } );
             }
         }
     }
 
-    protected void clearCache() {
-        try {
-            NbPreferences.forModule( RSSFeed.class ).remove( url2path( URI.create(url).toURL())) ;
-        } catch( MalformedURLException mE ) {
-            //ignore
+    private JPanel buildContentPanel( List<FeedItem> itemList ) {
+        JPanel contentPanel = new JPanel( new GridBagLayout() );
+        contentPanel.setOpaque( false );
+        int contentRow = 0;
+
+        Component header = getContentHeader();
+        if( null != header ) {
+            contentPanel.add( header, new GridBagConstraints(0,contentRow++,1,1,0.0,0.0,
+                        GridBagConstraints.CENTER,GridBagConstraints.BOTH,
+                        new Insets(0,0,0,0),0,0 ) );
         }
+
+        for( int i=0; i<Math.min(itemList.size(), getMaxItemCount()); i++ ) {
+            FeedItem item = itemList.get(i);
+
+            if( null != item.title && null != item.link ) {
+                
+                Component comp = createFeedItemComponent( item );
+
+                contentPanel.add( comp, new GridBagConstraints(0,contentRow++,1,1,1.0,0.0,
+                        GridBagConstraints.NORTHWEST,GridBagConstraints.BOTH,
+                        new Insets(contentRow==1 ? 0/*UNDER_HEADER_MARGIN*/ : 0,0,16,0),0,0 ) );
+            }
+        }
+        contentPanel.add( new JLabel(), new GridBagConstraints(0,contentRow++,1,1,0.0,1.0,
+                        GridBagConstraints.CENTER,GridBagConstraints.VERTICAL,new Insets(0,0,0,0),0,0 ) );
+        return contentPanel;
     }
 
     protected Component createFeedItemComponent( FeedItem item ) {
@@ -607,10 +609,6 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
         }
     }
     
-    public boolean isContentCached() {
-        return isCached;
-    }
-
     static class FeedHandler implements ContentHandler {
         private FeedItem currentItem;
         private StringBuffer textBuffer;
@@ -742,46 +740,6 @@ public class RSSFeed extends JPanel implements Constants, PropertyChangeListener
 
         public boolean isValid() {
             return null != title && null != link;
-        }
-    }
-
-    static class CachingInputStream extends FilterInputStream {
-        private OutputStream os;
-        private String modTime;
-        private String path;
-        
-        CachingInputStream (InputStream is, String path, String time) 
-        throws IOException {
-            super(is);
-            File storage = initCacheStore(path);
-            os = new BufferedOutputStream(new FileOutputStream(storage));
-            modTime = time;
-            this.path = path;
-        }
-
-        @Override
-        public void close() throws IOException {
-            super.close();
-            if (modTime != null) {
-                NbPreferences.forModule(RSSFeed.class).put(path, modTime);
-            }
-            os.close();
-        }
-
-        @Override
-        public int read() throws IOException {
-            int val = super.read();
-            os.write(val);
-            return val;
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            int res = super.read(b, off, len);
-            if (res != -1) {
-                os.write(b, off, res);
-            }
-            return res;
         }
     }
 }

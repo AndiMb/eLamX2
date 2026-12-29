@@ -31,13 +31,8 @@ package de.elamx.export;
  */
 public abstract class ExportOptions {
     
-    public static final int OFFSET_TOP = 0;
-    public static final int OFFSET_MID = 1;
-    public static final int OFFSET_BOT = 2;
-    
     private boolean hygrothermal = false;
     private boolean strength = false;
-    private int offset = OFFSET_MID;
     
     public boolean isHygrothermal() {
         return hygrothermal;
@@ -53,13 +48,5 @@ public abstract class ExportOptions {
 
     public void setStrength(boolean strength) {
         this.strength = strength;
-    }
-
-    public int getOffset() {
-        return offset;
-    }
-
-    public void setOffset(int offset) {
-        this.offset = offset;
     }
 }

@@ -39,7 +39,7 @@ import org.openide.awt.ActionRegistration;
  * @author raedel
  */
 @ActionID(category = "Laminate",
-id = "de.elamx.clt.cutoutui.actions.AddSpringInAction")
+id = "de.elamx.clt.springinui.actions.AddSpringInAction")
 @ActionRegistration(iconBase = "de/elamx/clt/springinui/resources/springin.png",
 displayName = "#CTL_AddCLT_SpringInAction")
 @ActionReferences({

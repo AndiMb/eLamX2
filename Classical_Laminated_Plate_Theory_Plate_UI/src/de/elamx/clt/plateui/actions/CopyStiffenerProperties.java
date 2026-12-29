@@ -39,7 +39,7 @@ import org.openide.awt.ActionRegistration;
 
 @ActionID(
     category = "Stiffener",
-id = "de.elamx.clt.bucklingui.actions.CopyStiffenerDefinition")
+id = "de.elamx.clt.plateui.actions.CopyStiffenerProperties")
 @ActionRegistration(
     displayName = "#CTL_CopyStiffenerDefinition")
 @ActionReferences({

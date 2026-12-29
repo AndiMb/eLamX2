@@ -188,6 +188,11 @@ public class GraphicsPanel extends JPanel {
         //Erzeugung der Darstellung Laminatschichten       
         for (int i = 0; i < numOfLayers; i++) {
 
+            // Eine Lage ohne Dicke hat keine Fläche; die Schraffur käme mit Abstand 0 nie ans Ende.
+            if (!(thickness[i] > 0.0)) {
+                continue;
+            }
+
             double scaley = temp * thickness[i];
 
             double y2 = scaley + y1; //y2 ist die untere begrenzung der laminatschicht

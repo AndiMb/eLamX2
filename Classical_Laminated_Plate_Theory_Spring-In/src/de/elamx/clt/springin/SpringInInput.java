@@ -153,7 +153,7 @@ public class SpringInInput {
      * @param baseTemp 
      */
     public void setBaseTemp(double baseTemp) {
-        double oldBaseTemp = baseTemp;
+        double oldBaseTemp = this.baseTemp;
         this.baseTemp = baseTemp;
         propertyChangeSupport.firePropertyChange(PROP_BASETEMP, oldBaseTemp, baseTemp);
     }
@@ -222,6 +222,6 @@ public class SpringInInput {
     }
 
     public SpringInInput copy(){
-        return new SpringInInput(model, angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
+        return new SpringInInput(model.getCopy(), angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
     }
 }

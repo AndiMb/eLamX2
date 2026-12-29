@@ -34,6 +34,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.UUID;
 import org.openide.util.NbBundle;
+import org.openide.util.WeakListeners;
 
 /**
  *
@@ -54,7 +55,7 @@ public class OptimizationModuleData extends ELamXObject implements PropertyChang
     public OptimizationModuleData(OptimizationInput input, boolean addToLookup) {
         super(UUID.randomUUID().toString(), NbBundle.getMessage(OptimizationModuleData.class, "OptimizationModule.name"), addToLookup);
         this.input = input;
-        this.input.addPropertyChangeListener(this);
+        this.input.addPropertyChangeListener(WeakListeners.propertyChange(this, this.input));
     }
 
     public OptimizationInput getOptimizationInput() {
@@ -108,7 +109,9 @@ public class OptimizationModuleData extends ELamXObject implements PropertyChang
 
     public OptimizationModuleData getCopy(boolean addToLookup) {
         OptimizationModuleData data = new OptimizationModuleData(input.copy(), addToLookup);
+        data.setName(getName());
         data.optimizer = this.optimizer;
+        data.angleType = this.angleType;
         return data;
     }
 

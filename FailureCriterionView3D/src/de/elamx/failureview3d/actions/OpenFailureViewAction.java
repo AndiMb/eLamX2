@@ -35,7 +35,7 @@ import org.openide.windows.WindowManager;
 
 @ActionID(
     category = "eLamX_Modules",
-id = "de.elamx.failureview3d.actions.OpenFailureView")
+id = "de.elamx.failureview3d.actions.OpenFailureViewAction")
 @ActionRegistration(
     iconBase = "de/elamx/failureview3d/resources/puck.png",
 displayName = "#CTL_OpenFailureViewAction")

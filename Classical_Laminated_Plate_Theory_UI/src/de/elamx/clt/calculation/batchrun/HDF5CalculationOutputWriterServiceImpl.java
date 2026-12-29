@@ -25,15 +25,17 @@
  */
 package de.elamx.clt.calculation.batchrun;
 
-import ch.systemsx.cisd.hdf5.CompoundElement;
-import ch.systemsx.cisd.hdf5.HDF5CompoundType;
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.Strains;
 import de.elamx.clt.calculation.CalculationModuleData;
+import de.elamx.laminate.StressStrainState;
+import de.elamx.laminate.failure.ReserveFactor;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.openide.util.lookup.ServiceProvider;
 
 /**
@@ -43,262 +45,97 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = HDF5CalculationOutputWriterService.class, position = 1)
 public class HDF5CalculationOutputWriterServiceImpl implements HDF5CalculationOutputWriterService {
 
-    private static HDF5CompoundType<List<?>> HDF5mechanicalLoadsType = null;
-    private static HDF5CompoundType<List<?>> HDF5hygrothermalLoadsType = null;
-    private static HDF5CompoundType<List<?>> HDF5globalStrainsType = null;
 
     @Override
-    public void writeResults(IHDF5Writer hdf5writer, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results) {
-        String calculationGroup = "laminates/".concat(data.getLaminat().getName().concat("/calculation/"));
-        if (!hdf5writer.object().exists(calculationGroup)) {
-            hdf5writer.object().createGroup(calculationGroup);
+    public void writeResults(HDF5Writer hdf5writer, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results) {
+        String calculationGroup = hdf5writer.getGroup(data.getLaminat()).concat("/calculation/");
+        if (!hdf5writer.exists(calculationGroup)) {
+            hdf5writer.createGroup(calculationGroup);
         }
-        String groupName = calculationGroup.concat(data.getName());
-        hdf5writer.object().createGroup(groupName);
+        String groupName = hdf5writer.createUniqueGroup(calculationGroup.concat(HDF5Writer.toPathName(data.getName())));
 
         double[] forces = loads.getForceMomentAsVector();
 
-        ArrayList<Double> mechanicalLoadsValuesArrayList = new ArrayList<>();
-        ArrayList<String> mechanicalLoadsNamesArrayList = new ArrayList<>();
+        Map<String, Object> mechanicalLoads = new LinkedHashMap<>();
 
-        mechanicalLoadsValuesArrayList.add(forces[0]);
-        mechanicalLoadsNamesArrayList.add("nxx");
+        mechanicalLoads.put("nxx", forces[0]);
 
-        mechanicalLoadsValuesArrayList.add(forces[1]);
-        mechanicalLoadsNamesArrayList.add("nyy");
+        mechanicalLoads.put("nyy", forces[1]);
 
-        mechanicalLoadsValuesArrayList.add(forces[2]);
-        mechanicalLoadsNamesArrayList.add("nxy");
+        mechanicalLoads.put("nxy", forces[2]);
 
-        mechanicalLoadsValuesArrayList.add(forces[3]);
-        mechanicalLoadsNamesArrayList.add("mxx");
+        mechanicalLoads.put("mxx", forces[3]);
 
-        mechanicalLoadsValuesArrayList.add(forces[4]);
-        mechanicalLoadsNamesArrayList.add("myy");
+        mechanicalLoads.put("myy", forces[4]);
 
-        mechanicalLoadsValuesArrayList.add(forces[5]);
-        mechanicalLoadsNamesArrayList.add("mxy");
+        mechanicalLoads.put("mxy", forces[5]);
 
-        if (HDF5mechanicalLoadsType == null) {
-            HDF5mechanicalLoadsType = hdf5writer.compound().getInferredType("Mechanical loads", mechanicalLoadsNamesArrayList, mechanicalLoadsValuesArrayList);
-        }
+        hdf5writer.writeCompound(groupName.concat("/mechanical loads"), mechanicalLoads);
 
-        hdf5writer.compound().write(groupName.concat("/mechanical loads"), HDF5mechanicalLoadsType, mechanicalLoadsValuesArrayList);
+        Map<String, Object> hygrothermalLoads = new LinkedHashMap<>();
 
-        ArrayList<Double> hygrothermalLoadsValuesArrayList = new ArrayList<>();
-        ArrayList<String> hygrothermalLoadsNamesArrayList = new ArrayList<>();
+        hygrothermalLoads.put("nxx", loads.getnT_x());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getnT_x());
-        hygrothermalLoadsNamesArrayList.add("nxx");
+        hygrothermalLoads.put("nyy", loads.getnT_y());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getnT_y());
-        hygrothermalLoadsNamesArrayList.add("nyy");
+        hygrothermalLoads.put("nxy", loads.getnT_xy());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getnT_xy());
-        hygrothermalLoadsNamesArrayList.add("nxy");
+        hygrothermalLoads.put("mxx", loads.getmT_x());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getmT_x());
-        hygrothermalLoadsNamesArrayList.add("mxx");
+        hygrothermalLoads.put("myy", loads.getmT_y());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getmT_y());
-        hygrothermalLoadsNamesArrayList.add("myy");
+        hygrothermalLoads.put("mxy", loads.getmT_xy());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getmT_xy());
-        hygrothermalLoadsNamesArrayList.add("mxy");
+        hygrothermalLoads.put("deltaT", loads.getDeltaT());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getDeltaT());
-        hygrothermalLoadsNamesArrayList.add("deltaT");
+        hygrothermalLoads.put("deltac", loads.getDeltaH());
 
-        hygrothermalLoadsValuesArrayList.add(loads.getDeltaH());
-        hygrothermalLoadsNamesArrayList.add("deltac");
-
-        if (HDF5hygrothermalLoadsType == null) {
-            HDF5hygrothermalLoadsType = hdf5writer.compound().getInferredType("Hygrothermal loads", hygrothermalLoadsNamesArrayList, hygrothermalLoadsValuesArrayList);
-        }
-
-        hdf5writer.compound().write(groupName.concat("/hygrothermal loads"), HDF5hygrothermalLoadsType, hygrothermalLoadsValuesArrayList);
+        hdf5writer.writeCompound(groupName.concat("/hygrothermal loads"), hygrothermalLoads);
 
         double[] strains = strain.getEpsilonKappaAsVector();
 
-        ArrayList<Double> globalStrainsValuesArrayList = new ArrayList<>();
-        ArrayList<String> globalStrainsNamesArrayList = new ArrayList<>();
+        Map<String, Object> globalStrains = new LinkedHashMap<>();
 
-        globalStrainsValuesArrayList.add(strains[0]);
-        globalStrainsNamesArrayList.add("exx");
+        globalStrains.put("exx", strains[0]);
 
-        globalStrainsValuesArrayList.add(strains[1]);
-        globalStrainsNamesArrayList.add("eyy");
+        globalStrains.put("eyy", strains[1]);
 
-        globalStrainsValuesArrayList.add(strains[2]);
-        globalStrainsNamesArrayList.add("gxy");
+        globalStrains.put("gxy", strains[2]);
 
-        globalStrainsValuesArrayList.add(strains[3]);
-        globalStrainsNamesArrayList.add("kxx");
+        globalStrains.put("kxx", strains[3]);
 
-        globalStrainsValuesArrayList.add(strains[4]);
-        globalStrainsNamesArrayList.add("kyy");
+        globalStrains.put("kyy", strains[4]);
 
-        globalStrainsValuesArrayList.add(strains[5]);
-        globalStrainsNamesArrayList.add("kxy");
+        globalStrains.put("kxy", strains[5]);
 
-        if (HDF5globalStrainsType == null) {
-            HDF5globalStrainsType = hdf5writer.compound().getInferredType("Global strains", globalStrainsNamesArrayList, globalStrainsValuesArrayList);
-        }
-
-        hdf5writer.compound().write(groupName.concat("/global strains"), HDF5globalStrainsType, globalStrainsValuesArrayList);
+        hdf5writer.writeCompound(groupName.concat("/global strains"), globalStrains);
 
         int layerResultsNum = results.length;
         
-        hdf5writer.object().createGroup(groupName.concat("/local layer results"));
+        hdf5writer.createGroup(groupName.concat("/local layer results"));
 
-        double s11;
-        double s22;
-        double s12;
-        double e11;
-        double e12;
-        double e22;
-        double RF;
-
-        HDF5LocalLayerResult[] llres_lo = new HDF5LocalLayerResult[layerResultsNum];
-        for (int ii = 0; ii < layerResultsNum; ii++) {
-            s11 = results[ii].getSss_lower().getStress()[0];
-            s22 = results[ii].getSss_lower().getStress()[1];
-            s12 = results[ii].getSss_lower().getStress()[2];
-            e11 = results[ii].getSss_lower().getStrain()[0];
-            e22 = results[ii].getSss_lower().getStrain()[1];
-            e12 = results[ii].getSss_lower().getStrain()[2];
-            RF  = results[ii].getRr_lower().getMinimalReserveFactor();
-            llres_lo[ii] = new HDF5LocalLayerResult(s11, s22, s12, e11, e22, e12, RF);
+        List<Map<String, Object>> llres_lo = new ArrayList<>();
+        List<Map<String, Object>> llres_up = new ArrayList<>();
+        for (CLT_LayerResult result : results) {
+            llres_lo.add(toRow(result.getSss_lower(), result.getRr_lower()));
+            llres_up.add(toRow(result.getSss_upper(), result.getRr_upper()));
         }
-        hdf5writer.compound().writeArray(groupName.concat("/local layer results/lower"), llres_lo);
-        hdf5writer.int32().setAttr(groupName.concat("/local layer results/lower"), "number of layers", layerResultsNum);
+        hdf5writer.writeCompounds(groupName.concat("/local layer results/lower"), llres_lo);
+        hdf5writer.setAttribute(groupName.concat("/local layer results/lower"), "number of layers", layerResultsNum);
         
-        HDF5LocalLayerResult[] llres_up = new HDF5LocalLayerResult[layerResultsNum];
-        for (int ii = 0; ii < layerResultsNum; ii++) {
-            s11 = results[ii].getSss_upper().getStress()[0];
-            s22 = results[ii].getSss_upper().getStress()[1];
-            s12 = results[ii].getSss_upper().getStress()[2];
-            e11 = results[ii].getSss_upper().getStrain()[0];
-            e22 = results[ii].getSss_upper().getStrain()[1];
-            e12 = results[ii].getSss_upper().getStrain()[2];
-            RF  = results[ii].getRr_upper().getMinimalReserveFactor();
-            llres_up[ii] = new HDF5LocalLayerResult(s11, s22, s12, e11, e22, e12, RF);
-        }
-        hdf5writer.compound().writeArray(groupName.concat("/local layer results/upper"), llres_up);
-        hdf5writer.int32().setAttr(groupName.concat("/local layer results/upper"), "number of layers", layerResultsNum);
+        hdf5writer.writeCompounds(groupName.concat("/local layer results/upper"), llres_up);
+        hdf5writer.setAttribute(groupName.concat("/local layer results/upper"), "number of layers", layerResultsNum);
     }
 
-    /**
-     * A HDF5 Data Transfer Object for local layer results.
-     */
-    static class HDF5LocalLayerResult {
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "s11")
-        private double s11;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "s22")
-        private double s22;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "s12")
-        private double s12;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "e11")
-        private double e11;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "e22")
-        private double e22;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "e12")
-        private double e12;
-
-        // Include the unit in the member name
-        @CompoundElement(memberName = "RF")
-        private double RF;
-
-        // Important: needs to have a default constructor, otherwise JHDF5 will bail out on reading.
-        HDF5LocalLayerResult()
-        {
-        }
-
-        HDF5LocalLayerResult(double s11, double s22, double s12, double e11, double e22, double e12, double RF)
-        {
-            this.s11 = s11;
-            this.s22 = s22;
-            this.s12 = s12;
-            this.e11 = e11;
-            this.e22 = e22;
-            this.e12 = e12;
-            this.RF  = RF;
-        }
-
-        public double getS11() {
-            return s11;
-        }
-
-        public void setS11(double s11) {
-            this.s11 = s11;
-        }
-
-        public double getS22() {
-            return s22;
-        }
-
-        public void setS22(double s22) {
-            this.s22 = s22;
-        }
-
-        public double getS12() {
-            return s12;
-        }
-
-        public void setS12(double s12) {
-            this.s12 = s12;
-        }
-
-        public double getE11() {
-            return e11;
-        }
-
-        public void setE11(double e11) {
-            this.e11 = e11;
-        }
-
-        public double getE22() {
-            return e22;
-        }
-
-        public void setE22(double e22) {
-            this.e22 = e22;
-        }
-
-        public double getE12() {
-            return e12;
-        }
-
-        public void setE12(double e12) {
-            this.e12 = e12;
-        }
-
-        public double getRF() {
-            return RF;
-        }
-
-        public void setRF(double RF) {
-            this.RF = RF;
-        }
-
-        @Override
-        public String toString()
-        {
-            return "LocalLayerResult [s11=" + s11 + ", s22=" + s22 + ", s12=" + s12 + "e11" + e11 + ", e22=" + e22 + "e12" + e12 + ", RF" + RF + "]";
-        }
-
+    private static Map<String, Object> toRow(StressStrainState state, ReserveFactor rf) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("s11", state.getStress()[0]);
+        row.put("s22", state.getStress()[1]);
+        row.put("s12", state.getStress()[2]);
+        row.put("e11", state.getStrain()[0]);
+        row.put("e22", state.getStrain()[1]);
+        row.put("e12", state.getStrain()[2]);
+        row.put("RF", rf.getMinimalReserveFactor());
+        return row;
     }
-
 }

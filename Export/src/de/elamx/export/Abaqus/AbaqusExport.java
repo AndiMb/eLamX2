@@ -26,7 +26,6 @@
 package de.elamx.export.Abaqus;
 
 import de.elamx.export.Export;
-import de.elamx.export.ExportOptions;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
@@ -103,12 +102,13 @@ public class AbaqusExport extends Export<AbaqusExportOptions> {
         String exportString = "";
 
         // Property
-        exportString += "*SHELL GENERAL SECTION, ELSET=SET1, COMPOSITE" + "\n";
-        if (getOptions().getOffset() == ExportOptions.OFFSET_TOP) {
-            exportString += " OFFSET=SPOS" + "\n";
-        } else if (getOptions().getOffset() == ExportOptions.OFFSET_BOT) {
-            exportString += " OFFSET=SNEG" + "\n";
+        exportString += getLayerOrderComment("**");
+        exportString += "*SHELL GENERAL SECTION, ELSET=SET1, COMPOSITE";
+        if (getLaminate().getOffset() != 0.0) {
+            // Lage der Bezugsfläche zur Mittelfläche, bezogen auf die Dicke
+            exportString += ", OFFSET=" + (-getLaminate().getOffset() / getLaminate().getThickness());
         }
+        exportString += "\n";
         
         ArrayList<Layer> layers = getAllLayers();
         Layer layer;

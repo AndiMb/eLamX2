@@ -26,20 +26,15 @@
 package de.elamx.clt.plateui.buckling;
 
 import de.elamx.clt.plate.BucklingInput;
-import de.elamx.clt.plate.dmatrix.DMatrixService;
-import de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl;
-import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
+import de.elamx.clt.plateui.stiffenerui.LoadSaveDMatrixService;
 import de.elamx.clt.plateui.stiffenerui.LoadSaveStiffeners;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
-import java.util.HashMap;
-import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -50,112 +45,52 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
+        for (Element BucklingElement : XmlValues.getElements(laminateElement, "buckling")) {
+            String name = BucklingElement.getAttribute("name");
 
-        NodeList bucklingList = laminateElement.getElementsByTagName("buckling");
-        if (bucklingList.getLength() > 0) {
-            for (int ii = bucklingList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node BucklingNode = bucklingList.item(ii);
-                if (BucklingNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element BucklingElement = (Element) BucklingNode;
-                    String name = BucklingElement.getAttribute("name");
+            BucklingInput input = loadInput(BucklingElement);
 
-                    BucklingInput input = loadInput(BucklingElement);
+            BucklingModuleData data = new BucklingModuleData(laminate, input);
+            data.setName(name);
 
-                    BucklingModuleData data = new BucklingModuleData(laminate, input);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
     }
 
     public static BucklingInput loadInput(Element BucklingElement) {
-        
-        HashMap<String, DMatrixService> dMatServMap = new HashMap<>();
-        for (DMatrixService c : Lookup.getDefault().lookupAll(DMatrixService.class)) {
-            dMatServMap.put(c.getClass().getName(), c);
-        }
-        
+
         BucklingInput input = new BucklingInput();
 
-        input.setNx(Double.parseDouble(getTagValue("n_x", BucklingElement)));
-        input.setNy(Double.parseDouble(getTagValue("n_y", BucklingElement)));
-        input.setNxy(Double.parseDouble(getTagValue("n_xy", BucklingElement)));
+        input.setNx(XmlValues.getDouble(BucklingElement, "n_x"));
+        input.setNy(XmlValues.getDouble(BucklingElement, "n_y"));
+        input.setNxy(XmlValues.getDouble(BucklingElement, "n_xy"));
 
-        input.setLength(Double.parseDouble(getTagValue("length", BucklingElement)));
-        input.setWidth(Double.parseDouble(getTagValue("width", BucklingElement)));
+        input.setLength(XmlValues.getDouble(BucklingElement, "length"));
+        input.setWidth(XmlValues.getDouble(BucklingElement, "width"));
 
-        input.setBcx(Integer.parseInt(getTagValue("bcx", BucklingElement)));
-        input.setBcy(Integer.parseInt(getTagValue("bcy", BucklingElement)));
+        input.setBcx(XmlValues.getInt(BucklingElement, "bcx"));
+        input.setBcy(XmlValues.getInt(BucklingElement, "bcy"));
 
-        input.setM(Integer.parseInt(getTagValue("m", BucklingElement)));
-        input.setN(Integer.parseInt(getTagValue("n", BucklingElement)));
+        input.setM(XmlValues.getInt(BucklingElement, "m"));
+        input.setN(XmlValues.getInt(BucklingElement, "n"));
 
-        /*
-        Die Prüfung auf wholed ist ausschließlich zur Abwärtskompatibilität.
-        */
-        String value = getTagValue("wholed", BucklingElement);
-        if (value == null){
-            DMatrixService dMatService = null;
-            try{
-                dMatService = dMatServMap.get(getTagValue("dmatrixservice", BucklingElement));
-            }catch (NullPointerException ex){
-            }
-            if (dMatService == null) {
-                dMatService = dMatServMap.get(StandardDMatrixServiceImpl.class.getName());
-            }
-            input.setDMatrixService(dMatService);
-        }else{
-            boolean wholeD = Boolean.parseBoolean(value);
-            if (wholeD){
-                input.setDMatrixService(dMatServMap.get(StandardDMatrixServiceImpl.class.getName()));
-            }else{
-                input.setDMatrixService(dMatServMap.get(SpecialOrthotropicDMatrixServiceImpl.class.getName()));
-            }
-        }
+        input.setDMatrixService(LoadSaveDMatrixService.loadDMatrixService(BucklingElement));
 
         LoadSaveStiffeners.loadStiffeners(BucklingElement, input);
 
         return input;
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
-    }
-
     @Override
     public void store(Document doc, Element laminateElement, Laminat laminate) {
 
-        NodeList list = laminateElement.getElementsByTagName("buckling");
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                laminateElement.removeChild(list.item(ii));
-            }
-        }
-
         Collection<? extends BucklingModuleData> col = laminate.getLookup().lookupAll(BucklingModuleData.class);
-
-        if (col.isEmpty()) {
-            return;
-        }
 
         for (BucklingModuleData data : col) {
             BucklingInput input = data.getBucklingInput();
 
-            Element dataElement;
-            dataElement = doc.createElement("buckling");
-            Attr attr = doc.createAttribute("name");
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement("buckling");
+            dataElement.setAttribute("name", data.getName());
             
             storeInput(doc, dataElement, input);
 
@@ -167,25 +102,19 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     public static void storeInput(Document doc, Element dataElement, BucklingInput input) {
 
-        addValue(doc, "n_x", Double.toString(input.getNx()), dataElement);
-        addValue(doc, "n_y", Double.toString(input.getNy()), dataElement);
-        addValue(doc, "n_xy", Double.toString(input.getNxy()), dataElement);
+        XmlValues.add(doc, dataElement, "n_x", input.getNx());
+        XmlValues.add(doc, dataElement, "n_y", input.getNy());
+        XmlValues.add(doc, dataElement, "n_xy", input.getNxy());
 
-        addValue(doc, "length", Double.toString(input.getLength()), dataElement);
-        addValue(doc, "width", Double.toString(input.getWidth()), dataElement);
+        XmlValues.add(doc, dataElement, "length", input.getLength());
+        XmlValues.add(doc, dataElement, "width", input.getWidth());
 
-        addValue(doc, "bcx", Integer.toString(input.getBcx()), dataElement);
-        addValue(doc, "bcy", Integer.toString(input.getBcy()), dataElement);
+        XmlValues.add(doc, dataElement, "bcx", input.getBcx());
+        XmlValues.add(doc, dataElement, "bcy", input.getBcy());
 
-        addValue(doc, "m", Integer.toString(input.getM()), dataElement);
-        addValue(doc, "n", Integer.toString(input.getN()), dataElement);
+        XmlValues.add(doc, dataElement, "m", input.getM());
+        XmlValues.add(doc, dataElement, "n", input.getN());
 
-        addValue(doc, "dmatrixservice", input.getDMatrixService().getClass().getName(), dataElement);
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
+        LoadSaveDMatrixService.storeDMatrixService(doc, dataElement, input.getDMatrixService());
     }
 }

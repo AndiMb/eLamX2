@@ -40,7 +40,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Matrix",
-        id = "de.elamx.core.DeleteMatrixAction")
+        id = "de.elamx.micromechanicsui.actions.DeleteMatrixAction")
 @ActionRegistration(iconBase = "de/elamx/micromechanicsui/resources/deletematrix.png",
         displayName = "#CTL_DeleteMatrixAction")
 @ActionReferences({

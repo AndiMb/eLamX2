@@ -27,14 +27,13 @@ package de.elamx.clt.plateui.actions;
 
 import de.elamx.clt.plateui.vibration.CLT_VibrationTopComponent;
 import de.elamx.clt.plateui.vibration.VibrationModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -42,7 +41,7 @@ import org.openide.windows.WindowManager;
  */
 
 @ActionID(category = "Vibration",
-id = "de.elamx.clt.vibration.OpenVibrationAction")
+id = "de.elamx.clt.plateui.actions.OpenVibrationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/vibration.png",
 displayName = "#CTL_OpenCLT_VibrationAction")
 @ActionReferences({
@@ -58,16 +57,10 @@ public final class OpenVibrationAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_VibrationTopComponent.uniqueVibrationData.add(context)) {
+        if (!OpenWindows.activate(CLT_VibrationTopComponent.class, VibrationModuleData.class, context)) {
             CLT_VibrationTopComponent letc = new CLT_VibrationTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_VibrationTopComponent && tc.getLookup().lookup(VibrationModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

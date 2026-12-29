@@ -35,7 +35,7 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.util.Exceptions;
+import org.openide.filesystems.FileUtil;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
@@ -74,7 +74,7 @@ public final class SaveAction extends AbstractAction implements LookupListener {
                     try {
                         s.save();
                     } catch (IOException ex) {
-                        Exceptions.printStackTrace(ex);
+                        SaveAsAction.showError(FileUtil.toFile(eLamXLookup.getDefault().getFileObject()), ex);
                     }
                 }
             }

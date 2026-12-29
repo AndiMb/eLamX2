@@ -34,6 +34,7 @@ import de.elamx.laminate.modules.eLamXModuleData;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import org.openide.util.NbBundle;
+import org.openide.util.WeakListeners;
 
 /**
  *
@@ -54,7 +55,7 @@ public class BucklingModuleData extends eLamXModuleData implements PropertyChang
     public BucklingModuleData(Laminat laminat, BucklingInput input) {
         super(laminat, NbBundle.getMessage(BucklingModuleData.class, "BucklingModule.name"));
         this.input = input;
-        this.input.addPropertyChangeListener(this);
+        this.input.addPropertyChangeListener(WeakListeners.propertyChange(this, this.input));
     }
 
     public BucklingInput getBucklingInput() {
@@ -99,6 +100,8 @@ public class BucklingModuleData extends eLamXModuleData implements PropertyChang
 
     @Override
     public eLamXModuleData copy(Laminat laminate) {
-        return new BucklingModuleData(laminate, (BucklingInput)input.copy());
+        BucklingModuleData copy = new BucklingModuleData(laminate, (BucklingInput)input.copy());
+        copy.setName(getName());
+        return copy;
     }
 }

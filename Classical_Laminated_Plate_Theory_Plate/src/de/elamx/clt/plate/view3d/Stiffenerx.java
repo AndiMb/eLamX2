@@ -25,11 +25,8 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.clt.plate.Boundary.Boundary;
 import de.elamx.clt.plate.Input;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
@@ -73,7 +70,7 @@ public class Stiffenerx {
         for (int ii = 0; ii <= enum_x; ii++){
 
             xTemp = ii*elemsize_x;
-            for (int mm = 0; mm < n; mm++)
+            for (int mm = 0; mm < m; mm++)
                 bx_wx[mm] = bx.wx(mm,xTemp);
             zTemp = 0.0;
             
@@ -109,13 +106,7 @@ public class Stiffenerx {
             vertices[ii*4+3] = new Vector3((float)xTemp, (float)yTemp, (float)(zTemp));
         }
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
 
         return mesh;
     }

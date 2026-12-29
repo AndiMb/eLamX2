@@ -25,7 +25,8 @@
  */
 package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.core.BatchOutputWriter;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LastPlyFailureResult;
@@ -47,42 +48,48 @@ import org.openide.util.lookup.ServiceProvider;
 public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, IHDF5Writer hdf5writer, int outputType) {
+    public List<String> performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, String outputType) {
         Collection<? extends LastPlyFailureModuleData> col = laminate.getLookup().lookupAll(LastPlyFailureModuleData.class);
         if (col.isEmpty()) {
-            return;
+            return List.of();
         }
         CLT_Laminate clt_lam = laminate.getLookup().lookup(CLT_Laminate.class);
         if (clt_lam == null) {
             clt_lam = new CLT_Laminate(laminate);
         }
 
-        List<LastPlyFailureOutputWriterService> writerServices = new ArrayList<>(Lookup.getDefault().lookupAll(LastPlyFailureOutputWriterService.class));
-        LastPlyFailureOutputWriterService outputWriter = writerServices.get(Math.min(Math.max(outputType, 0),writerServices.size()-1));
+        LastPlyFailureOutputWriterService outputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(LastPlyFailureOutputWriterService.class), outputType);
 
         HDF5LastPlyFailureOutputWriterService hdf5OutputWriter = null;
         if (hdf5writer != null) {
-            List<HDF5LastPlyFailureOutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5LastPlyFailureOutputWriterService.class));
-            hdf5OutputWriter = hdf5WriterServices.get(Math.min(Math.max(outputType, 0), hdf5WriterServices.size() - 1));
+            hdf5OutputWriter = BatchOutputWriter.find(Lookup.getDefault().lookupAll(HDF5LastPlyFailureOutputWriterService.class), outputType);
         }
 
+        List<String> unsolved = new ArrayList<>();
         for (LastPlyFailureModuleData data : col) {
 
-            CLT_LastPlyFailureResult lpfResult = CLT_Calculator.determineValuesLastPlyFailure(
-                    clt_lam,
-                    data.getLastPlyFailureInput().getLoad(),
-                    data.getLastPlyFailureInput().getStrain(),
-                    data.getLastPlyFailureInput().isUseStrains(),
-                    data.getLastPlyFailureInput().getDegradationFactor(),
-                    data.getLastPlyFailureInput().getEpsilon_crit(),
-                    data.getLastPlyFailureInput().getJ_a(),
-                    data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
-            );
+            CLT_LastPlyFailureResult lpfResult;
+            try {
+                lpfResult = CLT_Calculator.determineValuesLastPlyFailure(
+                        clt_lam,
+                        data.getLastPlyFailureInput().getLoad(),
+                        data.getLastPlyFailureInput().getStrain(),
+                        data.getLastPlyFailureInput().isUseStrains(),
+                        data.getLastPlyFailureInput().getDegradationFactor(),
+                        data.getLastPlyFailureInput().getEpsilon_crit(),
+                        data.getLastPlyFailureInput().getJ_a(),
+                        data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
+                );
+            } catch (ArithmeticException ex) {
+                unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
+                continue;
+            }
 
             outputWriter.writeResults(ps, data, lpfResult);
             if (hdf5OutputWriter != null) {
                 hdf5OutputWriter.writeResults(hdf5writer, data, lpfResult);
             }
         }
+        return unsolved;
     }
 }

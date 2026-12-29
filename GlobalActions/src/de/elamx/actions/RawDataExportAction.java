@@ -25,24 +25,27 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileOutput;
 import de.elamx.core.RawDataExportService;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.filechooser.FileFilter;
+import org.openide.DialogDisplayer;
+import org.openide.NotifyDescriptor;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 import org.openide.filesystems.FileChooserBuilder;
-import org.openide.util.Exceptions;
 import org.openide.util.NbBundle;
 
 @ActionID(
     category = "eLamX_Modules",
-id = "de.elamx.core.actions.RawDataExportAction")
+id = "de.elamx.actions.RawDataExportAction")
 @ActionRegistration(
     iconBase = "de/elamx/actions/resources/export.png",
 displayName = "#CTL_RawDataExportAction")
@@ -83,14 +86,21 @@ public final class RawDataExportAction implements ActionListener {
             if (!filePath.toLowerCase().endsWith(fileExtension)) {
                 file = new File(filePath + fileExtension);
             }
-            try {
-                try (FileWriter fw = new FileWriter(file)) {
-                    context.export(fw);
-                    fw.flush();
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+            save(file);
+        }
+    }
+
+    void save(File file) {
+        if (!FileOutput.confirmOverwrite(file)) {
+            return;
+        }
+        try {
+            FileOutput.writeText(file, context::export);
+        } catch (IOException ex) {
+            Logger.getLogger(RawDataExportAction.class.getName()).log(Level.INFO, file.getPath(), ex);
+            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(
+                    NbBundle.getMessage(RawDataExportAction.class, "RawDataExportAction.failed", file.getPath(), ex.getLocalizedMessage()),
+                    NotifyDescriptor.ERROR_MESSAGE));
         }
     }
 }

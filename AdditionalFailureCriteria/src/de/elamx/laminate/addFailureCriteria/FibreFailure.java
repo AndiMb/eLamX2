@@ -25,16 +25,16 @@
  */
 package de.elamx.laminate.addFailureCriteria;
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.ReserveFactor;
+import de.elamx.laminate.failure.Strength;
+import java.util.EnumSet;
+import java.util.Set;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
 
@@ -46,6 +46,8 @@ import org.openide.util.NbBundle;
  */
 public class FibreFailure extends Criterion {
 
+    private static final Set<Strength> FIBRE_STRENGTHS = EnumSet.of(Strength.PAR_TEN, Strength.PAR_COM);
+
     public static FibreFailure getDefault(FileObject obj) {
         FibreFailure ms = new FibreFailure(obj);
 
@@ -54,6 +56,11 @@ public class FibreFailure extends Criterion {
 
     public FibreFailure(FileObject obj) {
         super(obj);
+    }
+
+    @Override
+    protected Set<Strength> getRequiredStrengths() {
+        return FIBRE_STRENGTHS;
     }
 
     @Override
@@ -126,14 +133,8 @@ public class FibreFailure extends Criterion {
         normals[7] = new Vector3(-1.0f, 0.0f, 0.0f);
 
         
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
 
         return mesh;
     }

@@ -25,6 +25,7 @@
  */
 package de.elamx.laminateditor;
 
+import de.elamx.core.OpenWindows;
 import de.elamx.laminate.Laminat;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -32,11 +33,9 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 @ActionID(category = "Laminate",
-id = "de.elamx.core.laminateeditor.OpenLaminateEditorAction")
+id = "de.elamx.laminateditor.OpenLaminateEditorAction")
 @ActionRegistration(iconBase = "de/elamx/laminateditor/resources/ilr_icon16.png",
 displayName = "#CTL_OpenLaminateEditorAction")
 @ActionReferences({
@@ -52,16 +51,10 @@ public final class OpenLaminateEditorAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (LaminatEditorTopComponent.uniqueLaminates.add(context)) {
+        if (!OpenWindows.activate(LaminatEditorTopComponent.class, Laminat.class, context)) {
             LaminatEditorTopComponent letc = new LaminatEditorTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof LaminatEditorTopComponent && tc.getLookup().lookup(Laminat.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

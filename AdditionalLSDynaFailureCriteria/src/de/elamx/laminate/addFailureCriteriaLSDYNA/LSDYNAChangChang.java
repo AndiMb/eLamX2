@@ -67,9 +67,15 @@ public class LSDYNAChangChang extends Criterion {
         
         //Faserzugversagen
         if (stresses[0] >= 0.0) {
-            double Q_1= stresses[0] * stresses[0] / material.getRParTen() / material.getRParTen();
-            double L_1 = beta * stresses[2] / material.getRShear();
-            R_F = (Math.sqrt(L_1 * L_1 + 4.0 * Q_1) - L_1) / (2.0 * Q_1);
+            /* e_f^2 = (sigma_1/R_t)^2 + beta * (tau/S)^2 - 1, mit beta = 1 das Kriterium
+             * von Hashin, mit beta = 0 maximale Spannung. Angegeben für MAT_054 in
+             * M. Osborne, Single-Element Characterization of the LS-DYNA MAT54 Material
+             * Model, University of Washington 2012, Gl. 17. MAT_055 verwendet für die
+             * Faser dieselben Gleichungen.
+             */
+            double Q_1 = stresses[0] * stresses[0] / material.getRParTen() / material.getRParTen();
+            Q_1 += beta * stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
+            R_F = Math.sqrt(1.0 / Q_1);
             rf.setMinimalReserveFactor(R_F);
             rf.setFailureName("FiberFailureTension");
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
@@ -84,18 +90,12 @@ public class LSDYNAChangChang extends Criterion {
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
         }
         
-        if (Double.isNaN(R_F)) {
-            R_F = 99999999;
-            rf.setFailureName("");
-            rf.setMinimalReserveFactor(Double.POSITIVE_INFINITY);
-        }       
-
        //Matrixzugversagen
         if (stresses[1] >= 0.0) {
             double M_S = stresses[1] * stresses[1] / material.getRNorTen() / material.getRNorTen();
             M_S += stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
             RF_M = Math.sqrt(1 / (M_S));
-            if (RF_M < R_F) {
+            if (isMatrixFailure(RF_M, R_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureTension");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
@@ -114,7 +114,7 @@ public class LSDYNAChangChang extends Criterion {
                 throw new ArithmeticException("illegal double value: " + dTemp);
             }
             RF_M = (Math.sqrt(dTemp) - L) / (2.0 * Q);
-            if (RF_M < R_F) {
+            if (isMatrixFailure(RF_M, R_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureCompression");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);

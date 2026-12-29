@@ -105,17 +105,19 @@ public class TodorokiOptimizer extends Optimizer{
         // Bestimmung der minimalen Lagenanzahl mittels Superlagen
         
         double minResFac = 0.0;
+        LayerLimit limit = new LayerLimit();
         while(minResFac < 1.0){
         
             laminat.addLayer(superLayer.getCopyWithoutListeners(superLayer.getAngle()));
             
-            minResFac = Double.MAX_VALUE;
-            for (MinimalReserveFactorCalculator calcs : calculators) {
-                minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-                numberOfConstraintEvals++;
-            }            
+            minResFac = getMinimalReserveFactor(laminat);
+            numberOfConstraintEvals += calculators.size();
             
             numberOfCheckedLaminates++;
+            
+            if (minResFac < 1.0){
+                limit.check(laminat.getNumberofLayers(), minResFac);
+            }
         
         }
             
@@ -131,6 +133,7 @@ public class TodorokiOptimizer extends Optimizer{
         allIndivs.add(new Individuum(laminat.getCopyWithoutListener(false),0));
         ArrayList<Individuum> allIndivsOld;
         
+        limit = new LayerLimit();
         while(true){
             
             //System.out.println("Anzahl an Individuen vorher: " + allIndivs.size());
@@ -138,6 +141,7 @@ public class TodorokiOptimizer extends Optimizer{
         
             allIndivsOld = allIndivs;
             allIndivs = new ArrayList<>();
+            double maxResFac = 0.0;
 
             for (Individuum individuum : allIndivsOld) {
 
@@ -145,20 +149,10 @@ public class TodorokiOptimizer extends Optimizer{
                 Individuum[] indivs = createSubLaminates(individuum, baseLayer, angles);
 
                 for (Individuum indiv : indivs) {
-                    minResFac = Double.MAX_VALUE;
-                    for (MinimalReserveFactorCalculator calcs : calculators) {
-                        minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(indiv.getLaminat()));
-                        numberOfConstraintEvals++;
-                    }
+                    minResFac = getMinimalReserveFactor(indiv.getLaminat());
+                    maxResFac = Math.max(maxResFac, minResFac);
+                    numberOfConstraintEvals += calculators.size();
                     numberOfCheckedLaminates++;
-                    /*String angleStr = "[";
-                    String separator = "";
-                    for (Layer l : indivs[ii].getLaminat().getLayers()){
-                    angleStr += separator + (l.getName().equals("Superlayer") ? "SL" : ("" + l.getAngle()));
-                    separator = "/";
-                    }
-                    angleStr += "]_S";
-                    System.out.println("minimaler Reserverfaktor für Entwurf : " + minResFac + " - " +  angleStr);*/
                     indiv.setMinReserverFactor(minResFac);
                     if (minResFac >= 1.0) {
                         allIndivs.add(indiv);
@@ -169,18 +163,13 @@ public class TodorokiOptimizer extends Optimizer{
                 result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
             }
             
-            /*System.out.println("Anzahl an Individuen nachher: " + allIndivs.size());
-            
-            if (!allIndivs.isEmpty()) {
-                System.out.println("" + allIndivs.get(0).outestSuperLayerPosition + " ==  "  + allIndivs.get(0).laminat.getNumberofLayers());
-            }*/
-            
             if (!allIndivs.isEmpty() && allIndivs.get(0).outestSuperLayerPosition == (allIndivs.get(0).laminat.isSymmetric() ? allIndivs.get(0).laminat.getNumberofLayers()/2 : allIndivs.get(0).laminat.getNumberofLayers())){
                 //System.out.println("Bestes gefunden");
                 break;
             }
 
             if (allIndivs.isEmpty()){
+                limit.check(laminat.getNumberofLayers(), maxResFac);
                 laminat.addLayer(superLayer.getCopyWithoutListeners(superLayer.getAngle()));
                 allIndivs.add(new Individuum(laminat.getCopyWithoutListener(false),0));
                 //System.out.println("mehr Lagen (" + laminat.getNumberofLayers() + ")");

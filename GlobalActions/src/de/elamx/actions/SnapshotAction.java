@@ -25,6 +25,7 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileOutput;
 import de.elamx.core.SnapshotService;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -39,7 +40,7 @@ import org.openide.util.NbBundle;
 
 @ActionID(
         category = "eLamX_Modules",
-        id = "de.elamx.core.actions.SnapshotAction")
+        id = "de.elamx.actions.SnapshotAction")
 @ActionRegistration(
         iconBase = "de/elamx/actions/resources/snapshot.png",
         displayName = "#CTL_SnapshotAction")
@@ -79,6 +80,12 @@ public final class SnapshotAction implements ActionListener {
             if (!filePath.toLowerCase().endsWith(".png")) {
                 file = new File(filePath + ".png");
             }
+            save(file);
+        }
+    }
+
+    void save(File file) {
+        if (FileOutput.confirmOverwrite(file)) {
             context.saveSnapshot(file);
         }
     }

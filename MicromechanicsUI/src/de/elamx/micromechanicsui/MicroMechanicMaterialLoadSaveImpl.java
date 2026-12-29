@@ -25,19 +25,23 @@
  */
 package de.elamx.micromechanicsui;
 
+import de.elamx.filesupport.LoadReport;
+import de.elamx.filesupport.SavedClass;
+import de.elamx.filesupport.XmlValues;
+import de.elamx.laminate.ELamXObject;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.micromechanics.Fiber;
 import de.elamx.micromechanics.Matrix;
 import de.elamx.micromechanics.MicroMechanicMaterial;
 import de.elamx.micromechanics.models.MicroMechModel;
 import de.elamx.micromechanics.models.Mischungsregel_m;
+import java.util.Collection;
 import java.util.HashMap;
-import org.openide.util.Lookup;
+import java.util.HashSet;
+import java.util.Set;
 import org.openide.util.lookup.Lookups;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -46,293 +50,128 @@ import org.w3c.dom.NodeList;
 public class MicroMechanicMaterialLoadSaveImpl {
 
     public void load(Element eLamXElement) {
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element materials = (Element) nNode;
-            NodeList list = materials.getElementsByTagName("material");
-            if (list.getLength() > 0) {
-                HashMap<String, Fiber> fibreMap = new HashMap<>();
-                for (Fiber f : eLamXLookup.getDefault().lookupAll(Fiber.class)) {
-                    fibreMap.put(f.getUUID(), f);
-                }
-                HashMap<String, Matrix> matrixMap = new HashMap<>();
-                for (Matrix m : eLamXLookup.getDefault().lookupAll(Matrix.class)) {
-                    matrixMap.put(m.getUUID(), m);
-                }
-                Lookup mmModelLookup = Lookups.forPath("elamx/micromechmodel");
-                HashMap<String, MicroMechModel> mmModelMap = new HashMap<>();
-                for (MicroMechModel mmm : mmModelLookup.lookupAll(MicroMechModel.class)) {
-                    mmModelMap.put(mmm.getClass().getName(), mmm);
-                }
-                for (int ii = 0; ii < list.getLength(); ii++) {
-                    org.w3c.dom.Node materialNode = list.item(ii);
-                    if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element materialElem = (Element) materialNode;
-                        String uuid = materialElem.getAttribute("uuid");
-                        String name = materialElem.getAttribute("name");
-                        String classname = materialElem.getAttribute("class");
-                        if (classname.equals(MicroMechanicMaterial.class.getName())) {
-
-                            String UID = getTagValue("fibre", materialElem);
-                            Fiber fibre = fibreMap.get(UID);
-                            if (fibre == null) {
-                                continue;
-                            }
-                            UID = getTagValue("matrix", materialElem);
-                            Matrix matrix = matrixMap.get(UID);
-                            if (matrix == null) {
-                                continue;
-                            }
-
-                            double phi = Double.parseDouble(getTagValue("phi", materialElem));
-                            /*
-                            * ACHTUNG: Wenn ein mikromechanisches Modell gegeben ist, werden hier nicht
-                            * eventuell zuvor manuell eingegebene Werte gespeichert, sondern die 
-                            * berechneten des mikromech. Model.
-                            */
-                            double Epar = Double.parseDouble(getTagValue("Epar", materialElem));
-                            double Enor = Double.parseDouble(getTagValue("Enor", materialElem));
-                            double nue12 = Double.parseDouble(getTagValue("nue12", materialElem));
-                            double G = Double.parseDouble(getTagValue("G", materialElem));
-                            String val = getTagValue("G13", materialElem);
-                            double G13 = 0.0;
-                            if (val != null){
-                                G13 = Double.parseDouble(val);
-                            }
-                            val = getTagValue("G23", materialElem);
-                            double G23 = 0.0;
-                            if (val != null){
-                                G23 = Double.parseDouble(val);
-                            }
-                            double rho = Double.parseDouble(getTagValue("rho", materialElem));
-                            double alphaTPar = Double.parseDouble(getTagValue("alphaTPar", materialElem));
-                            double alphaTNor = Double.parseDouble(getTagValue("alphaTNor", materialElem));
-                            double betaPar = Double.parseDouble(getTagValue("betaPar", materialElem));
-                            double betaNor = Double.parseDouble(getTagValue("betaNor", materialElem));
-                            double RParTen = Double.parseDouble(getTagValue("RParTen", materialElem));
-                            double RParCom = Double.parseDouble(getTagValue("RParCom", materialElem));
-                            double RNorTen = Double.parseDouble(getTagValue("RNorTen", materialElem));
-                            double RNorCom = Double.parseDouble(getTagValue("RNorCom", materialElem));
-                            double RShear = Double.parseDouble(getTagValue("RShear", materialElem));
-
-                            MicroMechModel EParModel = null;
-                            try {
-                                EParModel = mmModelMap.get(getTagValue("Epar_micromechmodel", materialElem));
-                            } catch (NullPointerException ex) {
-                            }
-                            if (EParModel == null) {
-                                EParModel = mmModelMap.get(Mischungsregel_m.class.getName());
-                            }
-
-                            MicroMechModel ENorModel = null;
-                            try {
-                                ENorModel = mmModelMap.get(getTagValue("Enor_micromechmodel", materialElem));
-                            } catch (NullPointerException ex) {
-                            }
-                            if (ENorModel == null) {
-                                ENorModel = mmModelMap.get(Mischungsregel_m.class.getName());
-                            }
-
-                            MicroMechModel Nue12Model = null;
-                            try {
-                                Nue12Model = mmModelMap.get(getTagValue("Nue12_micromechmodel", materialElem));
-                            } catch (NullPointerException ex) {
-                            }
-                            if (Nue12Model == null) {
-                                Nue12Model = mmModelMap.get(Mischungsregel_m.class.getName());
-                            }
-
-                            MicroMechModel GModel = null;
-                            try {
-                                GModel = mmModelMap.get(getTagValue("G_micromechmodel", materialElem));
-                            } catch (NullPointerException ex) {
-                            }
-                            if (GModel == null) {
-                                GModel = mmModelMap.get(Mischungsregel_m.class.getName());
-                            }
-                            MicroMechanicMaterial mat = new MicroMechanicMaterial(uuid, name, fibre, matrix, phi, true);
-                            mat.setEpar(Epar);
-                            mat.setEnor(Enor);
-                            mat.setNue12(nue12);
-                            mat.setG(G);
-                            mat.setG13(G13);
-                            mat.setG23(G23);
-                            mat.setRho(rho);
-                            mat.setAlphaTPar(alphaTPar);
-                            mat.setAlphaTNor(alphaTNor);
-                            mat.setBetaPar(betaPar);
-                            mat.setBetaNor(betaNor);
-                            mat.setRParTen(RParTen);
-                            mat.setRParCom(RParCom);
-                            mat.setRNorTen(RNorTen);
-                            mat.setRNorCom(RNorCom);
-                            mat.setRShear(RShear);
-                            mat.setEParModel(EParModel);
-                            mat.setENorModel(ENorModel);
-                            mat.setNue12Model(Nue12Model);
-                            mat.setGModel(GModel);
-                            for (String key : mat.getAdditionalValueKeySet()) {
-                                String stringVal = getTagValue(key, materialElem);
-                                if (stringVal == null) {
-                                    continue;
-                                }
-                                mat.putAdditionalValue(key, Double.parseDouble(stringVal));
-                            }
-                        }
-                    }
+        Collection<? extends MicroMechModel> models = Lookups.forPath("elamx/micromechmodel").lookupAll(MicroMechModel.class);
+        for (Element materials : XmlValues.getElements(eLamXElement, "materials")) {
+            for (Element materialElem : XmlValues.getElements(materials, "material")) {
+                if (isMicroMechanicMaterial(materialElem)) {
+                    loadMaterial(materialElem, models);
                 }
             }
         }
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
+    private static boolean isMicroMechanicMaterial(Element materialElem) {
+        return MicroMechanicMaterial.class.getName().equals(SavedClass.getCurrentName(materialElem.getAttribute("class")));
+    }
+
+    private static void loadMaterial(Element materialElem, Collection<? extends MicroMechModel> models) {
+        String fibreUID = XmlValues.getRequiredText(materialElem, "fibre");
+        Fiber fibre = find(Fiber.class, fibreUID);
+        String matrixUID = XmlValues.getRequiredText(materialElem, "matrix");
+        Matrix matrix = find(Matrix.class, matrixUID);
+        if (fibre == null || matrix == null) {
+            LoadReport.addSkipped(materialElem, fibre == null ? fibreUID : matrixUID);
+            return;
         }
-        nlList = nlList.item(0).getChildNodes();
 
-        org.w3c.dom.Node nValue = nlList.item(0);
+        MicroMechanicMaterial mat = new MicroMechanicMaterial(materialElem.getAttribute("uuid"), materialElem.getAttribute("name"),
+                fibre, matrix, XmlValues.getDouble(materialElem, "phi"), true);
+        /*
+        * ACHTUNG: Wenn ein mikromechanisches Modell gegeben ist, werden hier nicht
+        * eventuell zuvor manuell eingegebene Werte gespeichert, sondern die 
+        * berechneten des mikromech. Model.
+        */
+        mat.setEpar(XmlValues.getDouble(materialElem, "Epar"));
+        mat.setEnor(XmlValues.getDouble(materialElem, "Enor"));
+        mat.setNue12(XmlValues.getDouble(materialElem, "nue12"));
+        mat.setG(XmlValues.getDouble(materialElem, "G"));
+        mat.setG13(XmlValues.getDouble(materialElem, "G13", 0.0));
+        mat.setG23(XmlValues.getDouble(materialElem, "G23", 0.0));
+        mat.setRho(XmlValues.getDouble(materialElem, "rho"));
+        mat.setAlphaTPar(XmlValues.getDouble(materialElem, "alphaTPar"));
+        mat.setAlphaTNor(XmlValues.getDouble(materialElem, "alphaTNor"));
+        mat.setBetaPar(XmlValues.getDouble(materialElem, "betaPar"));
+        mat.setBetaNor(XmlValues.getDouble(materialElem, "betaNor"));
+        mat.setRParTen(XmlValues.getDouble(materialElem, "RParTen"));
+        mat.setRParCom(XmlValues.getDouble(materialElem, "RParCom"));
+        mat.setRNorTen(XmlValues.getDouble(materialElem, "RNorTen"));
+        mat.setRNorCom(XmlValues.getDouble(materialElem, "RNorCom"));
+        mat.setRShear(XmlValues.getDouble(materialElem, "RShear"));
+        mat.setEParModel(SavedClass.read(materialElem, "Epar_micromechmodel", models, Mischungsregel_m.class));
+        mat.setENorModel(SavedClass.read(materialElem, "Enor_micromechmodel", models, Mischungsregel_m.class));
+        mat.setNue12Model(SavedClass.read(materialElem, "Nue12_micromechmodel", models, Mischungsregel_m.class));
+        mat.setGModel(SavedClass.read(materialElem, "G_micromechmodel", models, Mischungsregel_m.class));
+        mat.setRhoModel(SavedClass.read(materialElem, "Rho_micromechmodel", models, Mischungsregel_m.class));
+        for (String key : mat.getAdditionalValueKeySet()) {
+            if (XmlValues.getText(materialElem, key) != null) {
+                mat.putAdditionalValue(key, XmlValues.getDouble(materialElem, key));
+            }
+        }
+    }
 
-        return nValue.getNodeValue();
+    private static <T extends ELamXObject> T find(Class<T> type, String uuid) {
+        for (T object : eLamXLookup.getDefault().lookupAll(type)) {
+            if (object.getUUID().equals(uuid)) {
+                return object;
+            }
+        }
+        return null;
     }
 
     public void store(Document doc, Element eLamXElement) {
-        HashMap<String, MicroMechanicMaterial> materialMap = new HashMap<>();
+        Set<String> uuids = new HashSet<>();
         for (MicroMechanicMaterial m : eLamXLookup.getDefault().lookupAll(MicroMechanicMaterial.class)) {
-            materialMap.put(m.getUUID(), m);
+            uuids.add(m.getUUID());
         }
 
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element materials = (Element) nNode;
-            NodeList list = materials.getElementsByTagName("material");
-            if (list.getLength() > 0) {
-                for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                    org.w3c.dom.Node materialNode = list.item(ii);
-                    if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element materialElem = (Element) materialNode;
-                        MicroMechanicMaterial mmm = materialMap.get(materialElem.getAttribute("uuid"));
-                        if (mmm == null) { // wenn ein Material im Programmspeicher nicht vorhanden ist, aber noch in der Datei, dann lösche in Datei
-                            if (materialElem.getAttribute("class").equals(MicroMechanicMaterial.class.getName())) {
-                                materials.removeChild(materialNode);
-                            }
-                        } else { // wenn Material sowohl in Datei als auch im Speicher vorhanden, dann überschreibe alle Daten in der Datei
-                            materialElem.setAttribute("class", MicroMechanicMaterial.class.getName());
-                            materialElem.setAttribute("name", mmm.getName());
-                            materialElem.setAttribute("uuid", mmm.getUUID());
-                            setTagValue("fibre", mmm.getFibre().getUUID(), materialElem);
-                            setTagValue("matrix", mmm.getMatrix().getUUID(), materialElem);
-                            setTagValue("phi", Double.toString(mmm.getPhi()), materialElem);
-                            setTagValue("Epar", Double.toString(mmm.getEpar()), materialElem);
-                            setTagValue("Enor", Double.toString(mmm.getEnor()), materialElem);
-                            setTagValue("nue12", Double.toString(mmm.getNue12()), materialElem);
-                            setTagValue("G", Double.toString(mmm.getG()), materialElem);
-                            if (getTagValue("G13", materialElem) != null){
-                                setTagValue("G13", Double.toString(mmm.getG13()), materialElem);
-                            }else{
-                                addValue(doc, "G13", Double.toString(mmm.getG13()), materialElem);
-                            }
-                            if (getTagValue("G23", materialElem) != null){
-                                setTagValue("G23", Double.toString(mmm.getG23()), materialElem);
-                            }else{
-                                addValue(doc, "G23", Double.toString(mmm.getG23()), materialElem);
-                            }
-                            setTagValue("rho", Double.toString(mmm.getRho()), materialElem);
-                            setTagValue("alphaTPar", Double.toString(mmm.getAlphaTPar()), materialElem);
-                            setTagValue("alphaTNor", Double.toString(mmm.getAlphaTNor()), materialElem);
-                            setTagValue("betaPar", Double.toString(mmm.getBetaPar()), materialElem);
-                            setTagValue("betaNor", Double.toString(mmm.getBetaNor()), materialElem);
-                            setTagValue("RParTen", Double.toString(mmm.getRParTen()), materialElem);
-                            setTagValue("RParCom", Double.toString(mmm.getRParCom()), materialElem);
-                            setTagValue("RNorTen", Double.toString(mmm.getRNorTen()), materialElem);
-                            setTagValue("RNorCom", Double.toString(mmm.getRNorCom()), materialElem);
-                            setTagValue("RShear", Double.toString(mmm.getRShear()), materialElem);
-                            setTagValue("Epar_micromechmodel", mmm.getEParModel().getClass().getName(), materialElem);
-                            setTagValue("Enor_micromechmodel", mmm.getENorModel().getClass().getName(), materialElem);
-                            setTagValue("Nue12_micromechmodel", mmm.getNue12Model().getClass().getName(), materialElem);
-                            setTagValue("G_micromechmodel", mmm.getGModel().getClass().getName(), materialElem);
-                            for (String key : mmm.getAdditionalValueKeySet()) {
-                                String stringVal = getTagValue(key, materialElem);
-                                if (stringVal == null) {
-                                    addValue(doc, key, Double.toString(mmm.getAdditionalValue(key)), materialElem);
-                                } else {
-                                    setTagValue(key, Double.toString(mmm.getAdditionalValue(key)), materialElem);
-                                }
-                            }
-                            materialMap.remove(mmm.getUUID());
-                        }
-                    }
-                }
+        // Vorhandene Elemente werden weiterverwendet: Sie können Zusatzkennwerte nicht geladener Module enthalten
+        Element materials = XmlValues.getOrCreate(doc, eLamXElement, "materials");
+        HashMap<String, Element> elements = new HashMap<>();
+        for (Element materialElem : XmlValues.getElements(materials, "material")) {
+            String uuid = materialElem.getAttribute("uuid");
+            if (uuids.contains(uuid)) {
+                elements.put(uuid, materialElem);
+            } else if (isMicroMechanicMaterial(materialElem)) { // im Programmspeicher nicht mehr vorhanden
+                materials.removeChild(materialElem);
             }
-            // wenn neue Materialien im Speicher aber nicht in der Datei, dann schreibe in Datei
-            if (!materialMap.isEmpty()) {
-                for (String uuid : materialMap.keySet()) {
-                    MicroMechanicMaterial mmm = materialMap.get(uuid);
+        }
 
-                    Element material = doc.createElement("material");
-                    Attr attr = doc.createAttribute("class");
-                    attr.setValue(MicroMechanicMaterial.class.getName());
-                    material.setAttributeNode(attr);
-
-                    attr = doc.createAttribute("name");
-                    attr.setValue(mmm.getName());
-                    material.setAttributeNode(attr);
-
-                    attr = doc.createAttribute("uuid");
-                    attr.setValue(mmm.getUUID());
-                    material.setAttributeNode(attr);
-
-                    addValue(doc, "fibre", mmm.getFibre().getUUID(), material);
-                    addValue(doc, "matrix", mmm.getMatrix().getUUID(), material);
-                    addValue(doc, "phi", Double.toString(mmm.getPhi()), material);
-                    addValue(doc, "Epar", Double.toString(mmm.getEpar()), material);
-                    addValue(doc, "Enor", Double.toString(mmm.getEnor()), material);
-                    addValue(doc, "nue12", Double.toString(mmm.getNue12()), material);
-                    addValue(doc, "G", Double.toString(mmm.getG()), material);
-                    addValue(doc, "G13", Double.toString(mmm.getG13()), material);
-                    addValue(doc, "G23", Double.toString(mmm.getG23()), material);
-                    addValue(doc, "rho", Double.toString(mmm.getRho()), material);
-                    addValue(doc, "alphaTPar", Double.toString(mmm.getAlphaTPar()), material);
-                    addValue(doc, "alphaTNor", Double.toString(mmm.getAlphaTNor()), material);
-                    addValue(doc, "betaPar", Double.toString(mmm.getBetaPar()), material);
-                    addValue(doc, "betaNor", Double.toString(mmm.getBetaNor()), material);
-                    addValue(doc, "RParTen", Double.toString(mmm.getRParTen()), material);
-                    addValue(doc, "RParCom", Double.toString(mmm.getRParCom()), material);
-                    addValue(doc, "RNorTen", Double.toString(mmm.getRNorTen()), material);
-                    addValue(doc, "RNorCom", Double.toString(mmm.getRNorCom()), material);
-                    addValue(doc, "RShear", Double.toString(mmm.getRShear()), material);
-                    addValue(doc, "Epar_micromechmodel", mmm.getEParModel().getClass().getName(), material);
-                    addValue(doc, "Enor_micromechmodel", mmm.getENorModel().getClass().getName(), material);
-                    addValue(doc, "Nue12_micromechmodel", mmm.getNue12Model().getClass().getName(), material);
-                    addValue(doc, "G_micromechmodel", mmm.getGModel().getClass().getName(), material);
-                    for (String key : mmm.getAdditionalValueKeySet()) {
-                        String stringVal = getTagValue(key, material);
-                        if (stringVal == null) {
-                            addValue(doc, key, Double.toString(mmm.getAdditionalValue(key)), material);
-                        } else {
-                            setTagValue(key, Double.toString(mmm.getAdditionalValue(key)), material);
-                        }
-                    }
-
-                    materials.appendChild(material);
-                }
+        for (MicroMechanicMaterial mmm : eLamXLookup.getDefault().lookupAll(MicroMechanicMaterial.class)) {
+            Element materialElem = elements.remove(mmm.getUUID());
+            if (materialElem == null) {
+                materialElem = doc.createElement("material");
+                materials.appendChild(materialElem);
+            }
+            materialElem.setAttribute("class", MicroMechanicMaterial.class.getName());
+            materialElem.setAttribute("name", mmm.getName());
+            materialElem.setAttribute("uuid", mmm.getUUID());
+            XmlValues.set(doc, materialElem, "fibre", mmm.getFibre().getUUID());
+            XmlValues.set(doc, materialElem, "matrix", mmm.getMatrix().getUUID());
+            XmlValues.set(doc, materialElem, "phi", mmm.getPhi());
+            XmlValues.set(doc, materialElem, "Epar", mmm.getEpar());
+            XmlValues.set(doc, materialElem, "Enor", mmm.getEnor());
+            XmlValues.set(doc, materialElem, "nue12", mmm.getNue12());
+            XmlValues.set(doc, materialElem, "G", mmm.getG());
+            XmlValues.set(doc, materialElem, "G13", mmm.getG13());
+            XmlValues.set(doc, materialElem, "G23", mmm.getG23());
+            XmlValues.set(doc, materialElem, "rho", mmm.getRho());
+            XmlValues.set(doc, materialElem, "alphaTPar", mmm.getAlphaTPar());
+            XmlValues.set(doc, materialElem, "alphaTNor", mmm.getAlphaTNor());
+            XmlValues.set(doc, materialElem, "betaPar", mmm.getBetaPar());
+            XmlValues.set(doc, materialElem, "betaNor", mmm.getBetaNor());
+            XmlValues.set(doc, materialElem, "RParTen", mmm.getRParTen());
+            XmlValues.set(doc, materialElem, "RParCom", mmm.getRParCom());
+            XmlValues.set(doc, materialElem, "RNorTen", mmm.getRNorTen());
+            XmlValues.set(doc, materialElem, "RNorCom", mmm.getRNorCom());
+            XmlValues.set(doc, materialElem, "RShear", mmm.getRShear());
+            XmlValues.set(doc, materialElem, "Epar_micromechmodel", mmm.getEParModel().getClass().getName());
+            XmlValues.set(doc, materialElem, "Enor_micromechmodel", mmm.getENorModel().getClass().getName());
+            XmlValues.set(doc, materialElem, "Nue12_micromechmodel", mmm.getNue12Model().getClass().getName());
+            XmlValues.set(doc, materialElem, "G_micromechmodel", mmm.getGModel().getClass().getName());
+            XmlValues.set(doc, materialElem, "Rho_micromechmodel", mmm.getRhoModel().getClass().getName());
+            for (String key : mmm.getAdditionalValueKeySet()) {
+                XmlValues.set(doc, materialElem, key, mmm.getAdditionalValue(key));
             }
         }
     }
-
-    private static void setTagValue(String sTag, String value, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag).item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        nValue.setNodeValue(value);
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-
 }

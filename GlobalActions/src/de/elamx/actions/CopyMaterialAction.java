@@ -37,7 +37,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Materials",
-id = "de.elamx.core.CopyMaterialAction")
+id = "de.elamx.actions.CopyMaterialAction")
 @ActionRegistration(displayName = "#CTL_CopyMaterialAction")
 @ActionReferences({
     @ActionReference(path = "Menu/Materials", position = 200),

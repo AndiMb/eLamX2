@@ -27,13 +27,12 @@ package de.elamx.clt.calculation;
 
 import de.elamx.clt.CLT_Input;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -44,49 +43,41 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
+        for (Element calculationElement : XmlValues.getElements(laminateElement, "calculation")) {
+            String name = calculationElement.getAttribute("name");
 
-        NodeList calculationList = laminateElement.getElementsByTagName("calculation");
-        if (calculationList.getLength() > 0) {
-            for (int ii = calculationList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node calculationNode = calculationList.item(ii);
-                if (calculationNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element calculationElement = (Element) calculationNode;
-                    String name = calculationElement.getAttribute("name");
+            CLT_Input dataHolder = loadInput(calculationElement);
 
-                    CLT_Input dataHolder = loadInput(calculationElement);
+            CalculationModuleData data = new CalculationModuleData(laminate, dataHolder);
+            data.setName(name);
 
-                    CalculationModuleData data = new CalculationModuleData(laminate, dataHolder);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
     }
 
     public static CLT_Input loadInput(Element calculationElement) {
         CLT_Input dataHolder = new CLT_Input();
 
-        dataHolder.getLoad().setN_x(Double.parseDouble(getTagValue("n_x", calculationElement)));
-        dataHolder.getLoad().setN_y(Double.parseDouble(getTagValue("n_y", calculationElement)));
-        dataHolder.getLoad().setN_xy(Double.parseDouble(getTagValue("n_xy", calculationElement)));
-        dataHolder.getLoad().setM_x(Double.parseDouble(getTagValue("m_x", calculationElement)));
-        dataHolder.getLoad().setM_y(Double.parseDouble(getTagValue("m_y", calculationElement)));
-        dataHolder.getLoad().setM_xy(Double.parseDouble(getTagValue("m_xy", calculationElement)));
+        dataHolder.getLoad().setN_x(XmlValues.getDouble(calculationElement, "n_x"));
+        dataHolder.getLoad().setN_y(XmlValues.getDouble(calculationElement, "n_y"));
+        dataHolder.getLoad().setN_xy(XmlValues.getDouble(calculationElement, "n_xy"));
+        dataHolder.getLoad().setM_x(XmlValues.getDouble(calculationElement, "m_x"));
+        dataHolder.getLoad().setM_y(XmlValues.getDouble(calculationElement, "m_y"));
+        dataHolder.getLoad().setM_xy(XmlValues.getDouble(calculationElement, "m_xy"));
 
-        dataHolder.getLoad().setDeltaT(Double.parseDouble(getTagValue("deltat", calculationElement)));
-        dataHolder.getLoad().setDeltaH(Double.parseDouble(getTagValue("deltah", calculationElement)));
+        dataHolder.getLoad().setDeltaT(XmlValues.getDouble(calculationElement, "deltat"));
+        dataHolder.getLoad().setDeltaH(XmlValues.getDouble(calculationElement, "deltah"));
 
-        dataHolder.getStrains().setEpsilon_x(Double.parseDouble(getTagValue("epsilon_x", calculationElement)));
-        dataHolder.getStrains().setEpsilon_y(Double.parseDouble(getTagValue("epsilon_y", calculationElement)));
-        dataHolder.getStrains().setGamma_xy(Double.parseDouble(getTagValue("gamma_xy", calculationElement)));
-        dataHolder.getStrains().setKappa_x(Double.parseDouble(getTagValue("kappa_x", calculationElement)));
-        dataHolder.getStrains().setKappa_y(Double.parseDouble(getTagValue("kappa_y", calculationElement)));
-        dataHolder.getStrains().setKappa_xy(Double.parseDouble(getTagValue("kappa_xy", calculationElement)));
+        dataHolder.getStrains().setEpsilon_x(XmlValues.getDouble(calculationElement, "epsilon_x"));
+        dataHolder.getStrains().setEpsilon_y(XmlValues.getDouble(calculationElement, "epsilon_y"));
+        dataHolder.getStrains().setGamma_xy(XmlValues.getDouble(calculationElement, "gamma_xy"));
+        dataHolder.getStrains().setKappa_x(XmlValues.getDouble(calculationElement, "kappa_x"));
+        dataHolder.getStrains().setKappa_y(XmlValues.getDouble(calculationElement, "kappa_y"));
+        dataHolder.getStrains().setKappa_xy(XmlValues.getDouble(calculationElement, "kappa_xy"));
 
         boolean[] boolA = new boolean[6];
         for (int jj = 0; jj < boolA.length; jj++) {
-            boolA[jj] = Boolean.parseBoolean(getTagValue("useStrain" + jj, calculationElement));
+            boolA[jj] = XmlValues.getBoolean(calculationElement, "useStrain" + jj, false);
         }
 
         dataHolder.setUseStrains(boolA);
@@ -94,42 +85,16 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         return dataHolder;
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
-    }
-
     @Override
     public void store(Document doc, Element laminateElement, Laminat laminate) {
 
         Collection<? extends CalculationModuleData> col = laminate.getLookup().lookupAll(CalculationModuleData.class);
 
-        if (col.isEmpty()) {
-            return;
-        }
-
-        NodeList list = laminateElement.getElementsByTagName("calculation");
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                laminateElement.removeChild(list.item(ii));
-            }
-        }
-
         for (CalculationModuleData data : col) {
             CLT_Input dataHolder = data.getDataHolder();
 
-            Element dataElement;
-            dataElement = doc.createElement("calculation");
-            Attr attr = doc.createAttribute("name");
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement("calculation");
+            dataElement.setAttribute("name", data.getName());
             
             storeInput(doc, dataElement, dataHolder);
 
@@ -139,33 +104,27 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     
     public static void storeInput(Document doc, Element dataElement, CLT_Input dataHolder){
 
-            addValue(doc, "n_x", Double.toString(dataHolder.getLoad().getN_x()), dataElement);
-            addValue(doc, "n_y", Double.toString(dataHolder.getLoad().getN_y()), dataElement);
-            addValue(doc, "n_xy", Double.toString(dataHolder.getLoad().getN_xy()), dataElement);
-            addValue(doc, "m_x", Double.toString(dataHolder.getLoad().getM_x()), dataElement);
-            addValue(doc, "m_y", Double.toString(dataHolder.getLoad().getM_y()), dataElement);
-            addValue(doc, "m_xy", Double.toString(dataHolder.getLoad().getM_xy()), dataElement);
+            XmlValues.add(doc, dataElement, "n_x", dataHolder.getLoad().getN_x());
+            XmlValues.add(doc, dataElement, "n_y", dataHolder.getLoad().getN_y());
+            XmlValues.add(doc, dataElement, "n_xy", dataHolder.getLoad().getN_xy());
+            XmlValues.add(doc, dataElement, "m_x", dataHolder.getLoad().getM_x());
+            XmlValues.add(doc, dataElement, "m_y", dataHolder.getLoad().getM_y());
+            XmlValues.add(doc, dataElement, "m_xy", dataHolder.getLoad().getM_xy());
 
-            addValue(doc, "deltat", Double.toString(dataHolder.getLoad().getDeltaT()), dataElement);
-            addValue(doc, "deltah", Double.toString(dataHolder.getLoad().getDeltaH()), dataElement);
+            XmlValues.add(doc, dataElement, "deltat", dataHolder.getLoad().getDeltaT());
+            XmlValues.add(doc, dataElement, "deltah", dataHolder.getLoad().getDeltaH());
 
             boolean[] boolA = dataHolder.isUseStrains();
             for (int ii = 0; ii < boolA.length; ii++) {
-                addValue(doc, "useStrain" + ii, Boolean.toString(boolA[ii]), dataElement);
+                XmlValues.add(doc, dataElement, "useStrain" + ii, boolA[ii]);
             }
 
-            addValue(doc, "epsilon_x", Double.toString(dataHolder.getStrains().getEpsilon_x()), dataElement);
-            addValue(doc, "epsilon_y", Double.toString(dataHolder.getStrains().getEpsilon_y()), dataElement);
-            addValue(doc, "gamma_xy", Double.toString(dataHolder.getStrains().getGamma_xy()), dataElement);
-            addValue(doc, "kappa_x", Double.toString(dataHolder.getStrains().getKappa_x()), dataElement);
-            addValue(doc, "kappa_y", Double.toString(dataHolder.getStrains().getKappa_y()), dataElement);
-            addValue(doc, "kappa_xy", Double.toString(dataHolder.getStrains().getKappa_xy()), dataElement);
+            XmlValues.add(doc, dataElement, "epsilon_x", dataHolder.getStrains().getEpsilon_x());
+            XmlValues.add(doc, dataElement, "epsilon_y", dataHolder.getStrains().getEpsilon_y());
+            XmlValues.add(doc, dataElement, "gamma_xy", dataHolder.getStrains().getGamma_xy());
+            XmlValues.add(doc, dataElement, "kappa_x", dataHolder.getStrains().getKappa_x());
+            XmlValues.add(doc, dataElement, "kappa_y", dataHolder.getStrains().getKappa_y());
+            XmlValues.add(doc, dataElement, "kappa_xy", dataHolder.getStrains().getKappa_xy());
         
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
     }
 }

@@ -25,19 +25,15 @@
  */
 package de.elamx.clt.plateui.deformation;
 
-import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.plate.Deformation;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.DeformationResult;
+import de.elamx.clt.plateui.PlateInputCheck;
 import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import de.view3d.View3D;
-import java.awt.EventQueue;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 
 /**
  *
@@ -47,6 +43,7 @@ public class ControlPanel extends javax.swing.JPanel {
 
     private final DeformationModuleData data;
     private final View3D view3D;
+    private final LaminateCalculation<DeformationResult> calculation;
 
     /**
      * Creates new form ControlPanel
@@ -55,6 +52,7 @@ public class ControlPanel extends javax.swing.JPanel {
     public ControlPanel() {
         this.data = null;
         this.view3D = null;
+        this.calculation = null;
         initComponents();
     }
 
@@ -66,6 +64,8 @@ public class ControlPanel extends javax.swing.JPanel {
         this.data = data;
         this.view3D = view3D;
         initComponents();
+        calculation = new LaminateCalculation<>(data.getLaminat(), calcButton, data::setResult);
+        data.getDeformationInput().addPropertyChangeListener(calculation);
     }
 
     /**
@@ -114,27 +114,9 @@ public class ControlPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void calcButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_calcButtonActionPerformed
-        calcButton.setEnabled(false);
-        final CLT_Laminate laminat = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(ControlPanel.class, "Task.deformationcalc"), null);
-        if (checkInput(data.getDeformationInput(), laminat)) {
-            RequestProcessor.getDefault().post(new Runnable() {
-                @Override
-                public void run() {
-                    ph.start();
-                    final DeformationResult result = Deformation.calc(laminat, data.getDeformationInput());
-                    EventQueue.invokeLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            data.setResult(result);
-                            calcButton.setEnabled(true);
-                            ph.finish();
-                        }
-                    });
-                }
-            });
-        } else {
-            calcButton.setEnabled(true);
+        if (PlateInputCheck.check(data.getDeformationInput(), calculation.getLaminate())) {
+            DeformationInput input = (DeformationInput) data.getDeformationInput().copy();
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.deformationcalc"), laminate -> Deformation.calc(laminate, input));
         }
     }//GEN-LAST:event_calcButtonActionPerformed
 
@@ -147,29 +129,11 @@ public class ControlPanel extends javax.swing.JPanel {
     // End of variables declaration//GEN-END:variables
     public void cleanup() {
         resultPanel1.cleanup();
+        data.getDeformationInput().removePropertyChangeListener(calculation);
+        calculation.close();
     }
 
     public Lookup[] getLookups() {
         return new Lookup[]{stiffenerPanel1.getLookup(), inputPanel1.getLoadPanel().getLookup()};
-    }
-
-    private boolean checkInput(DeformationInput input, CLT_Laminate laminat) {
-        if (laminat.getCLTLayers().length == 0) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.nolaminate"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (input.getBcx() == 3 && input.getBcy() == 3){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.ffff-boundaryconditions"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (!laminat.isSymmetric()) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.unsymmetriclaminate"), NotifyDescriptor.WARNING_MESSAGE));
-        }
-        int m = input.getM();
-        double ratio = input.getLength() / input.getWidth();
-        if (ratio < 1 / (double) m || m < ratio) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.aspectratio"), NotifyDescriptor.WARNING_MESSAGE));
-        }
-        return true;
     }
 }

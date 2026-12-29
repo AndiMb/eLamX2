@@ -33,10 +33,13 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import java.io.BufferedWriter;
-import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.function.Consumer;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -44,7 +47,18 @@ import java.util.Locale;
  */
 public class ResultWriter {
 
-    public static void writeResults(FileWriter file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results){
+    public static void writeResults(Writer file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results) throws IOException {
+        writeReport(file, "Calculation", laminate, results, 26, out -> writeLoads(out, loads, strain));
+    }
+
+    /**
+     * Schreibt den Bericht mit Aufbau, Werkstoffen, Steifigkeiten und Lagenergebnissen.
+     *
+     * @param module Name des Moduls in der Kopfzeile
+     * @param nameWidth Spaltenbreite der zusätzlichen Kennwerte; 0 richtet sie am längsten Namen aus
+     * @param loads schreibt den Abschnitt mit den Lasten
+     */
+    public static void writeReport(Writer file, String module, Laminat laminate, CLT_LayerResult[] results, int nameWidth, Consumer<PrintWriter> loads) throws IOException {
         if (file == null) {
             return;
         }
@@ -58,7 +72,7 @@ public class ResultWriter {
         Layer l;
         int layerNum = layers.size();
 
-        out.println("eLamX 2 - Module Calculation");
+        out.println("eLamX 2 - Module " + module);
         out.println("");
         out.println("Technische Universitaet Dresden");
         out.println("Lehrstuhl fuer Luftfahrzeugtechnik");
@@ -111,8 +125,14 @@ public class ResultWriter {
             out.printf(lo,"  S22C     = %-10.1f%n"  , m.getRNorCom());
             out.printf(lo,"  S12      = %-10.1f    ", m.getRShear());
             out.printf(lo,"  Crit.    = %-30s%n"    , l.getCriterion().getDisplayName());
+            int width = nameWidth;
+            if (width == 0) {
+                for (String key : m.getAdditionalValueKeySet()){
+                    width = Math.max(width, m.getAdditionalValueDisplayName(key).length());
+                }
+            }
             for (String key : m.getAdditionalValueKeySet()){
-                out.printf(lo,"  %-26s = %-10.5f%n", m.getAdditionalValueDisplayName(key), m.getAdditionalValue(key));
+                out.printf(lo,"  %-" + width + "s = %-10.5f%n", m.getAdditionalValueDisplayName(key), m.getAdditionalValue(key));
             }
         }
 
@@ -161,6 +181,34 @@ public class ResultWriter {
         out.println();
         out.println("_______________________________________________________________________________");
         out.println();
+        loads.accept(out);
+
+        out.println();
+        out.println("_______________________________________________________________________________");
+        out.println();
+        out.println("Local layer results :");
+        out.println();
+
+        out.println(  "  No.      zmi                 s11          s22          s12          e11          e22          e12          RF");
+        double[] str, eps;
+        for (int ii = 0; ii < results.length; ii++){
+            str = results[ii].getSss_upper().getStress();
+            eps = results[ii].getSss_upper().getStrain();
+            out.printf(lo,"  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", (ii+1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_upper().getMinimalReserveFactor());
+            str = results[ii].getSss_lower().getStress();
+            eps = results[ii].getSss_lower().getStrain();
+            out.printf(lo,"                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_lower().getMinimalReserveFactor());
+        }
+
+        // PrintWriter meldet Schreibfehler nur auf Nachfrage; checkError leert auch den Puffer.
+        if (out.checkError()) {
+            throw new IOException(NbBundle.getMessage(ResultWriter.class, "ResultWriter.writeError"));
+        }
+    }
+
+    private static void writeLoads(PrintWriter out, Loads loads, Strains strain) {
+        Locale lo = Locale.ENGLISH;
+
         out.println("Mechanical loads :");
         out.println();
         double[] forces = loads.getForceMomentAsVector();
@@ -199,25 +247,6 @@ public class ResultWriter {
         out.printf(lo,"  kxx  = %-17.10E%n", strains[3]);
         out.printf(lo,"  kyy  = %-17.10E%n", strains[4]);
         out.printf(lo,"  kxy  = %-17.10E%n", strains[5]);
-
-        out.println();
-        out.println("_______________________________________________________________________________");
-        out.println();
-        out.println("Local layer results :");
-        out.println();
-
-        out.println(  "  No.      zmi                 s11          s22          s12          e11          e22          e12          RF");
-        double[] str, eps;
-        for (int ii = 0; ii < results.length; ii++){
-            str = results[ii].getSss_upper().getStress();
-            eps = results[ii].getSss_upper().getStrain();
-            out.printf(lo,"  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", (ii+1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_upper().getMinimalReserveFactor());
-            str = results[ii].getSss_lower().getStress();
-            eps = results[ii].getSss_lower().getStrain();
-            out.printf(lo,"                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_lower().getMinimalReserveFactor());
-        }
-
-        out.flush();
     }
 
 }

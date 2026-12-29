@@ -25,23 +25,24 @@
  */
 package de.elamx.clt.plateui.deformation;
 
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.Node;
+import de.elamx.clt.plateui.BoundaryConditionComboBox;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.DeformationResult;
 import de.elamx.clt.plate.view3d.DeformationPlate;
-import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.core.GlobalProperties;
 import de.view3d.View3D;
 import de.view3d.View3DProperties;
 import java.awt.Color;
+import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -64,6 +65,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private final View3D view3D;
     private DeformationPlate plate;
     private View3D.AdditionalGeometryButton bcButton;
+    private int layer = 0;
 
     public ResultPanel() {
         this(null, null);
@@ -157,7 +159,9 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             for (int ii = 0; ii < layerNumber; ii++) {
                 numbers[ii] = "" + (ii + 1);
             }
-            layerNumberComboBox.setModel(new DefaultComboBoxModel<>(numbers));
+            DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>(numbers);
+            model.setSelectedItem(numbers[Math.min(layer, layerNumber - 1)]);
+            layerNumberComboBox.setModel(model);
         }
     }
 
@@ -213,10 +217,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         org.openide.awt.Mnemonics.setLocalizedText(zScalingLabel, org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.zScalingLabel.text")); // NOI18N
 
         zScaleSpinner.setModel(new javax.swing.SpinnerNumberModel(1.0d, 0.1d, 50.0d, 0.1d));
-        JSpinner.NumberEditor editor = new JSpinner.NumberEditor(zScaleSpinner);
-        DecimalFormat format = editor.getFormat();
-        format.setDecimalFormatSymbols(new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));
-        zScaleSpinner.setEditor(editor);
+        zScaleSpinner.setEditor(new de.elamx.core.DecimalSpinnerEditor(zScaleSpinner));
         zScaleSpinner.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
                 zScaleSpinnerStateChanged(evt);
@@ -332,12 +333,29 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        checkComboBoxes();
+        if (!EventQueue.isDispatchThread()) {
+            // Die Einstellungen der 3D-Ansicht werden in einem anderen Thread übernommen
+            EventQueue.invokeLater(() -> propertyChange(evt));
+            return;
+        }
+        // Die Hintergrundfarben übernimmt die 3D-Ansicht selbst
+        if (View3DProperties.PROP_COLOR1.equals(evt.getPropertyName()) || View3DProperties.PROP_COLOR2.equals(evt.getPropertyName())) {
+            return;
+        }
         if (data == null) {
             return;
         }
         DeformationResult result = data.getResult();
         if (result == null) {
+            updateLayerNumberComboBox();
+            checkComboBoxes();
+            minValueLabel.setText(" ");
+            maxValueLabel.setText(" ");
+            plate = null;
+            // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
+            view3D.setShape3D(new ArrayList<>(), 1.0);
+            view3D.setHUDImage(null);
+            bcButton.setGeo(null);
         } else {
             if (!evt.getPropertyName().equals(View3DProperties.PROP_NETQUALITY)) {
                 plate = new DeformationPlate((DeformationInput)data.getResult().getInput(), data.getResult());
@@ -372,7 +390,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             return;
         }
 
-        plate.setLayerNumber(layerNumberComboBox.getSelectedIndex());
+        layer = layerNumberComboBox.getSelectedIndex();
+        plate.setLayerNumber(layer);
 
         int resultType;
         switch (resultTypeComboBox.getSelectedIndex()) {
@@ -437,13 +456,11 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
         DeformationInput input = (DeformationInput)data.getResult().getInput();
 
-        String[] boundary_cond = new String[]{"SS", "CC", "CF", "FF", "SC", "SF"};
-
         JLabel l = new JLabel("<html><b>" + NbBundle.getMessage(ResultPanel.class, "CTL_DeformationTopComponent") + "</b><br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel1.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getLength()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel2.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getWidth()) + "<br>"
-                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcx()] + "<br>"
-                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcy()] + "<br>"
+                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcx()) + "<br>"
+                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcy()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel8.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "ResultPanel.resultTypeLabel.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + resultTypeComboBox.getSelectedItem().toString().replaceAll("<html>", "").replaceAll("</html>", "") + "<br>"
                 + (resultTypeComboBox.getSelectedIndex() != 0
@@ -497,7 +514,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
     public void cleanup() {
         if (data != null) {
-            this.data.removePropertyChangeListener(BucklingModuleData.PROP_RESULT, this);
+            this.data.removePropertyChangeListener(DeformationModuleData.PROP_RESULT, this);
         }
         View3DProperties.getDefault().removePropertyChangeListener(this);
     }

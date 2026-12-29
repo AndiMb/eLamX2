@@ -27,14 +27,13 @@ package de.elamx.clt.cutoutui.actions;
 
 import de.elamx.clt.cutoutui.CLT_CutoutTopComponent;
 import de.elamx.clt.cutoutui.CutoutModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -58,16 +57,10 @@ public class OpenCutoutAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_CutoutTopComponent.uniqueCutoutData.add(context)) {
+        if (!OpenWindows.activate(CLT_CutoutTopComponent.class, CutoutModuleData.class, context)) {
             CLT_CutoutTopComponent letc = new CLT_CutoutTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_CutoutTopComponent && tc.getLookup().lookup(CutoutModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
     

@@ -27,13 +27,12 @@ package de.elamx.clt.cutoutui;
 
 import de.elamx.clt.cutout.CutoutInput;
 import de.elamx.filesupport.LoadSaveLaminateHook;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
 import java.util.Collection;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -57,48 +56,28 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     @Override
     public void load(Element cutoutElement, Laminat laminate) {
+        for (Element CutoutElement : XmlValues.getElements(cutoutElement, ELEMENT_TAG)) {
+            String name = CutoutElement.getAttribute(NAME_TAG);
 
-        NodeList cutoutList = cutoutElement.getElementsByTagName(ELEMENT_TAG);
-        if (cutoutList.getLength() > 0) {
-            for (int ii = cutoutList.getLength() - 1; ii > -1; ii--) {
-                org.w3c.dom.Node CutoutNode = cutoutList.item(ii);
-                if (CutoutNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element CutoutElement = (Element) CutoutNode;
-                    String name = CutoutElement.getAttribute(NAME_TAG);
+            CutoutInput input = new CutoutInput();
+            
+            input.setNXX(XmlValues.getDouble(CutoutElement, NXX_TAG));
+            input.setNYY(XmlValues.getDouble(CutoutElement, NYY_TAG));
+            input.setNXY(XmlValues.getDouble(CutoutElement, NXY_TAG));
+            
+            input.setMXX(XmlValues.getDouble(CutoutElement, MXX_TAG));
+            input.setMYY(XmlValues.getDouble(CutoutElement, MYY_TAG));
+            input.setMXY(XmlValues.getDouble(CutoutElement, MXY_TAG));
+            
+            input.setValues(XmlValues.getInt(CutoutElement, VAL_TAG));
+            
+            LoadSaveCutoutGeometry.loadCutoutGeometry(CutoutElement, input);
+            
+            CutoutModuleData data = new CutoutModuleData(laminate, input);
+            data.setName(name);
 
-                    CutoutInput input = new CutoutInput();
-                    
-                    input.setNXX(Double.parseDouble(getTagValue(NXX_TAG, CutoutElement)));
-                    input.setNYY(Double.parseDouble(getTagValue(NYY_TAG, CutoutElement)));
-                    input.setNXY(Double.parseDouble(getTagValue(NXY_TAG, CutoutElement)));
-                    
-                    input.setMXX(Double.parseDouble(getTagValue(MXX_TAG, CutoutElement)));
-                    input.setMYY(Double.parseDouble(getTagValue(MYY_TAG, CutoutElement)));
-                    input.setMXY(Double.parseDouble(getTagValue(MXY_TAG, CutoutElement)));
-                    
-                    input.setValues(Integer.parseInt(getTagValue(VAL_TAG, CutoutElement)));
-                    
-                    LoadSaveCutoutGeometry.loadCutoutGeometry(CutoutElement, input);
-                    
-                    CutoutModuleData data = new CutoutModuleData(laminate, input);
-                    data.setName(name);
-
-                    laminate.getLookup().add(data);
-                }
-            }
+            laminate.getLookup().add(data);
         }
-    }
-
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
     }
 
     @Override
@@ -106,46 +85,25 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         Collection<? extends CutoutModuleData> col = laminate.getLookup().lookupAll(CutoutModuleData.class);
 
-        if (col.isEmpty()) {
-            return;
-        }
-
-        NodeList list = cutoutElement.getElementsByTagName(ELEMENT_TAG);
-        if (list.getLength() > 0) {
-            for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                cutoutElement.removeChild(list.item(ii));
-            }
-        }
-
         for (CutoutModuleData data : col) {
             CutoutInput input = data.getCutoutInput();
 
-            Element dataElement;
-            dataElement = doc.createElement(ELEMENT_TAG);
-            Attr attr = doc.createAttribute(NAME_TAG);
-            attr.setValue(data.getName());
-            dataElement.setAttributeNode(attr);
+            Element dataElement = doc.createElement(ELEMENT_TAG);
+            dataElement.setAttribute(NAME_TAG, data.getName());
             
-            addValue(doc, NXX_TAG, Double.toString(input.getNXX()), dataElement);
-            addValue(doc, NYY_TAG, Double.toString(input.getNYY()), dataElement);
-            addValue(doc, NXY_TAG, Double.toString(input.getNXY()), dataElement);
+            XmlValues.add(doc, dataElement, NXX_TAG, input.getNXX());
+            XmlValues.add(doc, dataElement, NYY_TAG, input.getNYY());
+            XmlValues.add(doc, dataElement, NXY_TAG, input.getNXY());
             
-            addValue(doc, MXX_TAG, Double.toString(input.getMXX()), dataElement);
-            addValue(doc, MYY_TAG, Double.toString(input.getMYY()), dataElement);
-            addValue(doc, MXY_TAG, Double.toString(input.getMXY()), dataElement);
+            XmlValues.add(doc, dataElement, MXX_TAG, input.getMXX());
+            XmlValues.add(doc, dataElement, MYY_TAG, input.getMYY());
+            XmlValues.add(doc, dataElement, MXY_TAG, input.getMXY());
             
-            addValue(doc, VAL_TAG, Integer.toString(input.getValues()), dataElement);
+            XmlValues.add(doc, dataElement, VAL_TAG, input.getValues());
             
             LoadSaveCutoutGeometry.storeCutoutGeometry(doc, dataElement, input);
 
             cutoutElement.appendChild(dataElement);
         }
     }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-    
 }

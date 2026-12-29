@@ -25,9 +25,11 @@
  */
 package de.elamx.clt.view3d;
 
-import com.ardor3d.scenegraph.Node;
+import de.elamx.core.Calculation;
+import de.elamx.core.DecimalSpinnerEditor;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.CLT_Input;
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.view3d.View3D;
@@ -40,19 +42,15 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.util.List;
 import javax.swing.JSpinner;
 import javax.swing.JToolBar;
 import javax.swing.SpinnerNumberModel;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.util.Exceptions;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
 import org.openide.util.NbPreferences;
-import org.openide.util.RequestProcessor;
 import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
@@ -67,6 +65,7 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
 
     private final CLT_Input dataHolder;
     private final View3D.AdditionalGeometryButton bcButton;
+    private Calculation calculation;
 
     public CLT3DViewTopComponent(CLT_Input dataHolder) {
         initComponents();
@@ -93,10 +92,7 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
 
         bar.add(bcButton);
         
-        JSpinner.NumberEditor editor = new JSpinner.NumberEditor(jSpinner1);
-        DecimalFormat format = editor.getFormat();
-        format.setDecimalFormatSymbols(new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));
-        jSpinner1.setEditor(editor);
+        jSpinner1.setEditor(new DecimalSpinnerEditor(jSpinner1));
         jSpinner1.addChangeListener(new javax.swing.event.ChangeListener() {
             @Override
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
@@ -147,18 +143,7 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
     public void componentClosed() {
         dataHolder.removePropertyChangeListener(this);
         View3DProperties.getDefault().removePropertyChangeListener(this);
-    }
-
-    @Override
-    protected void componentDeactivated() {
-        super.componentDeactivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(false);
-    }
-
-    @Override
-    protected void componentActivated() {
-        super.componentActivated(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
-        view3D.setActive(true);
+        cancelCalculation();
     }
 
     void writeProperties(java.util.Properties p) {
@@ -180,30 +165,52 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        if (!EventQueue.isDispatchThread()) {
+            // Die Einstellungen der 3D-Ansicht werden in einem anderen Thread übernommen
+            EventQueue.invokeLater(() -> propertyChange(evt));
+            return;
+        }
         updateView3D();
     }
 
     private void updateView3D() {
-        final ProgressHandle ph = ProgressHandle.createSystemHandle("Test", null);
-        RequestProcessor.getDefault().post(new Runnable() {
-            @Override
-            public void run() {
-                ph.start();
-                final Plate plate = new Plate(dataHolder.getStrains(), dataHolder.getLoad());
-                EventQueue.invokeLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        Node group = new Node();
-                        for (Node g : plate.getUndeformedWithBC()) {
-                            group.attachChild(g);
-                        }
-                        view3D.setShape3D(plate.getShapes(true,((Number) jSpinner1.getValue()).doubleValue()), 1.0);
-                        bcButton.setGeo(group);
-                        ph.finish();
-                    }
-                });
+        // Sonst könnte ein älteres Bild ein neueres ersetzen
+        cancelCalculation();
+        CLT_Input input = dataHolder.copy();
+        double scale = ((Number) jSpinner1.getValue()).doubleValue();
+        calculation = Calculation.start(NbBundle.getMessage(CLT3DViewTopComponent.class, "Task.view3d"),
+                () -> new Scene(input, scale), this::show, () -> calculation = null);
+    }
+
+    private void cancelCalculation() {
+        if (calculation != null) {
+            calculation.cancel();
+        }
+    }
+
+    /** Für den Test: ob das angezeigte Bild zu den Eingaben gehört. */
+    boolean isIdle() {
+        return calculation == null;
+    }
+
+    private void show(Scene scene) {
+        view3D.setShape3D(scene.shapes, 1.0);
+        bcButton.setGeo(scene.forces);
+    }
+
+    /** Verformte Platte und Kräfte, wird im Hintergrund aufgebaut. */
+    private static class Scene {
+
+        private final List<Mesh> shapes;
+        private final Node forces = new Node();
+
+        Scene(CLT_Input input, double scale) {
+            Plate plate = new Plate(input.getStrains(), input.getLoad());
+            for (Node g : plate.getUndeformedWithBC()) {
+                forces.attachChild(g);
             }
-        });
+            shapes = plate.getShapes(true, scale);
+        }
     }
 
     private class Snapshot implements SnapshotService {
@@ -217,12 +224,8 @@ public final class CLT3DViewTopComponent extends TopComponent implements Propert
     private class VTKExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
-            try {
-                view3D.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            view3D.exportQuadArrays(fw);
         }
 
         @Override

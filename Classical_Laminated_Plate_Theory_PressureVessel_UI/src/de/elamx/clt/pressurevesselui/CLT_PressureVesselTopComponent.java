@@ -31,6 +31,7 @@ import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.calculation.LayerResultContainer;
+import de.elamx.clt.calculation.calc.LayerResultPopupListener;
 import de.elamx.clt.calculation.calc.ResultTableModel;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
 import de.elamx.core.GlobalProperties;
@@ -41,19 +42,13 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
-import java.awt.Point;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
 import java.awt.event.MouseWheelListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import javax.swing.Action;
 import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
@@ -84,7 +79,6 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
     private final PressureVesselModuleData data;
     private final CLT_Laminate clt_lam;
     private final Lookup.Result<PressureVesselModuleData> result;
-    public final static Set<PressureVesselModuleData> uniquePressereVesselData = new HashSet<>();
     private CLT_LayerResult[] layerResults;
     private final ResultTableModel tabModel = new ResultTableModel();
     
@@ -124,11 +118,7 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
 
         popupMenu = Utilities.actionsToPopup(Utilities.actionsForPath("eLamXActions/LayerResultContainer").toArray(new Action[0]), lu);
 
-        MouseListener popupListener = new PopupListener();
-        // Add the listener to the JTable:
-        table.addMouseListener(popupListener);
-        // Add the listener specifically to the header:
-        table.getTableHeader().addMouseListener(popupListener);
+        table.addMouseListener(new LayerResultPopupListener(table, tabModel::getLayerResultContainerForRow, ic, popupMenu));
     }
 
     /**
@@ -494,7 +484,6 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         data.getLaminat().removePropertyChangeListener(this);
         data.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
-        uniquePressereVesselData.remove(data);
     }
 
     @Override
@@ -669,35 +658,10 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         }
     };
 
-    class PopupListener extends MouseAdapter {
-
-        @Override
-        public void mousePressed(MouseEvent e) {
-            Point point = e.getPoint();
-            int currentRow = table.rowAtPoint(point);
-            table.setRowSelectionInterval(currentRow, currentRow);
-            int selectedRow = table.getSelectedRow();
-            LayerResultContainer res = ((ResultTableModel) table.getModel()).getLayerResultContainerForRow(selectedRow);
-            ic.set(Collections.singleton(res), null);
-            showPopup(e);
-        }
-
-        @Override
-        public void mouseReleased(MouseEvent e) {
-            showPopup(e);
-        }
-
-        private void showPopup(MouseEvent e) {
-            if (e.isPopupTrigger()) {
-                popupMenu.show(e.getComponent(), e.getX(), e.getY());
-            }
-        }
-    }
-
     private class RawDataExportImpl implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) throws IOException {
             ResultWriter.writeResults(fw, data.getLaminat(), data.getPressureVesselInput(), layerResults);
         }
 

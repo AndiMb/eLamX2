@@ -29,11 +29,11 @@ import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.eLamXLookup;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -48,211 +48,98 @@ public class DefaultMaterialLoadSaveImpl implements LoadSaveHook {
     }
     
     public static ArrayList<DefaultMaterial> readDefaultMaterials(Element eLamXElement, boolean addToLookup){
-        
+
         ArrayList<DefaultMaterial> materialsList = new ArrayList<>();
-        
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element materials = (Element) nNode;
-            NodeList list = materials.getElementsByTagName("material");
-            if (list.getLength() > 0) {
-                for (int ii = 0; ii < list.getLength(); ii++) {
-                    org.w3c.dom.Node materialNode = list.item(ii);
-                    if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element materialElem = (Element) materialNode;
-                        String uuid = materialElem.getAttribute("uuid");
-                        String name = materialElem.getAttribute("name");
-                        String classname = materialElem.getAttribute("class");
-                        if (classname.equals(DefaultMaterial.class.getName())) {
-                            double Epar = Double.parseDouble(getTagValue("Epar", materialElem));
-                            double Enor = Double.parseDouble(getTagValue("Enor", materialElem));
-                            double nue12 = Double.parseDouble(getTagValue("nue12", materialElem));
-                            double G = Double.parseDouble(getTagValue("G", materialElem));
-                            String val = getTagValue("G13", materialElem);
-                            double G13 = 0.0;
-                            if (val != null){
-                                G13 = Double.parseDouble(val);
-                            }
-                            val = getTagValue("G23", materialElem);
-                            double G23 = 0.0;
-                            if (val != null){
-                                G23 = Double.parseDouble(val);
-                            }
-                            double rho = Double.parseDouble(getTagValue("rho", materialElem));
-                            double alphaTPar = Double.parseDouble(getTagValue("alphaTPar", materialElem));
-                            double alphaTNor = Double.parseDouble(getTagValue("alphaTNor", materialElem));
-                            double betaPar = Double.parseDouble(getTagValue("betaPar", materialElem));
-                            double betaNor = Double.parseDouble(getTagValue("betaNor", materialElem));
-                            double RParTen = Double.parseDouble(getTagValue("RParTen", materialElem));
-                            double RParCom = Double.parseDouble(getTagValue("RParCom", materialElem));
-                            double RNorTen = Double.parseDouble(getTagValue("RNorTen", materialElem));
-                            double RNorCom = Double.parseDouble(getTagValue("RNorCom", materialElem));
-                            double RShear = Double.parseDouble(getTagValue("RShear", materialElem));
-                            DefaultMaterial mat = new DefaultMaterial(uuid, name, Epar, Enor, nue12, G, rho, addToLookup);
-                            mat.setG13(G13);
-                            mat.setG23(G23);
-                            mat.setAlphaTPar(alphaTPar);
-                            mat.setAlphaTNor(alphaTNor);
-                            mat.setBetaPar(betaPar);
-                            mat.setBetaNor(betaNor);
-                            mat.setRParTen(RParTen);
-                            mat.setRParCom(RParCom);
-                            mat.setRNorTen(RNorTen);
-                            mat.setRNorCom(RNorCom);
-                            mat.setRShear(RShear);
-                            for (String key : mat.getAdditionalValueKeySet()) {
-                                String stringVal = getTagValue(key, materialElem);
-                                if (stringVal == null) {
-                                    continue;
-                                }
-                                mat.putAdditionalValue(key, Double.parseDouble(stringVal));
-                            }
-                            materialsList.add(mat);
-                        }
-                    }
+
+        for (Element materials : XmlValues.getElements(eLamXElement, "materials")) {
+            for (Element materialElem : XmlValues.getElements(materials, "material")) {
+                if (isDefaultMaterial(materialElem)) {
+                    materialsList.add(readDefaultMaterial(materialElem, addToLookup));
                 }
             }
         }
-        
+
         return materialsList;
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
+    private static boolean isDefaultMaterial(Element materialElem) {
+        return DefaultMaterial.class.getName().equals(SavedClass.getCurrentName(materialElem.getAttribute("class")));
+    }
+
+    private static DefaultMaterial readDefaultMaterial(Element materialElem, boolean addToLookup) {
+        // Erst alles lesen: Das Material meldet sich beim Anlegen im eLamXLookup an
+        double Epar = XmlValues.getDouble(materialElem, "Epar");
+        double Enor = XmlValues.getDouble(materialElem, "Enor");
+        double nue12 = XmlValues.getDouble(materialElem, "nue12");
+        double G = XmlValues.getDouble(materialElem, "G");
+        double rho = XmlValues.getDouble(materialElem, "rho");
+        DefaultMaterial mat = new DefaultMaterial(materialElem.getAttribute("uuid"), materialElem.getAttribute("name"), Epar, Enor, nue12, G, rho, addToLookup);
+        mat.setG13(XmlValues.getDouble(materialElem, "G13", 0.0));
+        mat.setG23(XmlValues.getDouble(materialElem, "G23", 0.0));
+        mat.setAlphaTPar(XmlValues.getDouble(materialElem, "alphaTPar"));
+        mat.setAlphaTNor(XmlValues.getDouble(materialElem, "alphaTNor"));
+        mat.setBetaPar(XmlValues.getDouble(materialElem, "betaPar"));
+        mat.setBetaNor(XmlValues.getDouble(materialElem, "betaNor"));
+        mat.setRParTen(XmlValues.getDouble(materialElem, "RParTen"));
+        mat.setRParCom(XmlValues.getDouble(materialElem, "RParCom"));
+        mat.setRNorTen(XmlValues.getDouble(materialElem, "RNorTen"));
+        mat.setRNorCom(XmlValues.getDouble(materialElem, "RNorCom"));
+        mat.setRShear(XmlValues.getDouble(materialElem, "RShear"));
+        for (String key : mat.getAdditionalValueKeySet()) {
+            if (XmlValues.getText(materialElem, key) != null) {
+                mat.putAdditionalValue(key, XmlValues.getDouble(materialElem, key));
+            }
         }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
+        return mat;
     }
 
     @Override
     public void store(Document doc, Element eLamXElement) {
-        HashMap<String, DefaultMaterial> materialMap = new HashMap<>();
+        Set<String> uuids = new HashSet<>();
         for (DefaultMaterial m : eLamXLookup.getDefault().lookupAll(DefaultMaterial.class)) {
-            materialMap.put(m.getUUID(), m);
+            uuids.add(m.getUUID());
         }
 
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element materials = (Element) nNode;
-            int size = materials.getChildNodes().getLength();
-            NodeList list = materials.getElementsByTagName("material");
-            if (list.getLength() > 0) {
-                for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                    org.w3c.dom.Node materialNode = list.item(ii);
-                    if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element materialElem = (Element) materialNode;
-                        DefaultMaterial dm = materialMap.get(materialElem.getAttribute("uuid"));
-                        if (dm == null) { // wenn ein Material im Programmspeicher nicht vorhanden ist, aber noch in der Datei, dann lösche in Datei
-                            if (materialElem.getAttribute("class").equals(DefaultMaterial.class.getName())) {
-                                materials.removeChild(materialNode);
-                            }
-                        } else { // wenn Material sowohl in Datei als auch im Speicher vorhanden, dann überschreibe alle Daten in der Datei
-                            materialElem.setAttribute("class", DefaultMaterial.class.getName());
-                            materialElem.setAttribute("name", dm.getName());
-                            materialElem.setAttribute("uuid", dm.getUUID());
-                            setTagValue("Epar", Double.toString(dm.getEpar()), materialElem);
-                            setTagValue("Enor", Double.toString(dm.getEnor()), materialElem);
-                            setTagValue("nue12", Double.toString(dm.getNue12()), materialElem);
-                            setTagValue("G", Double.toString(dm.getG()), materialElem);
-                            if (getTagValue("G13", materialElem) != null){
-                                setTagValue("G13", Double.toString(dm.getG13()), materialElem);
-                            }else{
-                                addValue(doc, "G13", Double.toString(dm.getG13()), materialElem);
-                            }
-                            if (getTagValue("G23", materialElem) != null){
-                                setTagValue("G23", Double.toString(dm.getG23()), materialElem);
-                            }else{
-                                addValue(doc, "G23", Double.toString(dm.getG23()), materialElem);
-                            }
-                            setTagValue("rho", Double.toString(dm.getRho()), materialElem);
-                            setTagValue("alphaTPar", Double.toString(dm.getAlphaTPar()), materialElem);
-                            setTagValue("alphaTNor", Double.toString(dm.getAlphaTNor()), materialElem);
-                            setTagValue("betaPar", Double.toString(dm.getBetaPar()), materialElem);
-                            setTagValue("betaNor", Double.toString(dm.getBetaNor()), materialElem);
-                            setTagValue("RParTen", Double.toString(dm.getRParTen()), materialElem);
-                            setTagValue("RParCom", Double.toString(dm.getRParCom()), materialElem);
-                            setTagValue("RNorTen", Double.toString(dm.getRNorTen()), materialElem);
-                            setTagValue("RNorCom", Double.toString(dm.getRNorCom()), materialElem);
-                            setTagValue("RShear", Double.toString(dm.getRShear()), materialElem);
-                            for (String key : dm.getAdditionalValueKeySet()) {
-                                String stringVal = getTagValue(key, materialElem);
-                                if (stringVal == null) {
-                                    addValue(doc, key, Double.toString(dm.getAdditionalValue(key)), materialElem);
-                                } else {
-                                    setTagValue(key, Double.toString(dm.getAdditionalValue(key)), materialElem);
-                                }
-                            }
-                            materialMap.remove(dm.getUUID());
-                        }
-                    }
-                }
+        // Vorhandene Elemente werden weiterverwendet: Sie können Zusatzkennwerte nicht geladener Module enthalten
+        Element materials = XmlValues.getOrCreate(doc, eLamXElement, "materials");
+        HashMap<String, Element> elements = new HashMap<>();
+        for (Element materialElem : XmlValues.getElements(materials, "material")) {
+            String uuid = materialElem.getAttribute("uuid");
+            if (uuids.contains(uuid)) {
+                elements.put(uuid, materialElem);
+            } else if (isDefaultMaterial(materialElem)) { // im Programmspeicher nicht mehr vorhanden
+                materials.removeChild(materialElem);
             }
-            // wenn neue Materialien im Speicher aber nicht in der Datei, dann schreibe in Datei
-            if (!materialMap.isEmpty()) {
-                for (String uuid : materialMap.keySet()) {
-                    DefaultMaterial dm = materialMap.get(uuid);
+        }
 
-                    Element material = doc.createElement("material");
-                    Attr attr = doc.createAttribute("class");
-                    attr.setValue(DefaultMaterial.class.getName());
-                    material.setAttributeNode(attr);
-
-                    attr = doc.createAttribute("name");
-                    attr.setValue(dm.getName());
-                    material.setAttributeNode(attr);
-
-                    attr = doc.createAttribute("uuid");
-                    attr.setValue(dm.getUUID());
-                    material.setAttributeNode(attr);
-
-                    addValue(doc, "Epar", Double.toString(dm.getEpar()), material);
-                    addValue(doc, "Enor", Double.toString(dm.getEnor()), material);
-                    addValue(doc, "nue12", Double.toString(dm.getNue12()), material);
-                    addValue(doc, "G", Double.toString(dm.getG()), material);
-                    addValue(doc, "G13", Double.toString(dm.getG13()), material);
-                    addValue(doc, "G23", Double.toString(dm.getG23()), material);
-                    addValue(doc, "rho", Double.toString(dm.getRho()), material);
-                    addValue(doc, "alphaTPar", Double.toString(dm.getAlphaTPar()), material);
-                    addValue(doc, "alphaTNor", Double.toString(dm.getAlphaTNor()), material);
-                    addValue(doc, "betaPar", Double.toString(dm.getBetaPar()), material);
-                    addValue(doc, "betaNor", Double.toString(dm.getBetaNor()), material);
-                    addValue(doc, "RParTen", Double.toString(dm.getRParTen()), material);
-                    addValue(doc, "RParCom", Double.toString(dm.getRParCom()), material);
-                    addValue(doc, "RNorTen", Double.toString(dm.getRNorTen()), material);
-                    addValue(doc, "RNorCom", Double.toString(dm.getRNorCom()), material);
-                    addValue(doc, "RShear", Double.toString(dm.getRShear()), material);
-                    for (String key : dm.getAdditionalValueKeySet()) {
-                        String stringVal = getTagValue(key, material);
-                        if (stringVal == null) {
-                            addValue(doc, key, Double.toString(dm.getAdditionalValue(key)), material);
-                        } else {
-                            setTagValue(key, Double.toString(dm.getAdditionalValue(key)), material);
-                        }
-                    }
-
-                    materials.appendChild(material);
-                }
+        for (DefaultMaterial dm : eLamXLookup.getDefault().lookupAll(DefaultMaterial.class)) {
+            Element materialElem = elements.remove(dm.getUUID());
+            if (materialElem == null) {
+                materialElem = doc.createElement("material");
+                materials.appendChild(materialElem);
+            }
+            materialElem.setAttribute("class", DefaultMaterial.class.getName());
+            materialElem.setAttribute("name", dm.getName());
+            materialElem.setAttribute("uuid", dm.getUUID());
+            XmlValues.set(doc, materialElem, "Epar", dm.getEpar());
+            XmlValues.set(doc, materialElem, "Enor", dm.getEnor());
+            XmlValues.set(doc, materialElem, "nue12", dm.getNue12());
+            XmlValues.set(doc, materialElem, "G", dm.getG());
+            XmlValues.set(doc, materialElem, "G13", dm.getG13());
+            XmlValues.set(doc, materialElem, "G23", dm.getG23());
+            XmlValues.set(doc, materialElem, "rho", dm.getRho());
+            XmlValues.set(doc, materialElem, "alphaTPar", dm.getAlphaTPar());
+            XmlValues.set(doc, materialElem, "alphaTNor", dm.getAlphaTNor());
+            XmlValues.set(doc, materialElem, "betaPar", dm.getBetaPar());
+            XmlValues.set(doc, materialElem, "betaNor", dm.getBetaNor());
+            XmlValues.set(doc, materialElem, "RParTen", dm.getRParTen());
+            XmlValues.set(doc, materialElem, "RParCom", dm.getRParCom());
+            XmlValues.set(doc, materialElem, "RNorTen", dm.getRNorTen());
+            XmlValues.set(doc, materialElem, "RNorCom", dm.getRNorCom());
+            XmlValues.set(doc, materialElem, "RShear", dm.getRShear());
+            for (String key : dm.getAdditionalValueKeySet()) {
+                XmlValues.set(doc, materialElem, key, dm.getAdditionalValue(key));
             }
         }
     }
-
-    private static void setTagValue(String sTag, String value, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag).item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        nValue.setNodeValue(value);
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-
 }

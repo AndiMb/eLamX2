@@ -25,7 +25,7 @@
  */
 package de.elamx.core;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
 import java.io.File;
@@ -37,9 +37,9 @@ import java.util.Date;
  */
 public interface HDF5OutputWriterService {
     
-    public void writeHeader(IHDF5Writer hdf5writer, File inputFile, String inputFileMD5, Date date);
+    public void writeHeader(HDF5Writer hdf5writer, File inputFile, String inputFileMD5, Date date);
     
-    public void writeLaminateInformation(IHDF5Writer hdf5writer, Laminat laminate);
+    public void writeLaminateInformation(HDF5Writer hdf5writer, Laminat laminate);
     
-    public void writeMaterialInformation(IHDF5Writer hdf5writer, Material material);
+    public void writeMaterialInformation(HDF5Writer hdf5writer, Material material);
 }

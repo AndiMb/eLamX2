@@ -25,13 +25,9 @@
  */
 package de.elamx.failureview3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.queue.RenderBucketType;
-import com.ardor3d.renderer.state.BlendState;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.hint.TransparencyType;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import de.elamx.fileview.nodes.DefaultMaterialNode;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.LayerMaterial;
@@ -49,7 +45,6 @@ import java.util.HashMap;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JTable;
-import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.table.AbstractTableModel;
@@ -57,7 +52,6 @@ import javax.swing.table.TableCellRenderer;
 import org.netbeans.api.settings.ConvertAsProperties;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
-import org.openide.nodes.Sheet;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.NbPreferences;
@@ -88,6 +82,7 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
     private Criterion[] criteria;
     private double maxValue = 0.0;
     private boolean redraw = true;
+    private final CollectedUpdate update = new CollectedUpdate(this::updateMaterial);
 
     public FailureView3DPropertiesTopComponent() {
         initComponents();
@@ -97,40 +92,17 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
 
         View3DProperties.getDefault().addPropertyChangeListener(WeakListeners.propertyChange(this, View3DProperties.getDefault()));
 
-        material = new DefaultMaterial("1", NbBundle.getMessage(FailureView3DPropertiesTopComponent.class, "CTL_FailureView3DPropertiesTopComponent.Material.name"), 141000.0, 10000.0, 0.28, 4500.0, 1.65, false);
-        material.setRParTen(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).getDouble("FailureView3DPropertiesTopComponent.RParTen", 1500.0));
-        material.setRParCom(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).getDouble("FailureView3DPropertiesTopComponent.RParCom", 1000.0));
-        material.setRNorTen(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).getDouble("FailureView3DPropertiesTopComponent.RNorTen", 180.0));
-        material.setRNorCom(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).getDouble("FailureView3DPropertiesTopComponent.RNorCom", 240.0));
-        material.setRShear(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).getDouble("FailureView3DPropertiesTopComponent.RShear", 150.0));
+        material = MaterialValues.load(NbPreferences.forModule(FailureView3DPropertiesTopComponent.class), NbBundle.getMessage(FailureView3DPropertiesTopComponent.class, "CTL_FailureView3DPropertiesTopComponent.Material.name"));
 
         material.addPropertyChangeListener(WeakListeners.propertyChange(this, material));
 
-        matNodes = new DefaultMaterialNode[]{new DefaultMaterialNode(material) {
-            @Override
-            protected Sheet createSheet() {
-                Sheet s = super.createSheet();
-                s.remove("GeneralProperties");
-                s.remove("StiffnessProperties");
-                s.remove("HygrothermalProperties");
-                return s;
-            }
-        }
-        };
+        matNodes = new DefaultMaterialNode[]{new StrengthNode(material)};
         propertySheet1.setNodes(matNodes);
         setFailurePoints();
     }
 
     public void setMaterial(LayerMaterial mat) {
-        material.setRParTen(mat.getRParTen());
-        material.setRParCom(mat.getRParCom());
-        material.setRNorTen(mat.getRNorTen());
-        material.setRNorCom(mat.getRNorCom());
-        material.setRShear(mat.getRShear());
-
-        for (String key : mat.getAdditionalValueKeySet()) {
-            material.putAdditionalValue(key, mat.getAdditionalValue(key));
-        }
+        MaterialValues.copy(mat, material);
     }
 
     private void prepareData() {
@@ -219,21 +191,16 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                if (FailureView3DPropertiesTopComponent.this.isOpened()) {
-                    redraw();
-                } else {
-                    redraw = true;
-                }
-            }
-        });
-        NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).putDouble("FailureView3DPropertiesTopComponent.RParTen", material.getRParTen());
-        NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).putDouble("FailureView3DPropertiesTopComponent.RParCom", material.getRParCom());
-        NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).putDouble("FailureView3DPropertiesTopComponent.RNorTen", material.getRNorTen());
-        NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).putDouble("FailureView3DPropertiesTopComponent.RNorCom", material.getRNorCom());
-        NbPreferences.forModule(FailureView3DPropertiesTopComponent.class).putDouble("FailureView3DPropertiesTopComponent.RShear", material.getRShear());
+        update.request();
+    }
+
+    private void updateMaterial() {
+        if (isOpened()) {
+            redraw();
+        } else {
+            redraw = true;
+        }
+        MaterialValues.store(material, NbPreferences.forModule(FailureView3DPropertiesTopComponent.class));
     }
 
     private void redraw() {
@@ -241,11 +208,12 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
         checkCriterionMap();
         setFailurePoints();
         displayCriteria();
+        jTable1.repaint();
     }
 
     private void checkCriterionMap() {
         for (int ii = 0; ii < show.length; ii++) {
-            if (show[ii] && !critMap.containsKey(criteria[ii].getClass().getName())) {
+            if (show[ii] && !critMap.containsKey(criteria[ii].getClass().getName()) && criteria[ii].getInputError(material) == null) {
                 Mesh shape = criteria[ii].getAsMesh(material, View3DProperties.getDefault().getNetQuality());
                 setCriterionAppearance(shape, criteria[ii].getColor());
                 critMap.put(criteria[ii].getClass().getName(), shape);
@@ -260,6 +228,9 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
         maxValue = Math.max(maxValue, material.getRNorTen());
         maxValue = Math.max(maxValue, material.getRNorCom());
         maxValue = Math.max(maxValue, material.getRShear());
+        if (maxValue <= 0.0) {
+            maxValue = 1.0;
+        }
         points.add(new Vector3((float) (material.getRParTen() / maxValue), 0.0f, 0.0f));
         points.add(new Vector3(-(float) (material.getRParCom() / maxValue), 0.0f, 0.0f));
         points.add(new Vector3(0.0f, (float) (material.getRNorTen() / maxValue), 0.0f));
@@ -272,7 +243,7 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
     private void displayCriteria() {
         ArrayList<Mesh> list = new ArrayList<>(critMap.size());
         for (int ii = 0; ii < show.length; ii++) {
-            if (show[ii]) {
+            if (show[ii] && critMap.containsKey(criteria[ii].getClass().getName())) {
                 list.add(critMap.get(criteria[ii].getClass().getName()));
             }
         }
@@ -341,7 +312,8 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
         public Object getValueAt(int row, int col) {
             switch (col) {
                 case 0:
-                    return criteria[row].getDisplayName();
+                    String error = criteria[row].getInputError(material);
+                    return criteria[row].getDisplayName() + (error == null ? "" : " (" + error + ")");
                 case 1:
                     return criteria[row].getColor();
                 case 2:
@@ -423,22 +395,6 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
     }
 
     public static void setCriterionAppearance(Mesh mesh, Color color) {
-        
-        mesh.setSolidColor(new ColorRGBA(color.getRed()/255.0f, color.getGreen()/255.0f, color.getBlue()/255.0f, 0.8f));
-        // Add a material state
-        final MaterialState ms = new MaterialState();
-        // Pull diffuse color for front from mesh color
-        ms.setColorMaterial(MaterialState.ColorMaterial.Diffuse);
-        ms.setColorMaterialFace(MaterialState.MaterialFace.Front);
-        // Set shininess for front and back
-        ms.setShininess(MaterialState.MaterialFace.Front, 100);
-        mesh.setRenderState(ms);
-
-        BlendState blend = new BlendState();
-        blend.setBlendEnabled(true);
-        mesh.setRenderState(blend);
-
-        mesh.getSceneHints().setRenderBucketType(RenderBucketType.Transparent);
-        mesh.getSceneHints().setTransparencyType(TransparencyType.TwoPass);
+        mesh.setColor(new ColorRGBA(color.getRed()/255.0f, color.getGreen()/255.0f, color.getBlue()/255.0f, 0.8f));
     }
 }

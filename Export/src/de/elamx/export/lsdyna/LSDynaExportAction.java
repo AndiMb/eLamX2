@@ -37,13 +37,13 @@ import org.openide.util.NbBundle.Messages;
 
 @ActionID(
         category = "LaminateNode/Export",
-        id = "de.elamx.export.LSDyna.LSDynaExportAction"
+        id = "de.elamx.export.lsdyna.LSDynaExportAction"
 )
 @ActionRegistration(
         displayName = "#CTL_LSDynaExportAction"
 )
 @ActionReferences({
-    @ActionReference(path = "eLamXActions/Laminate/Export", position = 400),
+    @ActionReference(path = "eLamXActions/Laminate/Export", position = 250),
     @ActionReference(path = "Menu/Export", position = 400)
 })
 @Messages("CTL_LSDynaExportAction=LSDyna")

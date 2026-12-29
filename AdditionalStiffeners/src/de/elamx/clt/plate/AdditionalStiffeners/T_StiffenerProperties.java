@@ -210,7 +210,7 @@ public class T_StiffenerProperties extends StiffenerDefinitionService {
      * @param E new value of E
      */
     public void setRho(double Rho) {
-        double oldRho = Rho;
+        double oldRho = this.Rho;
         this.Rho = Rho;
         propertyChangeSupport.firePropertyChange(PROP_Rho, oldRho, Rho);
     }

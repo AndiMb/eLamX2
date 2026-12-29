@@ -29,12 +29,14 @@ import de.elamx.laminate.eLamXLookup;
 import java.awt.event.ActionEvent;
 import java.beans.PropertyVetoException;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.AbstractAction;
 import javax.swing.JFileChooser;
-import org.netbeans.api.actions.Savable;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.awt.ActionID;
@@ -71,89 +73,56 @@ public final class SaveAsAction extends AbstractAction {
     }
 
     public void saveAs() {
-        File newFile = getNewFileName();
-        if (null != newFile) {
-            //create target folder if necessary    
-            FileObject newFolder = null;
+        DataObject project = eLamXLookup.getDefault().getDataObject();
+        if (!(project instanceof eLamXFileDataObject)) {
+            return;
+        }
+        File file = chooseFile(project.getPrimaryFile());
+        if (file != null) {
             try {
-                File targetFolder = newFile.getParentFile();
-                if (null == targetFolder) {
-                    throw new IOException(newFile.getAbsolutePath());
-                }
-                newFolder = FileUtil.createFolder(targetFolder);
-            } catch (IOException ioE) {
-                NotifyDescriptor error = new NotifyDescriptor(
-                        NbBundle.getMessage(DataObject.class, "MSG_CannotCreateTargetFolder"), //NOI18N
-                        NbBundle.getMessage(DataObject.class, "LBL_SaveAsTitle"), //NOI18N
-                        NotifyDescriptor.DEFAULT_OPTION,
-                        NotifyDescriptor.ERROR_MESSAGE,
-                        new Object[]{NotifyDescriptor.OK_OPTION},
-                        NotifyDescriptor.OK_OPTION);
-                DialogDisplayer.getDefault().notify(error);
-                return;
-            }
-
-            try {
-                // Bestimmen des Dateinamens ohne den Suffix ".elamx"
-                String filename = newFile.getName();
-                int index = filename.lastIndexOf(".elamx");
-                if (filename.lastIndexOf(".elamx") > 0) {
-                    filename = filename.substring(0, index);
-                }
-
-                // Altes DataObject auf nicht modifiziert setzen
-                DataObject oldDO = eLamXLookup.getDefault().getDataObject();
-                oldDO.setModified(false);
-
-                // Falls bereits eine Datei mit dem neuen Namen existiert -> löschen
-                FileObject newFO = newFolder.getFileObject(filename, "elamx");
-                if (null != newFO) {
-                    newFO.delete();
-                }
-
-                // alte Datei an die Stelle der neuen Datei kopieren
-                newFO = FileUtil.copyFile(oldDO.getPrimaryFile(), newFolder, filename);
-                try {
-                    oldDO.setValid(false);
-                } catch (PropertyVetoException ex) {
-                    Exceptions.printStackTrace(ex);
-                }
-
-                // altes DataObject durch neues im eLamXLookup ersetzen
-                eLamXLookup.getDefault().setChangable(false);
-                DataObject newDO = DataObject.find(newFO);
-                eLamXLookup.getDefault().setDataObject(newDO);
-                eLamXLookup.getDefault().setChangable(true);
-
-                // Speichern mit setModified(true) erzwingen
-                eLamXLookup.getDefault().setModified(true);
-                int count = 0;
-                while (Savable.REGISTRY.lookupAll(Savable.class).isEmpty() && count < 10) {
-                    Thread.sleep(100);
-                    count++;
-                }
-                if (count == 10) {
-                    NotifyDescriptor nd = new NotifyDescriptor(
-                            NbBundle.getMessage(SaveAsAction.class, "MSG_SaveAs_SaveAsErrorMessage", newFile.getName()), //NOI18N
-                            NbBundle.getMessage(SaveAsAction.class, "MSG_SaveAs_SaveAsErrorTitle"), //NOI18N
-                            NotifyDescriptor.OK_CANCEL_OPTION,
-                            NotifyDescriptor.ERROR_MESSAGE,
-                            new Object[]{NotifyDescriptor.OK_OPTION}, NotifyDescriptor.OK_OPTION);
-                }
-                for (Savable s : Savable.REGISTRY.lookupAll(Savable.class)) {
-                    s.save();
-                }
-                eLamXLookup.getDefault().setModified(false);
-            } catch (IOException ioE) {
-                Exceptions.attachLocalizedMessage(ioE,
-                        NbBundle.getMessage(DataObject.class, "MSG_SaveAsFailed", // NOI18N
-                                newFile.getName(),
-                                ioE.getLocalizedMessage()));
-                Logger.getLogger(getClass().getName()).log(Level.SEVERE, null, ioE);
-            } catch (InterruptedException ex) {
-                Exceptions.printStackTrace(ex);
+                saveTo((eLamXFileDataObject) project, file);
+            } catch (IOException ex) {
+                showError(file, ex);
             }
         }
+    }
+
+    /** Schreibt das offene Projekt in die Datei und arbeitet mit ihr weiter. */
+    static void saveTo(eLamXFileDataObject project, File file) throws IOException {
+        Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
+        project.writeTo(file);
+
+        eLamXLookup lookup = eLamXLookup.getDefault();
+        // Der Inhalt ist schon geladen, nur die Datei dahinter wechselt
+        lookup.setChangable(false);
+        try {
+            FileObject target = FileUtil.toFileObject(FileUtil.normalizeFile(file));
+            if (target == null) {
+                throw new FileNotFoundException(file.getPath());
+            }
+            lookup.setDataObject(DataObject.find(target));
+        } finally {
+            lookup.setChangable(true);
+        }
+        lookup.setModified(false);
+        project.setModified(false);
+        try {
+            project.setValid(false);
+        } catch (PropertyVetoException ex) {
+            Exceptions.printStackTrace(ex);
+        }
+    }
+
+    static void showError(File file, IOException ex) {
+        Logger.getLogger(SaveAsAction.class.getName()).log(Level.INFO, file.getPath(), ex);
+        DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(
+                NbBundle.getMessage(SaveAsAction.class, "SaveAsAction.failed", file.getPath(), ex.getLocalizedMessage()),
+                NotifyDescriptor.ERROR_MESSAGE));
+    }
+
+    /** Ergänzt die Endung, damit alle Prüfungen die Datei betreffen, die wirklich geschrieben wird. */
+    static File withExtension(File file) {
+        return file.getName().toLowerCase(Locale.ROOT).endsWith(".elamx") ? file : new File(file.getPath() + ".elamx");
     }
 
     /**
@@ -161,10 +130,9 @@ public final class SaveAsAction extends AbstractAction {
      *
      * @return File selected by the user or null if no file was selected.
      */
-    private File getNewFileName() {
+    static File chooseFile(FileObject currentFileObject) {
         File newFile = null;
         File currentFile = null;
-        FileObject currentFileObject = getCurrentFileObject();
         if (null != currentFileObject) {
             newFile = FileUtil.toFile(currentFileObject);
             currentFile = newFile;
@@ -193,6 +161,7 @@ public final class SaveAsAction extends AbstractAction {
             if (null == newFile) {
                 break;
             }
+            newFile = withExtension(newFile);
             if (newFile.equals(origFile)) {
                 NotifyDescriptor nd = new NotifyDescriptor(
                         NbBundle.getMessage(DataObject.class, "MSG_SaveAs_SameFileSelected"), //NOI18N
@@ -223,17 +192,13 @@ public final class SaveAsAction extends AbstractAction {
         return newFile;
     }
 
-    private FileObject getCurrentFileObject() {
-        return eLamXLookup.getDefault().getFileObject();
-    }
-
     /**
      * @param newFile File being 'saved as'
      * @return Initial folder selected in file chooser. If the file is in
      * netbeans user dir then user's os-dependent home dir or last used folder
      * will be used instead of file's parent folder.
      */
-    private File getInitialFolderFrom(File newFile) {
+    private static File getInitialFolderFrom(File newFile) {
         File res = new File(System.getProperty("user.home")); //NOI18N
         if (null != newFile) {
             File parent = newFile.getParentFile();
@@ -254,7 +219,7 @@ public final class SaveAsAction extends AbstractAction {
      * @param file
      * @return True if given file is netbeans user dir.
      */
-    private boolean isFromUserDir(File file) {
+    private static boolean isFromUserDir(File file) {
         if (null == file) {
             return false;
         }

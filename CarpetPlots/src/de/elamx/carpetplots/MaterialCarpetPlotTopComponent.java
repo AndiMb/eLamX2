@@ -37,12 +37,10 @@ import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.Set;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartUtils;
@@ -74,7 +72,6 @@ import org.openide.windows.TopComponent;
 )
 public final class MaterialCarpetPlotTopComponent extends TopComponent implements PropertyChangeListener, LookupListener {
 
-    public final static Set<LayerMaterial> uniqueLaminates = new HashSet<LayerMaterial>();
     private final LayerMaterial material;
     private final Lookup.Result<LayerMaterial> materialResult;
     private XYSeriesCollection dataset = null;
@@ -204,7 +201,6 @@ public final class MaterialCarpetPlotTopComponent extends TopComponent implement
 
     @Override
     public void componentClosed() {
-        uniqueLaminates.remove(material);
         material.removePropertyChangeListener(this);
         materialResult.removeLookupListener(this);
     }
@@ -314,39 +310,39 @@ public final class MaterialCarpetPlotTopComponent extends TopComponent implement
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }
     }
     
+    /** Schreibt die Kurven je 0°-Anteil (in Schritten von 10 %), mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, XYSeriesCollection dataset) throws IOException {
+        String ls = System.getProperty("line.separator");
+
+        int numSeries = dataset.getSeriesCount();
+        for (int ii = 0; ii < numSeries-1; ii++) {
+            fw.write("0° -> " + 10.0 * ii + " %");
+            fw.write(ls);
+            fw.write("+/-45° [%]");
+            fw.write("\t" + NbBundle.getMessage(MaterialCarpetPlotTopComponent.class, "CarpetPlot.yaxis.caption"));
+            fw.write(ls);
+            int numRows = dataset.getSeries(ii).getItemCount();
+
+            for (int row = 0; row < numRows; row++) {
+                fw.write(dataset.getSeries(ii).getX(row).doubleValue() + "\t" + dataset.getSeries(ii).getY(row).doubleValue());
+                fw.write(ls);
+            }
+            fw.write(ls);
+        }
+    }
+
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
-            try {
-                DecimalFormat df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STIFFNESS);
-                String ls = System.getProperty("line.separator");
-                
-                int numSeries = dataset.getSeriesCount();
-                for (int ii = 0; ii < numSeries-1; ii++) {
-                    fw.write("0° -> " + dataset.getSeries(ii).getKey().toString() + " %");
-                    fw.write(ls);
-                    fw.write("+/-45° [%]");
-                    fw.write("\t" + NbBundle.getMessage(MaterialCarpetPlotTopComponent.class, "CarpetPlot.yaxis.caption"));
-                    fw.write(ls);
-                    int numRows = dataset.getSeries(ii).getItemCount();
-                    
-                    for (int row = 0; row < numRows; row++) {
-                        fw.write(DF.format(dataset.getSeries(ii).getX(row)) + "\t" + df_value.format(dataset.getSeries(ii).getY(row)));
-                        fw.write(ls);
-                    }
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, dataset);
         }
 
         @Override

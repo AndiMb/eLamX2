@@ -38,7 +38,7 @@ import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
 
 @ActionID(category = "Layer",
-id = "de.elamx.clt.calculation.OpenQMatAction")
+id = "de.elamx.clt.calculation.action.OpenQMatAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/ilr_icon16.png",
 displayName = "#CTL_OpenCLT_QMatAction")
 @ActionReferences({

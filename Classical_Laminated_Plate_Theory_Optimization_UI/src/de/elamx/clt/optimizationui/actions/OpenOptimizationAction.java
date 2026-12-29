@@ -27,14 +27,13 @@ package de.elamx.clt.optimizationui.actions;
 
 import de.elamx.clt.optimizationui.OptimizationModuleData;
 import de.elamx.clt.optimizationui.OptimizationTopComponent;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -57,16 +56,10 @@ public final class OpenOptimizationAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (OptimizationTopComponent.uniqueOptimizationModuleData.add(context)) {
+        if (!OpenWindows.activate(OptimizationTopComponent.class, OptimizationModuleData.class, context)) {
             OptimizationTopComponent letc = new OptimizationTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()) {
-                if (tc instanceof OptimizationTopComponent && tc.getLookup().lookup(OptimizationModuleData.class) == context) {
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

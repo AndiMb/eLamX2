@@ -40,7 +40,7 @@ import org.openide.awt.ActionRegistration;
  */
 
 @ActionID(category = "Laminate",
-id = "de.elamx.clt.vibration.AddVibrationAction")
+id = "de.elamx.clt.plateui.actions.AddVibrationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/vibration.png",
 displayName = "#CTL_AddCLT_VibrationAction")
 @ActionReferences({

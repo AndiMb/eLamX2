@@ -80,6 +80,8 @@ public class VibrationModuleData extends eLamXModuleData implements PropertyChan
 
     @Override
     public eLamXModuleData copy(Laminat laminate) {
-        return new VibrationModuleData(laminate, (VibrationInput)input.copy());
+        VibrationModuleData copy = new VibrationModuleData(laminate, (VibrationInput)input.copy());
+        copy.setName(getName());
+        return copy;
     }
 }

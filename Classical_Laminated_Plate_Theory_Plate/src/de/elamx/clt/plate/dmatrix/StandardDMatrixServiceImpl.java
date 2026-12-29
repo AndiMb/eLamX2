@@ -45,6 +45,14 @@ public class StandardDMatrixServiceImpl extends DMatrixService {
         return laminate.getDMatrix();
     }
 
+    /**
+     * D ist die Summe der Lagenanteile.
+     */
+    @Override
+    public boolean growsWithLayerStiffness() {
+        return true;
+    }
+
     @Override
     public boolean needsSymmetricLaminate() {
         return true;

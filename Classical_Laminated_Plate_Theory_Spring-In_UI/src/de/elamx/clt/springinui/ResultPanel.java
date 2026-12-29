@@ -147,6 +147,12 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         if (result != null) {
             updateResults();
             updateChart();
+        } else {
+            deltaAngleLabel.setText(" ");
+            angleLabel.setText(" ");
+            for (XYSeries s : series) {
+                s.clear();
+            }
         }
     }
 

@@ -80,7 +80,9 @@ public class CutoutModuleData extends eLamXModuleData implements PropertyChangeL
 
     @Override
     public CutoutModuleData copy(Laminat laminate) {
-        return new CutoutModuleData(laminate, input.copy());
+        CutoutModuleData copy = new CutoutModuleData(laminate, input.copy());
+        copy.setName(getName());
+        return copy;
     }
     
 }

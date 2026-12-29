@@ -27,14 +27,13 @@ package de.elamx.clt.pressurevesselui.actions;
 
 import de.elamx.clt.pressurevesselui.CLT_PressureVesselTopComponent;
 import de.elamx.clt.pressurevesselui.PressureVesselModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -58,16 +57,10 @@ public class OpenPressureVesselAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_PressureVesselTopComponent.uniquePressereVesselData.add(context)) {
+        if (!OpenWindows.activate(CLT_PressureVesselTopComponent.class, PressureVesselModuleData.class, context)) {
             CLT_PressureVesselTopComponent letc = new CLT_PressureVesselTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_PressureVesselTopComponent && tc.getLookup().lookup(PressureVesselModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
     

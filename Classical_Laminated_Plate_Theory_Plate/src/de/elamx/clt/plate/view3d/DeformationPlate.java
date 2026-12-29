@@ -25,17 +25,11 @@
  */
 package de.elamx.clt.plate.view3d;
 
-import com.ardor3d.math.ColorRGBA;
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.renderer.queue.RenderBucketType;
-import com.ardor3d.renderer.state.BlendState;
-import com.ardor3d.renderer.state.MaterialState;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.scenegraph.Node;
-import com.ardor3d.scenegraph.hint.TransparencyType;
-import com.ardor3d.util.geom.BufferUtils;
+import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Label;
+import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.elamx.clt.CLT_Layer;
 import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.DeformationResult;
@@ -43,9 +37,10 @@ import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
-import static de.elamx.clt.plate.view3d.Plate.setPlateAppearance;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.StressStrainState;
+import de.elamx.laminate.Layer;
+import de.elamx.mathtools.MatrixTools;
 import de.view3d.Arrow;
 import de.view3d.ArrowData;
 import java.awt.Color;
@@ -166,9 +161,10 @@ public class DeformationPlate extends Plate<DeformationInput> {
                     }
                 }
                 dZ[ii][jj] = zTemp;
-                kappa[0][ii][jj] = w2dx2;
-                kappa[1][ii][jj] = w2dy2;
-                kappa[2][ii][jj] = 2.0 * w2dxdy;
+                // Kirchhoff: u = -z*w' und damit kappa = -w''. Die z-Achse zeigt wie w nach oben.
+                kappa[0][ii][jj] = -w2dx2;
+                kappa[1][ii][jj] = -w2dy2;
+                kappa[2][ii][jj] = -2.0 * w2dxdy;
             }
         }
     }
@@ -243,11 +239,14 @@ public class DeformationPlate extends Plate<DeformationInput> {
             minVal = 0;
             maxVal = 2;
             scale = maxVal - minVal;
+            Layer layer = result.getLaminate().getCLTLayers()[layerNumber].getLayer();
+            // Ohne die nötigen Festigkeiten bleibt es bei NaN, die Fläche wird grau
+            double undefined = layer.getCriterion().getInputError(layer.getMaterial()) == null ? 1 : Double.NaN;
             for (double[] value1 : values) {
                 for (int jj = 0; jj < values[0].length; jj++) {
                     // Achtung: Das könnte ins Auge gehen. Wenn NaN wird hier davon ausgegangen, dass die 
                     // Spannungen zu klein waren und demnacht der ReserveFaktor groß. Das könnte aber schiefgehen.
-                    value1[jj] = value1[jj] >= 1.0 || Double.isNaN(value1[jj]) ? 1 : 2;
+                    value1[jj] = Double.isNaN(value1[jj]) ? undefined : value1[jj] >= 1.0 ? 1 : 2;
                 }
             }
         }
@@ -262,43 +261,37 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 yTemp = (yTemp - deltay) / maxsize;
                 zTemp = zScale * dZ[ii][jj];
                 vertices[(ii + jj * enum_x) * 4] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii][jj] - minVal) / scale);
+                farbe = getColor(values[ii][jj], minVal, scale);
                 colors[(ii + jj * enum_x) * 4] = farbe;
 
                 xTemp = elemsize_x * (ii + 1);
                 xTemp = (xTemp - deltax) / maxsize;
                 zTemp = zScale * dZ[ii + 1][jj];
                 vertices[(ii + jj * enum_x) * 4 + 1] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii + 1][jj] - minVal) / scale);
+                farbe = getColor(values[ii + 1][jj], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 1] = farbe;
 
                 yTemp = elemsize_y * (jj + 1);
                 yTemp = (yTemp - deltay) / maxsize;
                 zTemp = zScale * dZ[ii + 1][jj + 1];
                 vertices[(ii + jj * enum_x) * 4 + 2] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii + 1][jj + 1] - minVal) / scale);
+                farbe = getColor(values[ii + 1][jj + 1], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 2] = farbe;
 
                 xTemp = elemsize_x * ii;
                 xTemp = (xTemp - deltax) / maxsize;
                 zTemp = zScale * dZ[ii][jj + 1];
                 vertices[(ii + jj * enum_x) * 4 + 3] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii][jj + 1] - minVal) / scale);
+                farbe = getColor(values[ii][jj + 1], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 3] = farbe;
             }
         }
 
         ArrayList<Mesh> shapes = new ArrayList<>();
 
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
+        Mesh mesh = new Mesh(vertices);
+        mesh.setColors(colors);
 
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setColorBuffer(BufferUtils.createFloatBuffer(colors));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-        setPlateAppearance(mesh);
 
         shapes.add(mesh);
 
@@ -317,15 +310,24 @@ public class DeformationPlate extends Plate<DeformationInput> {
         return shapes;
     }
 
+    /** @return Farbe zum Wert, Grau für einen nicht bestimmbaren */
+    private ColorRGBA getColor(double value, double minVal, double scale) {
+        return Double.isNaN(value) ? new ColorRGBA(0.5f, 0.5f, 0.5f, 1.0f) : getRainbowColor(1.0 - (value - minVal) / scale);
+    }
+
     private double[][] getStressStrain(int type, double[][][] kappa) {
         CLT_Layer layer = result.getLaminate().getCLTLayers()[layerNumber];
+
+        double[][] midplaneStrain = input.getDMatrixService().getMidplaneStrainMatrix(result.getLaminate());
 
         double[][] values = new double[kappa[0].length][kappa[0][0].length];
 
         for (int ii = 0; ii < kappa[0].length; ii++) {
             for (int jj = 0; jj < kappa[0][0].length; jj++) {
 
-                double[] epskappa = new double[]{0.0, 0.0, 0.0, kappa[0][ii][jj], kappa[1][ii][jj], kappa[2][ii][jj]};
+                double[] k = new double[]{kappa[0][ii][jj], kappa[1][ii][jj], kappa[2][ii][jj]};
+                double[] eps = MatrixTools.MatVecMult(midplaneStrain, k);
+                double[] epskappa = new double[]{eps[0], eps[1], eps[2], k[0], k[1], k[2]};
 
                 StressStrainState sss = layer.getStressState(epskappa, 0.0, 0.0, position, false)[0];
 
@@ -349,7 +351,7 @@ public class DeformationPlate extends Plate<DeformationInput> {
                         values[ii][jj] = sss.getStress()[2];
                         break;
                     case MIN_RESERVE_FACTOR:
-                        values[ii][jj] = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss).getMinimalReserveFactor();
+                        values[ii][jj] = layer.getLayer().getCriterion().getCheckedReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss).getMinimalReserveFactor();
                         break;
                 }
             }
@@ -360,8 +362,8 @@ public class DeformationPlate extends Plate<DeformationInput> {
     @Override
     public List<Node> getUndeformedWithBC() {
         NumberFormat nf = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-        int fontSize = 20;
-        Font f = new Font(Font.SERIF, Font.PLAIN, fontSize);
+        int fontSize = 16;
+        Font f = new Font(Font.SANS_SERIF, Font.PLAIN, fontSize);
         ArrayList<Node> group = new ArrayList<>();
 
         for (TransverseLoad l : input.getLoads()) {
@@ -378,8 +380,8 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 Node n = new Node();
                 AttributedString forceCaption = new AttributedString(nf.format(iL.getForce()));
                 forceCaption.addAttribute(TextAttribute.SIZE, f.getSize());
-                forceCaption.addAttribute(TextAttribute.FAMILY, f.getStyle());
-                n.attachChild(new com.ardor3d.RasterTextLabel(forceCaption, Color.BLACK, iL.getX() / maxsize + 0.01, iL.getY() / maxsize + 0.01, -0.08 * Math.signum(iL.getForce())));
+                forceCaption.addAttribute(TextAttribute.FAMILY, f.getFamily());
+                n.attachChild(new Label(forceCaption, Color.BLACK, new Vector3(iL.getX() / maxsize + 0.01, iL.getY() / maxsize + 0.01, -0.08 * Math.signum(iL.getForce()))));
                 group.add(n);
 
             } else if (l instanceof SurfaceLoad_const_full) {
@@ -421,31 +423,12 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 normals[2] = new Vector3(0.0, 0.0, 1.0);
                 normals[3] = new Vector3(0.0, 0.0, 1.0);
 
-                final Mesh mesh = new Mesh();
-                final MeshData meshData = mesh.getMeshData();
+                Mesh mesh = new Mesh(vertices);
+                mesh.setNormals(normals);
+                mesh.setColor(new ColorRGBA(1.0f, 0.0f, 0.0f, 0.8f));
 
-                meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-                meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-                meshData.setIndexMode(IndexMode.Quads);
-                mesh.setSolidColor(new ColorRGBA(1.0f, 0.0f, 0.0f, 0.8f));
 
-                mesh.updateModelBound();
 
-                // Add a material state
-                final MaterialState ms = new MaterialState();
-                // Pull diffuse color for front from mesh color
-                ms.setColorMaterial(MaterialState.ColorMaterial.AmbientAndDiffuse);
-                ms.setColorMaterialFace(MaterialState.MaterialFace.FrontAndBack);
-                // Set shininess for front and back
-                ms.setShininess(MaterialState.MaterialFace.FrontAndBack, 100);
-                mesh.setRenderState(ms);
-
-                BlendState blend = new BlendState();
-                blend.setBlendEnabled(true);
-                mesh.setRenderState(blend);
-
-                mesh.getSceneHints().setRenderBucketType(RenderBucketType.Transparent);
-                mesh.getSceneHints().setTransparencyType(TransparencyType.TwoPass);
 
                 Node meshNode = new Node();
 

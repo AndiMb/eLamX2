@@ -25,13 +25,12 @@
  */
 package de.elamx.micromechanicsui;
 
+import de.elamx.filesupport.SavedClass;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.micromechanics.Matrix;
-import java.util.HashMap;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -40,130 +39,36 @@ import org.w3c.dom.NodeList;
 public class MatrixLoadSaveImpl {
 
     public void load(Element eLamXElement) {
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("matrices").item(0);
-        if (nNode == null){
-            return;
-        }
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element matrixs = (Element) nNode;
-            NodeList list = matrixs.getElementsByTagName("matrix");
-            if (list.getLength() > 0) {
-                for (int ii = 0; ii < list.getLength(); ii++) {
-                    org.w3c.dom.Node matrixNode = list.item(ii);
-                    if (matrixNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element matrixElem = (Element) matrixNode;
-                        String uuid = matrixElem.getAttribute("uuid");
-                        String name = matrixElem.getAttribute("name");
-                        String classname = matrixElem.getAttribute("class");
-                        if (classname.equals(Matrix.class.getName())) {
-                            double E = Double.parseDouble(getTagValue("E", matrixElem));
-                            double nue = Double.parseDouble(getTagValue("nue", matrixElem));
-                            double rho = Double.parseDouble(getTagValue("rho", matrixElem));
-                            double alpha = Double.parseDouble(getTagValue("alpha", matrixElem));
-                            double beta = Double.parseDouble(getTagValue("beta", matrixElem));
-                            Matrix mat = new Matrix(uuid, name, E, nue, rho, true);
-                            mat.setAlpha(alpha);
-                            mat.setBeta(beta);
-                        }
-                    }
+        for (Element section : XmlValues.getElements(eLamXElement, "matrices")) {
+            for (Element matrixElem : XmlValues.getElements(section, "matrix")) {
+                if (!Matrix.class.getName().equals(SavedClass.getCurrentName(matrixElem.getAttribute("class")))) {
+                    continue;
                 }
+                Matrix mat = new Matrix(matrixElem.getAttribute("uuid"), matrixElem.getAttribute("name"),
+                        XmlValues.getDouble(matrixElem, "E"), XmlValues.getDouble(matrixElem, "nue"), XmlValues.getDouble(matrixElem, "rho"), true);
+                mat.setAlpha(XmlValues.getDouble(matrixElem, "alpha"));
+                mat.setBeta(XmlValues.getDouble(matrixElem, "beta"));
             }
         }
-    }
-
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
-        }
-        nlList = nlList.item(0).getChildNodes();
-
-        org.w3c.dom.Node nValue = nlList.item(0);
-
-        return nValue.getNodeValue();
     }
 
     public void store(Document doc, Element eLamXElement) {
-        HashMap<String, Matrix> matrixMap = new HashMap<>();
-        for (Matrix m : eLamXLookup.getDefault().lookupAll(Matrix.class)){
-            matrixMap.put(m.getUUID(), m);
+        Element section = XmlValues.getOrCreate(doc, eLamXElement, "matrices");
+        for (Element matrixElem : XmlValues.getElements(section, "matrix")) {
+            section.removeChild(matrixElem);
         }
-        
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("matrices").item(0);
-        Element matrixs = null;
-        if (nNode != null && nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            matrixs = (Element) nNode;
-        }
-        if (matrixs == null){
-            matrixs = doc.createElement("matrices");
-            eLamXElement.appendChild(matrixs);
-        }
-        if (matrixs != null) {
-            NodeList list = matrixs.getElementsByTagName("matrix");
-            if (list.getLength() > 0) {
-                for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                    org.w3c.dom.Node matrixNode = list.item(ii);
-                    if (matrixNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element matrixElem = (Element) matrixNode;
-                        Matrix matrix = matrixMap.get(matrixElem.getAttribute("uuid"));
-                        if (matrix == null){ // wenn ein Material im Programmspeicher nicht vorhanden ist, aber noch in der Datei, dann lösche in Datei
-                            matrixs.removeChild(matrixNode);
-                        }else{ // wenn Material sowohl in Datei als auch im Speicher vorhanden, dann überschreibe alle Daten in der Datei
-                            matrixElem.setAttribute("class", Matrix.class.getName());
-                            matrixElem.setAttribute("name", matrix.getName());
-                            matrixElem.setAttribute("uuid", matrix.getUUID());
-                            setTagValue("E", Double.toString(matrix.getE()), matrixElem);
-                            setTagValue("nue", Double.toString(matrix.getNue()), matrixElem);
-                            setTagValue("rho", Double.toString(matrix.getRho()), matrixElem);
-                            setTagValue("alpha", Double.toString(matrix.getAlpha()), matrixElem);
-                            setTagValue("beta", Double.toString(matrix.getBeta()), matrixElem);
-                            matrixMap.remove(matrix.getUUID());
-                        }
-                    }
-                }
-            }
-            // wenn neue Materialien im Speicher aber nicht in der Datei, dann schreibe in Datei
-            if (!matrixMap.isEmpty()){
-                for (String uuid : matrixMap.keySet()){
-                    Matrix dm = matrixMap.get(uuid);
-                    
-                    Element matrix = doc.createElement("matrix");
-                    Attr attr = doc.createAttribute("class");
-                    attr.setValue(Matrix.class.getName());
-                    matrix.setAttributeNode(attr);
-                    
-                    attr = doc.createAttribute("name");
-                    attr.setValue(dm.getName());
-                    matrix.setAttributeNode(attr);
-                    
-                    attr = doc.createAttribute("uuid");
-                    attr.setValue(dm.getUUID());
-                    matrix.setAttributeNode(attr);
-                    
-                    addValue(doc, "E", Double.toString(dm.getE()), matrix);
-                    addValue(doc, "nue", Double.toString(dm.getNue()), matrix);
-                    addValue(doc, "rho", Double.toString(dm.getRho()), matrix);
-                    addValue(doc, "alpha", Double.toString(dm.getAlpha()), matrix);
-                    addValue(doc, "beta", Double.toString(dm.getBeta()), matrix);
-                    
-                    matrixs.appendChild(matrix);
-                }
-            }
-        }
-    }
-    
-    private static void setTagValue(String sTag, String value, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag).item(0).getChildNodes();
 
-        org.w3c.dom.Node nValue = nlList.item(0);
-        
-        nValue.setNodeValue(value);
+        for (Matrix matrix : eLamXLookup.getDefault().lookupAll(Matrix.class)) {
+            Element matrixElem = doc.createElement("matrix");
+            matrixElem.setAttribute("class", Matrix.class.getName());
+            matrixElem.setAttribute("name", matrix.getName());
+            matrixElem.setAttribute("uuid", matrix.getUUID());
+            XmlValues.add(doc, matrixElem, "E", matrix.getE());
+            XmlValues.add(doc, matrixElem, "nue", matrix.getNue());
+            XmlValues.add(doc, matrixElem, "rho", matrix.getRho());
+            XmlValues.add(doc, matrixElem, "alpha", matrix.getAlpha());
+            XmlValues.add(doc, matrixElem, "beta", matrix.getBeta());
+            section.appendChild(matrixElem);
+        }
     }
-    
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
-    }
-    
 }

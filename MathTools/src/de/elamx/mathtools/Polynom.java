@@ -33,8 +33,9 @@ package de.elamx.mathtools;
  */
 public class Polynom {
 
-    //private static final int    maxIterations = 100;                          // Anzahl an Iterationsschritten nach denen automatisch abgebrochen wird.
-    private static final double EPS = 1.0E-6;                                   //Genauigkeit der Nullstellen
+    private static final int    MAX_ITERATIONS = 1000;                          // Anzahl an Iterationsschritten nach denen automatisch abgebrochen wird.
+    private static final double EPS = 1.0E-6;                                   // größter zulässiger Rest, Startwert statt 0
+    private static final double TOLERANCE = 1.0E-12;                            // angestrebter Rest, bezogen auf den größten Koeffizienten
 
     private final int n_;                                                       // Grad des Polynoms
     private double[] a_;                                                        // Koeffizienten des Polynoms p(x)=a0+a1*x+a2*x^2+...+an*x^n
@@ -66,6 +67,9 @@ public class Polynom {
     public void calcRoots() {
         int idx = 0;
 
+        normalize();
+        double[] coefficients = a_;
+
         if (n_ > 2) {
             bairstow();
         } else if (n_ == 2) {
@@ -73,6 +77,64 @@ public class Polynom {
         } else {
             idx = linGl(idx, a_[0] / a_[1]);
         }
+
+        if (n_ > 2) {
+            polish(coefficients);
+        }
+    }
+
+    /**
+     * Teilt die Koeffizienten durch den betragsgrößten, damit die Schranken
+     * nicht von den Einheiten abhängen.
+     */
+    private void normalize() {
+        double max = 0.0;
+        for (double a : a_) {
+            max = Math.max(max, Math.abs(a));
+        }
+        double[] normalized = new double[a_.length];
+        for (int i = 0; i < a_.length; i++) {
+            normalized[i] = a_[i] / max;
+        }
+        a_ = normalized;
+    }
+
+    /**
+     * Verbessert die Nullstellen mit dem Newton-Verfahren am ursprünglichen
+     * Polynom, solange der Funktionswert dabei kleiner wird.
+     */
+    private void polish(double[] coefficients) {
+        for (int i = 0; i < n_; i++) {
+            if (i > 0 && roots_[i].getIm() < 0.0) {                             // konjugiert komplex zur vorherigen
+                roots_[i] = roots_[i - 1].getConjugate();
+                continue;
+            }
+            Complex x = roots_[i];
+            Complex[] f = evaluate(coefficients, x);
+            for (int k = 0; k < MAX_ITERATIONS && f[1].getBetrag() > 0.0; k++) {
+                Complex xNew = x.subtract(f[0].divide(f[1]));
+                Complex[] fNew = evaluate(coefficients, xNew);
+                if (!(fNew[0].getBetrag() < f[0].getBetrag())) {
+                    break;
+                }
+                x = xNew;
+                f = fNew;
+            }
+            roots_[i] = x;
+        }
+    }
+
+    /**
+     * Funktionswert und Ableitung nach dem Horner-Schema
+     */
+    private static Complex[] evaluate(double[] coefficients, Complex x) {
+        Complex f = new Complex();
+        Complex df = new Complex();
+        for (int i = coefficients.length - 1; i >= 0; i--) {
+            df = df.multiply(x).add(f);
+            f = f.multiply(x).add(coefficients[i]);
+        }
+        return new Complex[]{f, df};
     }
 
     /**
@@ -120,7 +182,11 @@ public class Polynom {
             q[dim - 2] = 0;
             q[dim - 3] = 0;
 
+            int iteration = 0;
             do {
+                if (++iteration > MAX_ITERATIONS) {
+                    throw new ArithmeticException("Bairstow: no convergence");
+                }
                 a1 = a1 - da1;
                 a0 = a0 - da0;
 
@@ -140,7 +206,9 @@ public class Polynom {
                 da1 = (q1 * b2 - q2 * b1) / (Math.pow(q2, 2) - (-a0 * q1 - a1 * q2) * q1);
                 da0 = ((-a0 * q1 - a1 * q2) * b1 - q2 * b2) / (Math.pow(q2, 2) - (-a0 * q1 - a1 * q2) * q1);
 
-            } while (Math.abs(b1) > EPS || Math.abs(b2) > EPS);
+                // !(x <= y), damit auch NaN nicht als Lösung gilt
+            } while (!(Math.abs(b1) <= TOLERANCE && Math.abs(b2) <= TOLERANCE)
+                    && !(iteration == MAX_ITERATIONS && Math.abs(b1) <= EPS && Math.abs(b2) <= EPS));
 
             idx = quadrGl(idx, a1, a0);
 

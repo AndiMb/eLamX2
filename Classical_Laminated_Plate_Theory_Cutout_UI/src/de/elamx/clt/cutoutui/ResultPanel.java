@@ -129,6 +129,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             data.addPropertyChangeListener(CutoutModuleData.PROP_RESULT, this);
         }
         initComponents();
+        initListeners();
         buttonAvailable(false);
     }
 
@@ -205,10 +206,10 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
         displayButtonGroup.add(radialRButton);
         radialRButton.setSelected(true);
-        radialRButton.setText("radial");
+        radialRButton.setText(org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.radialRButton.text")); // NOI18N
 
         displayButtonGroup.add(normalRButton);
-        normalRButton.setText("normal");
+        normalRButton.setText(org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.normalRButton.text")); // NOI18N
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -296,6 +297,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         if (result != null) {
             updateResults();
             updateChart();
+        } else {
+            clearResults();
         }
     }
 
@@ -309,7 +312,18 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         updateChart();
     }
 
+    private void clearResults() {
+        clearChart();
+        chart.removeLegend();
+        ((CutoutResultTableModel) resultTable.getModel()).setRowCount(0);
+        buttonAvailable(false);
+        displayButtonAvailable(false);
+    }
+
     private void updateChart() {
+        if (data.getResult() == null) {
+            return;
+        }
         clearChart();
         if (resultTypeCombo.getSelectedItem().equals(diagtype_alpha)) {
             buttonAvailable(true);
@@ -966,7 +980,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         }
     }
 
-    public void initListeners() {
+    private void initListeners() {
         nxxRadioButton.addActionListener(this);
         nyyRadioButton.addActionListener(this);
         nxyRadioButton.addActionListener(this);

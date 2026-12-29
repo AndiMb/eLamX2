@@ -27,17 +27,16 @@ package de.elamx.clt.plateui.actions;
 
 import de.elamx.clt.plateui.deformation.CLT_DeformationTopComponent;
 import de.elamx.clt.plateui.deformation.DeformationModuleData;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 @ActionID(category = "Deformation",
-id = "de.elamx.clt.deformation.OpenDeformationAction")
+id = "de.elamx.clt.plateui.actions.OpenDeformationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/plateui/resources/deformation.png",
 displayName = "#CTL_OpenCLT_DeformationAction")
 @ActionReferences({
@@ -53,16 +52,10 @@ public final class OpenDeformationAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_DeformationTopComponent.uniqueDeformationData.add(context)) {
+        if (!OpenWindows.activate(CLT_DeformationTopComponent.class, DeformationModuleData.class, context)) {
             CLT_DeformationTopComponent letc = new CLT_DeformationTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_DeformationTopComponent && tc.getLookup().lookup(DeformationModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

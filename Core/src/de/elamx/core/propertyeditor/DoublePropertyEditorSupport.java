@@ -26,38 +26,31 @@
 package de.elamx.core.propertyeditor;
 
 import de.elamx.core.GlobalProperties;
-import java.beans.PropertyEditorSupport;
 import java.text.NumberFormat;
-import java.text.ParseException;
 
 /**
  *
  * @author Andreas Hauffe
  */
-public class DoublePropertyEditorSupport extends PropertyEditorSupport {
-    
-    private final static NumberFormat DFORMAT = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DOUBLE);
-    private final static NumberFormat SMALLDFORMAT = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_SMALL_DOUBLE);
-    
-    static{
-        DFORMAT.setGroupingUsed(false);
+public class DoublePropertyEditorSupport extends NumberPropertyEditorSupport {
+
+    public DoublePropertyEditorSupport() {
+        super(ungrouped(GlobalProperties.FORMAT_DOUBLE));
+    }
+
+    // Kopie, weil sich alle Fenster das eingestellte Format teilen
+    private static NumberFormat ungrouped(String key) {
+        NumberFormat format = (NumberFormat) GlobalProperties.getDefault().getFormat(key).clone();
+        format.setGroupingUsed(false);
+        return format;
     }
 
     @Override
     public String getAsText() {
         Double d = (Double) getValue();
-        if (d == null || d == 0.0) {
-            return DFORMAT.format(0.0);
+        if (d == null || d == 0.0 || Math.abs(d) >= 0.01) {
+            return super.getAsText();
         }
-        return Math.abs(d) >= 0.01 ? DFORMAT.format(d) : SMALLDFORMAT.format(d);
-    }
-
-    @Override
-    public void setAsText(String s) {
-        try {
-            setValue(DFORMAT.parse(s).doubleValue());
-        } catch (ParseException ex) {
-            setValue(0.0);
-        }
+        return GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_SMALL_DOUBLE).format(d);
     }
 }

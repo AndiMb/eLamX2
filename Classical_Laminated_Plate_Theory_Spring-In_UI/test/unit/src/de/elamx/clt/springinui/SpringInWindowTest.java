@@ -1,0 +1,197 @@
+/*
+ *  This program developed in Java is based on the netbeans platform and is used
+ *  to design and to analyse composite structures by means of analytical and 
+ *  numerical methods.
+ * 
+ *  Further information can be found here:
+ *  http://www.elamx.de
+ *    
+ *  Copyright (C) 2026 Technische Universität Dresden - Andreas Hauffe
+ * 
+ *  This file is part of eLamX².
+ *
+ *  eLamX² is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  eLamX² is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with eLamX².  If not, see <http://www.gnu.org/licenses/>.
+ */
+package de.elamx.clt.springinui;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import de.elamx.clt.springin.SimpleRadfordSpringInModel;
+import de.elamx.clt.springin.SpringInModel;
+import de.elamx.core.SnapshotService;
+import de.elamx.laminate.DataLayer;
+import de.elamx.laminate.DefaultMaterial;
+import de.elamx.laminate.Laminat;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.EventQueue;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import org.jfree.chart.ChartPanel;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+public class SpringInWindowTest {
+
+    /** Zweites Modell zur Auswahl, über META-INF/services angemeldet. */
+    public static class OtherModel extends SimpleRadfordSpringInModel {
+
+        @Override
+        public String getDisplayName() {
+            return "Anderes Modell";
+        }
+
+        @Override
+        public SpringInModel getCopy() {
+            OtherModel copy = new OtherModel();
+            copy.setName(getName());
+            return copy;
+        }
+    }
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder(new File("."));
+
+    private final Laminat laminat = new Laminat(UUID.randomUUID().toString(), "Laminat", false);
+    private final SpringInModuleData data = new SpringInModuleData(laminat);
+    private CLT_SpringInTopComponent window;
+
+    @Before
+    public void setUp() throws Exception {
+        DefaultMaterial material = new DefaultMaterial(UUID.randomUUID().toString(), "Mat", 141000.0, 9340.0, 0.35, 4500.0, 1.7E-9, false);
+        material.setAlphaTPar(1.0E-7);
+        material.setAlphaTNor(3.0E-5);
+        laminat.addLayers(List.of(new DataLayer(UUID.randomUUID().toString(), "Lage", material, 0.0, 0.5)));
+        EventQueue.invokeAndWait(() -> window = new CLT_SpringInTopComponent(data));
+    }
+
+    private static <T extends Component> List<T> find(Container parent, Class<T> type, String panel) {
+        List<T> found = new ArrayList<>();
+        for (Component c : parent.getComponents()) {
+            if (type.isInstance(c) && (panel == null || parent.getClass().getSimpleName().equals(panel))) {
+                found.add(type.cast(c));
+            }
+            if (c instanceof Container container) {
+                found.addAll(find(container, type, panel));
+            }
+        }
+        return found;
+    }
+
+    private void calculate() throws Exception {
+        CountDownLatch finished = new CountDownLatch(1);
+        EventQueue.invokeAndWait(() -> {
+            data.addPropertyChangeListener(SpringInModuleData.PROP_RESULT, evt -> finished.countDown());
+            find(window, JButton.class, "ControlPanel").get(0).doClick(0);
+        });
+        assertTrue(finished.await(60, TimeUnit.SECONDS));
+        EventQueue.invokeAndWait(() -> assertNotNull(data.getResult()));
+    }
+
+    @Test
+    public void windowsDoNotShareTheModel() throws Exception {
+        SpringInModuleData other = new SpringInModuleData(laminat);
+        EventQueue.invokeAndWait(() -> {
+            CLT_SpringInTopComponent otherWindow = new CLT_SpringInTopComponent(other);
+            find(window, JComboBox.class, "InputPanel").get(0).setSelectedItem("Anderes Modell");
+            find(otherWindow, JComboBox.class, "InputPanel").get(0).setSelectedItem("Anderes Modell");
+            assertSame(OtherModel.class, data.getSpringInInput().getModel().getClass());
+            assertNotSame(data.getSpringInInput().getModel(), other.getSpringInInput().getModel());
+        });
+    }
+
+    @Test
+    public void discardsTheResultWhenSomethingChanges() throws Exception {
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            data.getSpringInInput().setAngle(80.0);
+            assertNull(data.getResult());
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            laminat.getOriginalLayers().get(0).setThickness(0.6);
+            assertNull(data.getResult());
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            // steht für jeden Parameter des Modells
+            data.getSpringInInput().getModel().setName("Neu");
+            assertNull(data.getResult());
+        });
+        EventQueue.invokeAndWait(() -> find(window, JComboBox.class, "InputPanel").get(0).setSelectedItem("Anderes Modell"));
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            data.getSpringInInput().getModel().setName("Neu");
+            assertNull(data.getResult());
+        });
+    }
+
+    @Test
+    public void copyHasTheNameAndItsOwnModel() {
+        data.setName("Mein Name");
+        SpringInModuleData copy = (SpringInModuleData) data.copy(laminat);
+        assertEquals("Mein Name", copy.getName());
+        assertNotSame(data.getSpringInInput().getModel(), copy.getSpringInInput().getModel());
+    }
+
+    @Test
+    public void rawDataHasFullPrecision() throws Exception {
+        calculate();
+        StringWriter out = new StringWriter();
+        CLT_SpringInTopComponent.writeRawData(out, data.getResult(), laminat);
+        String[] lines = out.toString().split("\\R");
+        assertEquals(data.getResult().getDeltaAngle(), Double.parseDouble(lines[1]), 0.0);
+        assertEquals(90.0 + data.getResult().getDeltaAngle(), Double.parseDouble(lines[3]), 0.0);
+        assertEquals("x\ty", lines[6]);
+        double[][] points = GlobalSpringInProperties.getInstance().getGeoCalc().getUndeformedGeometry(data.getResult(), laminat);
+        assertEquals(points[1][0] + "\t" + points[1][1], lines[8]);
+    }
+
+    @Test
+    public void snapshotIsAPng() throws Exception {
+        File file = folder.newFile("bild.png");
+        EventQueue.invokeAndWait(() -> {
+            find(window, ChartPanel.class, null).get(0).setSize(600, 400);
+            window.getLookup().lookup(SnapshotService.class).saveSnapshot(file);
+        });
+        try (InputStream in = new FileInputStream(file)) {
+            assertArrayEquals(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, in.readNBytes(4));
+        }
+    }
+
+    @Test
+    public void actionIsRegisteredUnderItsOwnName() throws Exception {
+        try (InputStream in = getClass().getResourceAsStream("/META-INF/generated-layer.xml")) {
+            assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("de-elamx-clt-springinui-actions-AddSpringInAction.instance"));
+        }
+    }
+}

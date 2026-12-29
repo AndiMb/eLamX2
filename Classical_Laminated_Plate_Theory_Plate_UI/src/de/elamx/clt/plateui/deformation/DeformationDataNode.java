@@ -42,6 +42,7 @@ import org.openide.nodes.AbstractNode;
 import org.openide.nodes.Children;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
+import org.openide.util.Exceptions;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
 import org.openide.util.Utilities;
@@ -95,7 +96,7 @@ public class DeformationDataNode extends AbstractNode implements PropertyChangeL
             
             generalProp.put(nameProp);
         } catch (NoSuchMethodException ex) {
-            ex.printStackTrace();
+            Exceptions.printStackTrace(ex);
         }
 
         sheet.put(generalProp);
@@ -105,7 +106,7 @@ public class DeformationDataNode extends AbstractNode implements PropertyChangeL
 
     @Override
     public Action getPreferredAction() {
-        return Actions.forID("Deformation", "de.elamx.clt.deformation.OpenDeformationAction");
+        return Actions.forID("Deformation", "de.elamx.clt.plateui.actions.OpenDeformationAction");
     }
 
     @Override
@@ -116,6 +117,16 @@ public class DeformationDataNode extends AbstractNode implements PropertyChangeL
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         this.fireDisplayNameChange(null, getDisplayName());
+    }
+
+    @Override
+    public boolean canCopy() {
+        return true;
+    }
+
+    @Override
+    public boolean canCut() {
+        return true;
     }
 
     @Override

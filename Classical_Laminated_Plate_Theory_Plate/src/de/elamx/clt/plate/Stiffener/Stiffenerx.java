@@ -73,7 +73,7 @@ public class Stiffenerx extends Stiffener {
     public void addMass(double[][] mmat, int m, int n, Boundary bx, Boundary by){
         int k,l;
         
-        double tPos = position_ + bx.getA()/2.0;
+        double tPos = position_ + by.getA()/2.0;
         
         double rho = props_.getRho();
         double A = props_.getA();

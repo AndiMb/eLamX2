@@ -28,7 +28,10 @@ package de.elamx.core;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.ParseException;
+import java.text.ParsePosition;
 import java.util.ArrayList;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -38,6 +41,31 @@ public class ELamXDecimalFormat extends DecimalFormat{
     
     public ELamXDecimalFormat(String pattern, DecimalFormatSymbols symbols) {
         super(pattern, symbols);
+    }
+
+    /**
+     * Liest eine Zahl und verlangt, dass der ganze Text dazu gehört. Das
+     * Dezimaltrennzeichen ist das eingestellte; „0.35“ ist mit deutschem Format
+     * also ein Fehler und nicht 0.
+     */
+    @Override
+    public Number parse(String text) throws ParseException {
+        String number = text.strip().replace('e', 'E').replace("E+", "E");
+        if (number.matches("\\+[^+-].*")) {
+            number = number.substring(1);
+        }
+        ParsePosition position = new ParsePosition(0);
+        Number value = parse(number, position);
+        if (value == null || position.getIndex() < number.length()) {
+            throw new ParseException(NbBundle.getMessage(ELamXDecimalFormat.class, "ELamXDecimalFormat.noNumber", text), value == null ? 0 : position.getIndex());
+        }
+        return value;
+    }
+
+    /** Diesen Weg nehmen die formatierten Textfelder. */
+    @Override
+    public Object parseObject(String text) throws ParseException {
+        return parse(text);
     }
 
     @Override

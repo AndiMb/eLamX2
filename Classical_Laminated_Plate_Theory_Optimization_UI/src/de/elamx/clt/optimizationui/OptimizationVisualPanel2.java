@@ -161,7 +161,6 @@ public final class OptimizationVisualPanel2 extends JPanel implements ExplorerMa
         
         defHolder.clear();
         for (MinimalReserveFactorCalculator c : calculators) {
-            System.out.println("" + c.getClass().getName());
             defHolder.addNode(services.get(c.getClass().getName()).getNode(c));
         }
         

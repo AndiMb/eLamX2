@@ -27,17 +27,16 @@ package de.elamx.clt.calculation.action;
 
 import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.clt.calculation.calc.CLT_CalculationTopComponent;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 @ActionID(category = "Calculation",
-id = "de.elamx.clt.calculation.OpenCalculationAction")
+id = "de.elamx.clt.calculation.action.OpenCalculationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/resources/kcalc.png",
 displayName = "#CTL_OpenCLT_CalculationAction")
 @ActionReferences({
@@ -53,16 +52,10 @@ public final class OpenCalculationAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_CalculationTopComponent.uniqueCalculationData.add(context)) {
+        if (!OpenWindows.activate(CLT_CalculationTopComponent.class, CalculationModuleData.class, context)) {
             CLT_CalculationTopComponent letc = new CLT_CalculationTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
-                if (tc instanceof CLT_CalculationTopComponent && tc.getLookup().lookup(CalculationModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

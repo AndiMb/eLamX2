@@ -27,22 +27,21 @@ package de.elamx.clt.optimizationui;
 
 import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.Optimizer;
+import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.LoadSaveHook;
+import de.elamx.filesupport.SavedClass;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.LayerMaterial;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.Lookups;
 import org.openide.util.lookup.ServiceProvider;
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  *
@@ -53,205 +52,111 @@ public class OptimizationLoadSaveHookImpl implements LoadSaveHook {
 
     @Override
     public void load(Element eLamXElement) {
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("optimizations").item(0);
-        if (nNode == null) {
-            return;
-        }
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element optimizationsNode = (Element) nNode;
-
-            NodeList optimizationList = optimizationsNode.getElementsByTagName("optimization");
-            if (optimizationList.getLength() > 0) {
-                Lookup critLookup = Lookups.forPath("elamx/failurecriteria");
-                HashMap<String, Criterion> criterionMap = new HashMap<>();
-                for (Criterion c : critLookup.lookupAll(Criterion.class)) {
-                    criterionMap.put(c.getClass().getName(), c);
-                }
-                HashMap<String, LayerMaterial> materialMap = new HashMap<>();
-                for (LayerMaterial m : eLamXLookup.getDefault().lookupAll(LayerMaterial.class)) {
-                    materialMap.put(m.getUUID(), m);
-                }
-                HashMap<String, Optimizer> optimizerMap = new HashMap<>();
-                for (Optimizer optiAlgo : Lookup.getDefault().lookupAll(Optimizer.class)) {
-                    optimizerMap.put(optiAlgo.getClass().getName(), optiAlgo);
-                }
-                Collection<? extends MRFC_ModuleDataGenerator> moduleDataGens = Lookup.getDefault().lookupAll(MRFC_ModuleDataGenerator.class);
-                HashMap<String, MRFC_ModuleDataGenerator> genMap = new HashMap<>();
-                for (MRFC_ModuleDataGenerator g : moduleDataGens) {
-                    genMap.put(g.getCalculatorClassName(), g);
-                }
-                for (int ii = optimizationList.getLength() - 1; ii > -1; ii--) {
-                    org.w3c.dom.Node optimizationNode = optimizationList.item(ii);
-                    if (optimizationNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element optimizationElem = (Element) optimizationNode;
-                        String name = optimizationElem.getAttribute("name");
-
-                        int angletype = Integer.parseInt(getTagValue("angletype", optimizationElem));
-                        String optimizerClassName = getTagValue("optimizer", optimizationElem);
-
-                        double thickness = Double.parseDouble(getTagValue("thickness", optimizationElem));
-                        String materialUUID = getTagValue("material", optimizationElem);
-                        String criterionClassName = getTagValue("criterion", optimizationElem);
-                        boolean symmetricLaminat = Boolean.parseBoolean(getTagValue("symmetriclaminat", optimizationElem));
-
-                        LayerMaterial material = materialMap.get(materialUUID);
-                        if (material == null) {
-                            continue;
-                        }
-                        Criterion criterion = null;
-                        try {
-                            criterion = criterionMap.get(criterionClassName);
-                        } catch (NullPointerException ex) {
-                        }
-                        if (criterion == null) {
-                            continue;
-                        }
-                        Optimizer optimizer = null;
-                        try {
-                            optimizer = optimizerMap.get(optimizerClassName);
-                        } catch (NullPointerException ex) {
-                        }
-                        if (optimizer == null) {
-                            continue;
-                        }
-
-                        ArrayList<MinimalReserveFactorCalculator> mrfcArrayList = new ArrayList<>();
-                        NodeList mrfcList = optimizationElem.getElementsByTagName("minimalReserverFactorCalculator");
-                        for (int jj = mrfcList.getLength() - 1; jj > -1; jj--) {
-                            org.w3c.dom.Node mrfcNode = mrfcList.item(jj);
-                            if (mrfcNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                                Element mrfcElem = (Element) mrfcNode;
-                                String classname = mrfcElem.getAttribute("classname");
-                                
-                                mrfcArrayList.add(genMap.get(classname).load(mrfcElem));
-                            }
-                        }
-
-                        double[] angles = null;
-                        org.w3c.dom.Node anglesNode = optimizationElem.getElementsByTagName("angles").item(0);
-                        if (anglesNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                            Element anglesElement = (Element) anglesNode;
-                            int number = Integer.parseInt(anglesElement.getAttribute("number"));
-                            angles = new double[number];
-                            for (int jj = 0; jj < number; jj++) {
-                                angles[jj] = Double.parseDouble(getTagValue("angle" + jj, anglesElement));
-                            }
-                        }
-                        
-                        if (angles == null){
-                            continue;
-                        }
-
-                        OptimizationInput input = new OptimizationInput(angles, thickness, material, criterion, mrfcArrayList, symmetricLaminat);
-
-                        OptimizationModuleData data = new OptimizationModuleData(input, true);
-                        data.setName(name);
-                        data.setAngleType(angletype);
-                        data.setOptimizer(optimizer);
-                    }
-                }
+        for (Element optimizationsNode : XmlValues.getElements(eLamXElement, "optimizations")) {
+            for (Element optimizationElem : XmlValues.getElements(optimizationsNode, "optimization")) {
+                loadOptimization(optimizationElem);
             }
         }
     }
 
-    public static String getTagValue(String sTag, Element eElement) {
-        NodeList nlList = eElement.getElementsByTagName(sTag);
-        if (nlList.getLength() == 0) {
-            return null;
+    private static void loadOptimization(Element optimizationElem) {
+        int angletype = XmlValues.getInt(optimizationElem, "angletype");
+        double thickness = XmlValues.getDouble(optimizationElem, "thickness");
+        boolean symmetricLaminat = XmlValues.getBoolean(optimizationElem, "symmetriclaminat", false);
+
+        String materialUUID = XmlValues.getRequiredText(optimizationElem, "material");
+        LayerMaterial material = null;
+        for (LayerMaterial m : eLamXLookup.getDefault().lookupAll(LayerMaterial.class)) {
+            if (m.getUUID().equals(materialUUID)) {
+                material = m;
+            }
         }
-        nlList = nlList.item(0).getChildNodes();
+        String criterionClassName = XmlValues.getRequiredText(optimizationElem, "criterion");
+        Criterion criterion = SavedClass.find(Lookups.forPath("elamx/failurecriteria").lookupAll(Criterion.class), criterionClassName);
+        String optimizerClassName = XmlValues.getRequiredText(optimizationElem, "optimizer");
+        Optimizer optimizer = SavedClass.find(Lookup.getDefault().lookupAll(Optimizer.class), optimizerClassName);
+        if (material == null || criterion == null || optimizer == null) {
+            LoadReport.addSkipped(optimizationElem, material == null ? materialUUID : criterion == null ? criterionClassName : optimizerClassName);
+            return;
+        }
 
-        org.w3c.dom.Node nValue = nlList.item(0);
+        ArrayList<MinimalReserveFactorCalculator> mrfcArrayList = new ArrayList<>();
+        for (Element mrfcElem : XmlValues.getElements(optimizationElem, "minimalReserverFactorCalculator")) {
+            String classname = mrfcElem.getAttribute("classname");
+            MRFC_ModuleDataGenerator generator = findGenerator(SavedClass.getCurrentName(classname));
+            if (generator == null) {
+                // Ohne diese Nebenbedingung wäre es eine andere Optimierung
+                LoadReport.addSkipped(optimizationElem, classname);
+                return;
+            }
+            mrfcArrayList.add(generator.load(mrfcElem));
+        }
 
-        return nValue.getNodeValue();
+        Element anglesElement = (Element) optimizationElem.getElementsByTagName("angles").item(0);
+        if (anglesElement == null) {
+            LoadReport.addSkipped(optimizationElem, "angles");
+            return;
+        }
+        double[] angles = new double[(int) XmlValues.getDoubleAttribute(anglesElement, "number", 0)];
+        for (int jj = 0; jj < angles.length; jj++) {
+            angles[jj] = XmlValues.getDouble(anglesElement, "angle" + jj);
+        }
+
+        OptimizationInput input = new OptimizationInput(angles, thickness, material, criterion, mrfcArrayList, symmetricLaminat);
+
+        OptimizationModuleData data = new OptimizationModuleData(input, true);
+        data.setName(optimizationElem.getAttribute("name"));
+        data.setAngleType(angletype);
+        data.setOptimizer(optimizer);
+    }
+
+    private static MRFC_ModuleDataGenerator findGenerator(String calculatorClassName) {
+        for (MRFC_ModuleDataGenerator g : Lookup.getDefault().lookupAll(MRFC_ModuleDataGenerator.class)) {
+            if (g.getCalculatorClassName().equals(calculatorClassName)) {
+                return g;
+            }
+        }
+        return null;
     }
 
     @Override
     public void store(Document doc, Element eLamXElement) {
-        HashMap<String, OptimizationModuleData> optiMap = new HashMap<>();
-        for (OptimizationModuleData m : eLamXLookup.getDefault().lookupAll(OptimizationModuleData.class)) {
-            optiMap.put(m.getUUID(), m);
+        Element optimizations = XmlValues.getOrCreate(doc, eLamXElement, "optimizations");
+        for (Element optimizationElem : XmlValues.getElements(optimizations, "optimization")) {
+            optimizations.removeChild(optimizationElem);
         }
 
-        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("optimizations").item(0);
-        if (nNode == null) {
-            Element anglesElem = doc.createElement("optimizations");
-            eLamXElement.appendChild(anglesElem);
-            nNode = anglesElem;
+        for (OptimizationModuleData data : eLamXLookup.getDefault().lookupAll(OptimizationModuleData.class)) {
+            OptimizationInput input = data.getOptimizationInput();
+
+            Element dataElement = doc.createElement("optimization");
+            dataElement.setAttribute("name", data.getName());
+
+            XmlValues.add(doc, dataElement, "angletype", data.getAngleType());
+            XmlValues.add(doc, dataElement, "optimizer", data.getOptimizer().getClass().getName());
+
+            XmlValues.add(doc, dataElement, "thickness", input.getThickness());
+            XmlValues.add(doc, dataElement, "material", input.getMaterial().getUUID());
+            XmlValues.add(doc, dataElement, "criterion", input.getCriterion().getClass().getName());
+            XmlValues.add(doc, dataElement, "symmetriclaminat", input.isSymmetricLaminat());
+
+            double[] angles = input.getAngles();
+
+            Element anglesElem = doc.createElement("angles");
+            anglesElem.setAttribute("number", Integer.toString(angles.length));
+            dataElement.appendChild(anglesElem);
+
+            for (int ii = 0; ii < angles.length; ii++) {
+                XmlValues.add(doc, anglesElem, "angle" + ii, angles[ii]);
+            }
+
+            for (MinimalReserveFactorCalculator mrfc : input.getCalculators()) {
+                Element calcElem = doc.createElement("minimalReserverFactorCalculator");
+                calcElem.setAttribute("classname", SavedClass.getSavedName(mrfc.getClass()));
+                findGenerator(mrfc.getClass().getName()).store(doc, calcElem, mrfc);
+                dataElement.appendChild(calcElem);
+            }
+            optimizations.appendChild(dataElement);
         }
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element optimizations = (Element) nNode;
-
-            NodeList list = optimizations.getElementsByTagName("optimization");
-            if (list.getLength() > 0) {
-                for (int ii = list.getLength() - 1; ii > -1; ii--) {
-                    optimizations.removeChild(list.item(ii));
-                }
-            }
-
-            Collection<? extends OptimizationModuleData> col = eLamXLookup.getDefault().lookupAll(OptimizationModuleData.class);
-
-            if (col.isEmpty()) {
-                return;
-            }
-
-            Collection<? extends MRFC_ModuleDataGenerator> moduleDataGens = Lookup.getDefault().lookupAll(MRFC_ModuleDataGenerator.class);
-            HashMap<String, MRFC_ModuleDataGenerator> genMap = new HashMap<>();
-            for (MRFC_ModuleDataGenerator g : moduleDataGens) {
-                genMap.put(g.getCalculatorClassName(), g);
-            }
-
-            for (OptimizationModuleData data : col) {
-                OptimizationInput input = data.getOptimizationInput();
-
-                Element dataElement;
-                dataElement = doc.createElement("optimization");
-                Attr attr = doc.createAttribute("name");
-                attr.setValue(data.getName());
-                dataElement.setAttributeNode(attr);
-
-                addValue(doc, "angletype", Integer.toString(data.getAngleType()), dataElement);
-                addValue(doc, "optimizer", data.getOptimizer().getClass().getName(), dataElement);
-
-                addValue(doc, "thickness", Double.toString(input.getThickness()), dataElement);
-                addValue(doc, "material", input.getMaterial().getUUID(), dataElement);
-                addValue(doc, "criterion", input.getCriterion().getClass().getName(), dataElement);
-                addValue(doc, "symmetriclaminat", Boolean.toString(input.isSymmetricLaminat()), dataElement);
-
-                double[] angles = input.getAngles();
-
-                Element anglesElem = doc.createElement("angles");
-                attr = doc.createAttribute("number");
-                attr.setValue(Integer.toString(angles.length));
-                anglesElem.setAttributeNode(attr);
-                dataElement.appendChild(anglesElem);
-
-                for (int ii = 0; ii < angles.length; ii++) {
-                    addValue(doc, "angle" + ii, Double.toString(angles[ii]), anglesElem);
-                }
-
-                for (MinimalReserveFactorCalculator mrfc : input.getCalculators()) {
-
-                    Element calcElem = doc.createElement("minimalReserverFactorCalculator");
-                    attr = doc.createAttribute("classname");
-                    attr.setValue(mrfc.getClass().getName());
-                    calcElem.setAttributeNode(attr);
-
-                    MRFC_ModuleDataGenerator gen = genMap.get(mrfc.getClass().getName());
-
-                    gen.store(doc, calcElem, mrfc);
-
-                    dataElement.appendChild(calcElem);
-
-                }
-                optimizations.appendChild(dataElement);
-            }
-        }
-    }
-
-    private static void addValue(Document doc, String eName, String value, Element eElement) {
-        Element newElem = doc.createElement(eName);
-        newElem.appendChild(doc.createTextNode(value));
-        eElement.appendChild(newElem);
     }
 }

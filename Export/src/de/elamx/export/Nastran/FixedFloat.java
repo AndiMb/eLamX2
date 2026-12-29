@@ -56,7 +56,7 @@ public class FixedFloat {
                     maxFloatVal += 9.0*tFac;
                     tFac *= 10.0;
                 }
-                if (value <= maxFloatVal){
+                if (value <= maxFloatVal && s.indexOf('E') < 0){
                     s = "" + value;
                     return s.length() > digits ? s.substring(0, digits) : s;
                 }else{

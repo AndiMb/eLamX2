@@ -368,7 +368,6 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
 
                 dataHolder.setNotify(true);
 
-                valueWasSet = false;
                 dTempTextField.setValue(0.0);
             }
         });
@@ -475,6 +474,8 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
                         break;
                 }
             }
+            // Bei unverändertem Wert meldet das Modell nichts; ohne Zurücksetzen ginge die nächste Eingabe verloren.
+            valueWasSet = false;
         } else if (evt.getPropertyName().equals(CLT_Input.PROP_N_X)) {
             forceFields[0].removePropertyChangeListener("value", this);
             forceFields[0].setValue(dataHolder.getLoad().getN_x());
@@ -524,10 +525,13 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
             displFields[5].setValue(dataHolder.getStrains().getKappa_xy());
             displFields[5].addPropertyChangeListener("value", this);
         } else if (evt.getPropertyName().equals(CLT_Input.PROP_DELTAT)) {
+            dTempTextField.removePropertyChangeListener("value", this);
             dTempTextField.setValue(dataHolder.getLoad().getDeltaT());
+            dTempTextField.addPropertyChangeListener("value", this);
         } else if (evt.getPropertyName().equals(CLT_Input.PROP_DELTAH)) {
-            valueWasSet = true;
+            dHygTextField.removePropertyChangeListener("value", this);
             dHygTextField.setValue(dataHolder.getLoad().getDeltaH());
+            dHygTextField.addPropertyChangeListener("value", this);
         } else if (evt.getPropertyName().equals(CLT_Input.PROP_HYGTERFORCES)) {
             thForceFields[0].setValue(dataHolder.getLoad().getnT_x());
             thForceFields[1].setValue(dataHolder.getLoad().getnT_y());

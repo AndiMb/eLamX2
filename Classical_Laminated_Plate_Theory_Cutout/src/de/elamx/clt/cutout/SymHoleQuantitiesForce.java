@@ -100,6 +100,7 @@ public class SymHoleQuantitiesForce extends HoleQuantities {
         
         //ohne konjugiert Komplexe
         for (int i = 0; i < 2; i++){s[i] = roots[i*2];}
+        separateDoubleRoot(s);
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // Konstanten zur Berechnung der Schnittkräfte um eine Lochkontur im Symmetrischen Laminat.

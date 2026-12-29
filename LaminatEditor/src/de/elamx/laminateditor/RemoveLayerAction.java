@@ -37,7 +37,7 @@ import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
 @ActionID(category = "Layer",
-id = "org.lft.elamx.laminateditorui.actions.RemoveLayerAction")
+id = "de.elamx.laminateditor.RemoveLayerAction")
 @ActionRegistration(displayName = "#CTL_RemoveLayerAction")
 @ActionReferences({
     @ActionReference(path = "eLamXActions/Layer", position = 100)

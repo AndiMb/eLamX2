@@ -30,11 +30,6 @@ package de.elamx.laminate.addFailureCriteriaLSDYNA;
  * @author Tim Dorau
  */
 
-import com.ardor3d.math.Vector3;
-import com.ardor3d.renderer.IndexMode;
-import com.ardor3d.scenegraph.Mesh;
-import com.ardor3d.scenegraph.MeshData;
-import com.ardor3d.util.geom.BufferUtils;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
@@ -106,8 +101,9 @@ public class LSDYNADaimlerCamanho extends Criterion {
         
         
         if (stresses[0] > 0.0) {
-            // Faserzugversagen mit alpha0 = 0°
-            RF_F = (material.getRParTen() / Math.abs(material.getEpar()) / strains[0]); 
+            // Faserzugversagen mit alpha0 = 0°, maximale Dehnung; durch
+            // Querkontraktion kann die Faser trotz Zugspannung gestaucht sein
+            RF_F = strains[0] > 0.0 ? material.getRParTen() / Math.abs(material.getEpar()) / strains[0] : Double.POSITIVE_INFINITY;
             rf.setMinimalReserveFactor(RF_F);
             rf.setFailureName("FiberFailureTension");
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
@@ -117,7 +113,7 @@ public class LSDYNADaimlerCamanho extends Criterion {
                 RF_F = R_L / (Math.abs(tau_12m) + eta_L * sig_2m);
             }
             else {
-                RF_F = 9999;
+                RF_F = Double.POSITIVE_INFINITY;
             }
             rf.setMinimalReserveFactor(RF_F);
             rf.setFailureName("FiberFailureCompression");
@@ -141,7 +137,7 @@ public class LSDYNADaimlerCamanho extends Criterion {
                 RF_M = R_L / (Math.abs(stresses[2]) + eta_L * stresses[1]);
             }
             else {
-                RF_M = 9999;
+                RF_M = Double.POSITIVE_INFINITY;
             }
             // Matrixdruckbruch Fall 2 alpha = 53°:
             double theta = Math.atan(- Math.abs(stresses[2]) / (stresses[1] * Math.sin(alpha0)));
@@ -149,7 +145,7 @@ public class LSDYNADaimlerCamanho extends Criterion {
             if (tau_Teff <= 0) {
                 tau_Teff = 0;
             }
-            double tau_Leff = Math.cos(alpha0) * (Math.abs(stresses[2] + eta_L * stresses[1] * Math.cos(alpha0) * Math.sin(theta)));
+            double tau_Leff = Math.cos(alpha0) * (Math.abs(stresses[2]) + eta_L * stresses[1] * Math.cos(alpha0) * Math.sin(theta));
             if (tau_Leff <= 0) {
                 tau_Leff = 0;
             }
@@ -168,276 +164,4 @@ public class LSDYNADaimlerCamanho extends Criterion {
         rf.setFailureName(NbBundle.getMessage(LSDYNADaimlerCamanho.class, "LSDYNADaimlerCamanho." + rf.getFailureName()));
         return rf;
     }
-
-    /* Die Stirnflächen fehlen noch, bis jetzt nur gerade Fläche maximales Spannungskriterium */
-    @Override
-    public Mesh getAsMesh(Material material, double quality) {
-        
-        // zusätzliche Materialparameter (kritsiche Energiefreisetzungsraten)
-        double g1c = material.getAdditionalValue(G1C);
-        double g2c = material.getAdditionalValue(G2C);
-        double alpha0 = Math.toRadians(53);
-        double g = g1c / g2c;
-        
-        // Berechnung der Festigkeiten der Bruchebene R_T, R_L 
-        double R_L = material.getRShear();
-        double R_T = material.getRNorCom() * Math.cos(alpha0) * (Math.sin(alpha0) + Math.cos(alpha0) / Math.tan(2 * alpha0));
-        
-        /* innere Reibungsparameter */
-        double eta_T = -1 / Math.tan(2 * alpha0);
-        double eta_L = - (R_L * Math.cos(2 * alpha0)) / (material.getRNorCom() * Math.cos(alpha0) * Math.cos(alpha0));
-        
-        // Anzahl der Punkte in x- bzw. y-Richtung (entspricht sig_p und sig_s-Richtung) bzw. theta als Umlaufwinkel, y1 sig-2 Druckseite
-        int Points_x = (int) (quality * 20);                             
-        int Points_y1 = (int) (quality * 15);
-        int Points_theta = (int) (quality * 14);
-        
-        // Materialparameter
-        double R_pz = material.getRParTen();
-        double R_pd = material.getRParCom();
-        double R_sz = material.getRNorTen();
-        double R_sd = material.getRNorCom();
-        double R_sp = material.getRShear();
-
-        /* Der Versagenskörper besitzt eine elliptische Fläche in der tau-sig_2-Ebene in positiver sigma_2 Richtung 
-           mit einer Verschiebung des Ellipsenmittelpunktes. Für negatives sigma_2 setzt sich der Körper aus einer
-           Ebene und bei hohen Druck quer zur Faserrichtung aus einem ellipsenförmingen Teil zusammen.
-           Für positive sigma_1 ist der Körper durhc eine senkrechte Ebene begrenzt (maximals Dehnungskriterium).
-           Für negative sigma_1 entspricht das Faserdruckversagen einer schräg im Raum verlaufenden Ebene.
-           Die Ellipse besitzt keine Abhängigkeit von der x-Koordinate und ist somit über die gesamte Länge konstant*/
-        
-        //Ellipsengeometriedefiniton für negative sigma_2:
-        // Quadrate der Halbachsen aus der Transformation des Matrixkriteriums auf die Ellipsennormalform durch quadratische Ergänzung
-        double a2 = R_sz * R_sz / g * (1+ (1 - g) * (1 - g) /4 /g);
-        double b2 = R_L * R_L * (1 + (1 - g) *(1 - g)/4 / g);
-        double a = Math.sqrt(a2);
-        double b = Math.sqrt(b2);
-        // Koordinaten des Ellipsenmittelpunkts
-        double z_MP = 0;
-        double y_MP = -(1 - g) / 2 / g * R_sz;
-        
-        // Schrittweiten in x-und y Richtung
-        double DELTA_X = (R_pz + R_pd) / (Points_x - 1);         
-        double DELTA_Y1 = (R_sd) / (Points_y1 - 1);
-        double DELTA_THETA_1 = Math.PI /2 / (Points_theta-1);
-       // z-Coord1 für die obere Hälfte der Ellipse, z-Coord2 für die untere Hälfte
-        double[] yCoord1 = new double[Points_theta];
-        double[] zCoord1 = new double[Points_theta];
-        double[] zCoord2 = new double[Points_theta];
-
-        // Berechnung der Ellipsen der beiden Ellipsenhälften auf positiver sigma_2 Seite
-        for (int j = 0; j < Points_theta; j++) {      
-            yCoord1[j] = a * b/(Math.sqrt(b2 + a2 * Math.tan(j * DELTA_THETA_1) * Math.tan(j * DELTA_THETA_1))) + y_MP;
-            zCoord1[j] = Math.sqrt((1 - (yCoord1[j] - y_MP) * (yCoord1[j] - y_MP) / a2)* b2);
-            zCoord2[j] = -Math.sqrt((1 - (yCoord1[j] - y_MP) * (yCoord1[j] - y_MP) / a2)* b2);
-            // Die Ellipse darf nicht in die negative sigma_2 Richtung, hinzufügen von Dummypunkten
-            if (yCoord1[j] < 0) {
-                yCoord1[j] = 0;
-                zCoord1[j] = Math.sqrt((1 - (yCoord1[j] - y_MP) * (yCoord1[j] - y_MP) / a2)* b2);
-                zCoord2[j] = -Math.sqrt((1 - (yCoord1[j] - y_MP) * (yCoord1[j] - y_MP) / a2)* b2);
-            }
-        }
-        
-        // Berechnung der Ebene bei geringem bis modertem Druck quer zur Faserrichtung
-        double[] yCoord2 = new double[Points_y1];
-        double[] zCoord3 = new double[Points_y1];
-        double[] zCoord4 = new double[Points_y1];
-        
-        for (int j = 0; j < Points_y1; j++) {      
-            yCoord2[j] = -j * DELTA_Y1;
-            zCoord3[j] = R_L - eta_L * yCoord2[j];
-        }
-        
-        
-        for (int j = 0; j < Points_y1; j++) {
-            double fAkt = 99;
-            double tauAkt = 9999;
-            for (double tau_12 = 0; tau_12 <= (1.5 * R_sp); tau_12 += 0.1) {
-                double alpRad = Math.toRadians(53);
-                double tau_Teff  = -yCoord2[j] * Math.cos(alpRad) * (Math.sin(alpRad) - eta_T * Math.cos(alpRad));
-                if (tau_Teff <= 0) {
-                    tau_Teff = 0;
-                }
-                double tau_Leff = Math.cos(alpRad) * (Math.abs(tau_12) + eta_L * yCoord2[j] * Math.cos(alpRad));
-                if (tau_Leff <= 0) {
-                    tau_Leff = 0;
-                }
-                double f_1 = (tau_Teff / R_T) * (tau_Teff / R_T) + (tau_Leff / R_L) * (tau_Leff / R_L);
-                // Suche des tau_12 was jeweils am nächsten am Versagensindex 1 liegt
-                if (Math.abs(1 - f_1) <= Math.abs(1 - fAkt)) {
-                    fAkt = f_1;
-                    tauAkt = tau_12;
-                }
-            }
-            if (tauAkt <= zCoord3[j]){
-                zCoord3[j] = tauAkt;
-            }
-        }
-        zCoord3[Points_y1 - 1] = 0;
-        
-        // sig-2 Druckbereich im negativen
-        for (int i=0; i<zCoord3.length; i++) {
-            zCoord4[i] = zCoord3[i] * -1;
-        }
-   
-        
-        // Punkteanzahl des Körpers = Ellipse Zug + Stirnfläche Zug Ellipse + 
-        int numPoints = 4 * Points_theta * 2 * Points_x + Points_theta * 4 * 4 + Points_y1 * 4 * Points_x * 2+ 4 * Points_theta * 2;
-        numPoints += 4 * Points_y1 * 2 * 2;
-
-        // Aufbau der Mantelfläche
-        Vector3[] vertices = new Vector3[numPoints];
-        Vector3[] normals  = new Vector3[numPoints];
-        Vector3 normal;
-        
-        int index = 0;
-        // obere Ellipse
-        // Berechnung der Halbellipse im positiven sigma_2 Bereich  
-        // Reihenfolge der Punkte beachten!
-        for (int i = 0; i < (Points_x - 1); i++) {
-            for (int j = 0; j < (zCoord1.length-1); j++) {
-                // 4. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord1[j + 1]), (float) (zCoord1[j + 1]));
-                index++;
-                // 3. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord1[j + 1]), (float) (zCoord1[j + 1]));
-                index++;
-                // 2. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord1[j]), (float) (zCoord1[j]));
-                index++;
-                // 1. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord1[j]), (float) (zCoord1[j]));
-                index++;
-            }
-        }
-        // untere Ellipse
-        for (int i = 0; i < (Points_x - 1); i++) {
-            for (int j = 0; j < (zCoord2.length-1); j++) {
-                // 4. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord1[j + 1]), (float) (zCoord2[j + 1]));
-                index++;
-                // 3. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord1[j + 1]), (float) (zCoord2[j + 1]));
-                index++;
-                // 2. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord1[j]), (float) (zCoord2[j]));
-                index++;
-                // 1. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord1[j]), (float) (zCoord2[j]));
-                index++;
-            }
-        }
-        // Ebene im negativen sigma_2-Bereich bei positivem tau_12
-        for (int i = 0; i < (Points_x - 1); i++) {
-            for (int j = 0; j < (zCoord3.length-1); j++) {
-                // 4. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord2[j + 1]), (float) (zCoord3[j + 1]));
-                index++;
-                // 3. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord2[j + 1]), (float) (zCoord3[j + 1]));
-                index++;
-                // 2. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord2[j]), (float) (zCoord3[j]));
-                index++;
-                // 1. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord2[j]), (float) (zCoord3[j]));
-                index++;
-            }
-        }
-        // Ebene im negativen sigma_2-Bereich bei negativen tau_12
-        for (int i = 0; i < (Points_x - 1); i++) {
-            for (int j = 0; j < (zCoord4.length-1); j++) {
-                // 4. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord2[j + 1]), (float) (zCoord4[j + 1]));
-                index++;
-                // 3. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord2[j + 1]), (float) (zCoord4[j + 1]));
-                index++;
-                // 2. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + (i + 1) * DELTA_X), (float) (yCoord2[j]), (float) (zCoord4[j]));
-                index++;
-                // 1. Punkt des Quads
-                vertices[index] = new Vector3((float) (-R_pd + i * DELTA_X), (float) (yCoord2[j]), (float) (zCoord4[j]));
-                index++;
-            }
-        }
-
-        // Stirnfläche auf der positiven sigma_2 Seite
-        // Zugseite obere Hälfte
-        for (int i = 0; i < zCoord1.length-1; i++) {
-            // 1. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-            // 2. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord1[i]), (float) (zCoord1[i]));
-            index++;
-             // 3. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord1[i + 1]), (float) (zCoord1[i + 1]));
-            index++;
-            // 4. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-        }
-        // Zugseite untere Hälfte
-        for (int i = 0; i < zCoord1.length-1; i++) {
-            // 1. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-            // 2. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord1[i]), (float) (zCoord2[i]));
-            index++;
-             // 3. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord1[i + 1]), (float) (zCoord2[i + 1]));
-            index++;
-            // 4. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-        }
-      
-        // Stirnfläche auf der negative sigma_2 Seite mit den Koordinaten der Bruchebenensuche
-        // Zugseite untere Hälfte #2
-        for (int i = 0; i < zCoord4.length-1; i++) {
-            // 1. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-            // 2. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord2[i]), (float) (zCoord4[i]));
-            index++;
-             // 3. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord2[i + 1]), (float) (zCoord4[i + 1]));
-            index++;
-            // 4. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-        }
-        
-        // Zugseite obere Hälfte #2
-        for (int i = 0; i < zCoord3.length-1; i++) {
-            // 1. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-            // 2. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord2[i]), (float) (zCoord3[i]));
-            index++;
-             // 3. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (yCoord2[i + 1]), (float) (zCoord3[i + 1]));
-            index++;
-            // 4. Punkt des Quads
-            vertices[index] = new Vector3((float) (R_pz), (float) (0), (float) (0));
-            index++;
-        }
-        
-     
-        final Mesh mesh = new Mesh();
-        final MeshData meshData = mesh.getMeshData();
-
-        meshData.setVertexBuffer(BufferUtils.createFloatBuffer(vertices));
-        meshData.setNormalBuffer(BufferUtils.createFloatBuffer(normals));
-        meshData.setIndexMode(IndexMode.Quads);
-
-        mesh.updateModelBound();
-
-        return mesh;
-    }
 }
-

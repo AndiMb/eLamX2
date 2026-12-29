@@ -25,7 +25,8 @@
  */
 package de.elamx.clt.calculation.batchrun;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.core.BatchOutputWriter;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.Strains;
@@ -35,6 +36,6 @@ import de.elamx.clt.calculation.CalculationModuleData;
  *
  * @author Florian Dexl
  */
-public interface HDF5CalculationOutputWriterService {
-    public void writeResults(IHDF5Writer hdf5writer, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results);
+public interface HDF5CalculationOutputWriterService extends BatchOutputWriter {
+    public void writeResults(HDF5Writer hdf5writer, CalculationModuleData data, Loads loads, Strains strain, CLT_LayerResult[] results);
 }

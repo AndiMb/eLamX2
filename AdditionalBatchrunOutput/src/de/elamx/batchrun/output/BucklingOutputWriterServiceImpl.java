@@ -40,6 +40,11 @@ import org.openide.util.lookup.ServiceProvider;
 public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterService{
 
     @Override
+    public String getOutputType() {
+        return "short";
+    }
+
+    @Override
     public void writeResults(PrintStream out, BucklingModuleData data, Laminat laminate, BucklingResult result) {
         out.println("Buckling Output for " + data.getLaminat().getName());
     }

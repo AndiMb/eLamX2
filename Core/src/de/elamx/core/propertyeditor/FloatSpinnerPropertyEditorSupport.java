@@ -25,12 +25,12 @@
  */
 package de.elamx.core.propertyeditor;
 
+import de.elamx.core.ELamXDecimalFormat;
+import de.elamx.core.GlobalProperties;
 import java.awt.Component;
 import java.awt.event.ActionListener;
 import java.beans.PropertyEditor;
-import java.beans.PropertyEditorSupport;
-import java.text.NumberFormat;
-import java.text.ParseException;
+import java.text.DecimalFormatSymbols;
 import javax.swing.JComponent;
 import javax.swing.JSpinner;
 import javax.swing.KeyStroke;
@@ -44,34 +44,25 @@ import org.openide.explorer.propertysheet.PropertyModel;
  *
  * @author raedel
  */
-public abstract class FloatSpinnerPropertyEditorSupport extends PropertyEditorSupport implements ExPropertyEditor, InplaceEditor.Factory{
+public abstract class FloatSpinnerPropertyEditorSupport extends NumberPropertyEditorSupport implements ExPropertyEditor, InplaceEditor.Factory{
 
     protected InplaceEditor ed = null;
     protected SpinnerNumberModel model;
 
+    @SuppressWarnings("this-escape")
     public FloatSpinnerPropertyEditorSupport(Object source, SpinnerNumberModel model) {
-        super(source);
-        this.model = model;
+        this(model);
+        setSource(source);
     }
 
     public FloatSpinnerPropertyEditorSupport(SpinnerNumberModel model) {
+        super(new ELamXDecimalFormat("0.0##", new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale())));
         this.model = model;
     }
 
     @Override
-    public String getAsText() {
-        Float d = (Float)getValue();
-        if (d == null) {return "0.0";}
-        return NumberFormat.getNumberInstance().format(d.floatValue());
-    }
-
-    @Override
-    public void setAsText(String s) {
-        try {
-            setValue(NumberFormat.getNumberInstance().parse(s).floatValue());
-        } catch (ParseException ex) {
-            setValue(0.0f);
-        }
+    protected Object toValue(Number number) {
+        return number.floatValue();
     }
 
     @Override

@@ -25,20 +25,22 @@
  */
 package de.elamx.filesupport;
 
-import de.elamx.utilities.SecureXml;
+import de.elamx.core.FileOutput;
+import de.elamx.laminate.eLamXLookup;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyVetoException;
 import java.beans.VetoableChangeListener;
-import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.nio.file.Files;
 import javax.swing.SwingUtilities;
 import org.netbeans.spi.actions.AbstractSavable;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.NotifyDescriptor.Confirmation;
 import org.openide.filesystems.FileObject;
+import org.openide.filesystems.FileUtil;
 import org.openide.filesystems.MIMEResolver;
 import org.openide.loaders.DataNode;
 import org.openide.loaders.DataObjectExistsException;
@@ -46,18 +48,11 @@ import org.openide.loaders.MultiDataObject;
 import org.openide.loaders.MultiFileLoader;
 import org.openide.nodes.Children;
 import org.openide.nodes.Node;
-import org.openide.util.Exceptions;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.AbstractLookup;
 import org.openide.util.lookup.InstanceContent;
 import org.openide.util.lookup.ProxyLookup;
-import org.openide.xml.XMLUtil;
-import org.w3c.dom.Attr;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
 
 @MIMEResolver.Registration(
     displayName="de.elamx.filesupport.Bundle#Services/MIMEResolver/eLamXFileResolver.xml",
@@ -69,7 +64,7 @@ public class eLamXFileDataObject extends MultiDataObject {
     private final Lookup lookup;
     private final InstanceContent lookupContents = new InstanceContent();
 
-    private static final int acteLamXFileVersion = 1;
+    private IOException loadError;
 
     @SuppressWarnings("this-escape")
     public eLamXFileDataObject(FileObject pf, MultiFileLoader loader) throws DataObjectExistsException, IOException {
@@ -81,23 +76,7 @@ public class eLamXFileDataObject extends MultiDataObject {
             @Override
             public void vetoableChange(PropertyChangeEvent e) throws PropertyVetoException {
                 if (isModified()) {
-                    Confirmation message = new NotifyDescriptor.Confirmation(NbBundle.getMessage(eLamXFileDataObject.class, "SaveFileMessage", eLamXFileDataObject.this.getPrimaryFile().getName()),
-                            NotifyDescriptor.YES_NO_OPTION,
-                            NotifyDescriptor.QUESTION_MESSAGE);
-
-                    Object result = DialogDisplayer.getDefault().notify(message);
-                    //When user clicks "Yes", indicating they really want to save,
-                    //we need to disable the Save action,
-                    //so that it will only be usable when the next change is made
-                    //to the JTextField:
-                    if (NotifyDescriptor.YES_OPTION.equals(result)) {
-                        MySavable saveC = getLookup().lookup(MySavable.class);
-                        try {
-                            saveC.save();
-                        } catch (IOException ex) {
-                            Exceptions.printStackTrace(ex);
-                        }
-                    }
+                    saveBeforeClosing(e);
                 }
             }
         });
@@ -142,63 +121,61 @@ public class eLamXFileDataObject extends MultiDataObject {
     }
 
     private void loadData() {
-        try {
-            Document doc;
-            try (InputStream is = getPrimaryFile().getInputStream()) {
-                doc = SecureXml.parse(new InputSource(is));
-            }
-
-            //optional, but recommended
-            //read this - http://stackoverflow.com/questions/13786607/normalization-in-dom-parsing-with-java-how-does-it-work
-            doc.getDocumentElement().normalize();
-
-            //Find the car node:
-            org.w3c.dom.Node nNode = doc.getElementsByTagName("elamx").item(0);
-            String versionString = ((Element) nNode).getAttribute("version");
-            int version = 1;
-            if (!versionString.isEmpty()) {
-                version = Integer.parseInt(versionString);
-            }
-            if (version > acteLamXFileVersion) {
-                DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(eLamXFileDataObject.class, "Error.wrongFileVersion"), NotifyDescriptor.ERROR_MESSAGE));
-            } else {
-                if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element eLamXElement = (Element) nNode;
-                    for (LoadSaveHook lsh : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
-                        lsh.load(eLamXElement);
-                    }
-                }
-            }
-        } catch (IOException | SAXException ex) {
-            Exceptions.printStackTrace(ex);
+        // Beim "Speichern unter" steht das Projekt schon im eLamXLookup
+        if (!eLamXLookup.getDefault().isChangable()) {
+            return;
+        }
+        try (InputStream is = getPrimaryFile().getInputStream()) {
+            ProjectXml.load(is);
+        } catch (IOException ex) {
+            loadError = ex;
         }
     }
 
-    private void storeData() throws IOException {
-        Document doc;
-        try (InputStream is = getPrimaryFile().getInputStream()) {
-            doc = SecureXml.parse(new InputSource(is));
-        } catch (SAXException ex) {
-            throw new IOException(ex);
-        }
-        //Find the car node:
-        org.w3c.dom.Node nNode = doc.getElementsByTagName("elamx").item(0);
-        Attr attr = doc.createAttribute("version");
-        attr.setValue("" + acteLamXFileVersion);
-        ((Element) nNode).setAttributeNode(attr);
-        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-            Element eLamXElement = (Element) nNode;
-            for (LoadSaveHook lsh : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
-                lsh.store(doc, eLamXElement);
+    /** @return Fehler beim Laden der Datei, {@code null}, wenn sie gelesen wurde */
+    IOException getLoadError() {
+        return loadError;
+    }
+
+    /** Fragt vor dem Schließen nach und verhindert es, wenn das Projekt sonst verloren ginge. */
+    private void saveBeforeClosing(PropertyChangeEvent e) throws PropertyVetoException {
+        Confirmation message = new NotifyDescriptor.Confirmation(NbBundle.getMessage(eLamXFileDataObject.class, "SaveFileMessage", getPrimaryFile().getName()),
+                NotifyDescriptor.YES_NO_CANCEL_OPTION,
+                NotifyDescriptor.QUESTION_MESSAGE);
+        Object result = DialogDisplayer.getDefault().notify(message);
+        boolean close = NotifyDescriptor.NO_OPTION.equals(result);
+        if (NotifyDescriptor.YES_OPTION.equals(result)) {
+            File file = FileUtil.toFile(getPrimaryFile());
+            if (file == null) { // neues Projekt, liegt nur im Speicher
+                file = SaveAsAction.chooseFile(getPrimaryFile());
+            }
+            if (file != null) {
+                try {
+                    writeTo(file);
+                    setModified(false);
+                    close = true;
+                } catch (IOException ex) {
+                    SaveAsAction.showError(file, ex);
+                }
             }
         }
-        // Erst vollständig im Speicher erzeugen: getOutputStream() leert die
-        // Datei, danach darf nur noch das Schreiben selbst schiefgehen können.
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        XMLUtil.write(doc, buffer, "UTF-8"); // NOI18N
-        try (OutputStream fos = getPrimaryFile().getOutputStream()) {
-            buffer.writeTo(fos);
+        if (!close) {
+            throw new PropertyVetoException(message.getMessage().toString(), e);
         }
+    }
+
+    /** Schreibt das offene Projekt; bei einem Fehler bleibt die vorhandene Datei erhalten. */
+    void writeTo(File file) throws IOException {
+        byte[] content;
+        try (InputStream is = getPrimaryFile().getInputStream()) {
+            content = ProjectXml.store(is);
+        }
+        FileOutput.writeFile(file, side -> Files.write(side.toPath(), content));
+        FileUtil.refreshFor(file);
+    }
+
+    private void storeData() throws IOException {
+        writeTo(FileUtil.toFile(getPrimaryFile()));
         // Nur nach erfolgreichem Schreiben gilt die Datei als gespeichert.
         setModified(false);
     }
