@@ -55,11 +55,6 @@ import de.elamx.mathtools.MatrixTools;
  */
 public class Vibration {
 
-    private static int m_ = 10; //  number of terms used in ritz-approach in x-direction
-    private static int n_ = 10; //  number of terms used in ritz-approach in y-direction
-
-    private static double[][][] eigenvecs; // Eigenvektoren
-
     /**
      * Diese Methode berechnet für die gegebenen Daten die Eigenwerte und Eigenformen
      * Alle Ergebnisse werden im DataMemory (m, n, Eigenwerte, Eigenvektoren,
@@ -73,9 +68,9 @@ public class Vibration {
         
         VibrationResult result = new VibrationResult(laminat, input);
 
-        // Speichern der Termanzahl
-        m_ = input.getM();
-        n_ = input.getN();
+        // Anzahl der Ansatzterme in x- und y-Richtung
+        int m_ = input.getM();
+        int n_ = input.getN();
 
         double length = input.getLength();
         double width  = input.getWidth();
@@ -135,7 +130,7 @@ public class Vibration {
         // Initialiesierung des Eigenvektorfeldes
         // m und n werden unabhängig gespeichert, da dies für die 3D-Darstellung
         // Vorteile bringt
-        eigenvecs = new double[m_*n_][m_][n_];
+        double[][][] eigenvecs = new double[m_*n_][m_][n_];
         
         // Eigener Eigenwertlöser
         // gelöst wird das Problem (K+lambda*M)*x=0,

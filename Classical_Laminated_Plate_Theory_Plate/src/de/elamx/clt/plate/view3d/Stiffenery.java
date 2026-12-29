@@ -63,8 +63,8 @@ public class Stiffenery {
         double[] by_wx = new double[n];
         
         xTemp = stiffener.getPosition() + bx.getA()/2.0;
-        for (int nn = 0; nn < n; nn++)
-            bx_wx[nn] = bx.wx(nn,xTemp);
+        for (int mm = 0; mm < m; mm++)
+            bx_wx[mm] = bx.wx(mm,xTemp);
 
         for (int ii = 0; ii <= enum_y; ii++){
 

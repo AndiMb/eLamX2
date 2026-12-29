@@ -56,11 +56,6 @@ import de.elamx.mathtools.MatrixTools;
  */
 public class Buckling {
 
-    private static int m_ = 10; //  number of terms used in ritz-approach in x-direction
-    private static int n_ = 10; //  number of terms used in ritz-approach in y-direction
-    private static double[][][] eigenvecs; // Eigenvektoren
-    private static double eigvalcrit;
-
     /**
      * Diese Methode berechnet für die gegebenen Daten die Eigenwerte und
      * Eigenformen Alle Ergebnisse werden im DataMemory (m, n, Eigenwerte,
@@ -76,9 +71,9 @@ public class Buckling {
 
         BucklingResult result = new BucklingResult(laminat, input);
 
-        // Speichern der Termanzahl
-        m_ = input.getM();
-        n_ = input.getN();
+        // Anzahl der Ansatzterme in x- und y-Richtung
+        int m_ = input.getM();
+        int n_ = input.getN();
 
         double length = input.getLength();
         double width = input.getWidth();
@@ -167,7 +162,7 @@ public class Buckling {
         // m und n werden unabhängig gespeichert, da dies für die 3D-Darstellung
         // Vorteile bringt
         int number = m_ * n_;
-        eigenvecs = new double[number][m_][n_];
+        double[][][] eigenvecs = new double[number][m_][n_];
 
         // Eigener Eigenwertlöser
         double[] eigenvalues = MatrixTools.getEigenValues(kgmat, kmat, number, m_, n_, eigenvecs);
@@ -175,7 +170,7 @@ public class Buckling {
         // kleinsten positiven eigenwert aus array suchen
         // initialisieren mit erstem eigenwert
         if ((m_ * n_) > 0) {
-            eigvalcrit = eigenvalues[0];
+            double eigvalcrit = eigenvalues[0];
             //System.out.println(eigvalcrit);
             // kleinsten positiven eigenwert aus array suchen
             // Eigenwerte kommen betragsmäßig sortiert aus eigenvaluesCalc
