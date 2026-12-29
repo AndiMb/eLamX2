@@ -139,4 +139,26 @@ public class MaterialValuesTest {
         protected void flushSpi() {
         }
     }
+
+    /** NetBeans schreibt sonst für jede unbekannte Eigenschaft eine Ausnahme in das Protokoll. */
+    @Test
+    public void nodeReportsOnlyItsOwnProperties() {
+        DefaultMaterial shown = new DefaultMaterial("a", "", 1.0, 1.0, 0.1, 1.0, 1.0, false);
+        StrengthNode node = new StrengthNode(shown);
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (org.openide.nodes.Node.PropertySet set : node.getPropertySets()) {
+            for (org.openide.nodes.Node.Property<?> property : set.getProperties()) {
+                known.add(property.getName());
+            }
+        }
+        java.util.List<String> reported = new java.util.ArrayList<>();
+        node.addPropertyChangeListener(event -> reported.add(event.getPropertyName()));
+        DefaultMaterial source = new DefaultMaterial("b", "", 2.0, 3.0, 0.2, 4.0, 1.0, false);
+        source.setRParTen(5.0);
+        MaterialValues.copy(source, shown);
+
+        org.junit.Assert.assertTrue(reported.contains(DefaultMaterial.PROP_RPARTEN));
+        reported.removeAll(known);
+        org.junit.Assert.assertEquals(java.util.List.of(), reported);
+    }
 }

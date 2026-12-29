@@ -52,7 +52,6 @@ import javax.swing.table.TableCellRenderer;
 import org.netbeans.api.settings.ConvertAsProperties;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
-import org.openide.nodes.Sheet;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.NbPreferences;
@@ -97,17 +96,7 @@ public final class FailureView3DPropertiesTopComponent extends TopComponent impl
 
         material.addPropertyChangeListener(WeakListeners.propertyChange(this, material));
 
-        matNodes = new DefaultMaterialNode[]{new DefaultMaterialNode(material) {
-            @Override
-            protected Sheet createSheet() {
-                Sheet s = super.createSheet();
-                s.remove("GeneralProperties");
-                s.remove("StiffnessProperties");
-                s.remove("HygrothermalProperties");
-                return s;
-            }
-        }
-        };
+        matNodes = new DefaultMaterialNode[]{new StrengthNode(material)};
         propertySheet1.setNodes(matNodes);
         setFailurePoints();
     }
