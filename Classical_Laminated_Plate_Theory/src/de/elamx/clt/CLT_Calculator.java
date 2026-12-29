@@ -145,8 +145,8 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, true);
             StressStrainState[] sss_upper = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -172,8 +172,8 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, meanRadius, true);
             StressStrainState[] sss_upper = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, meanRadius, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -329,11 +329,11 @@ public class CLT_Calculator {
                 ReserveFactor rf_lower_min = layerResults[ii].getRr_lower();
                 ReserveFactor rf_upper_min = layerResults[ii].getRr_upper();
 
-                if (rf_min == null || rf_min.getMinimalReserveFactor() > rf_lower_min.getMinimalReserveFactor()) {
+                if (rf_min == null || isMoreCritical(rf_lower_min, rf_min)) {
                     rf_min = rf_lower_min;
                     minLayerIndex = ii;
                 }
-                if (rf_min.getMinimalReserveFactor() > rf_upper_min.getMinimalReserveFactor()) {
+                if (isMoreCritical(rf_upper_min, rf_min)) {
                     rf_min = rf_upper_min;
                     minLayerIndex = ii;
                 }
@@ -409,6 +409,11 @@ public class CLT_Calculator {
             failureNameList.add(rf_min.getFailureName());
             failureTypeList.add(rf_min.getFailureType());
 
+            // Ohne vollständige Festigkeiten lässt sich keine weitere Lage bestimmen
+            if (Double.isNaN(rf_min.getMinimalReserveFactor())) {
+                break;
+            }
+
             if ((rf_first_iff == null) && (rf_min.getFailureType() == ReserveFactor.MATRIX_FAILURE)) {
                 rf_first_iff = rf_min.getMinimalReserveFactor() * j_A_set;
                 iter_first_iff = iter;
@@ -446,6 +451,11 @@ public class CLT_Calculator {
         );
 
         return lpfResult;
+    }
+
+    /** Ein nicht bestimmbarer Reservefaktor (NaN) darf nicht untergehen und hat daher Vorrang. */
+    private static boolean isMoreCritical(ReserveFactor rf, ReserveFactor min) {
+        return Double.isNaN(rf.getMinimalReserveFactor()) || rf.getMinimalReserveFactor() < min.getMinimalReserveFactor();
     }
 
     private static DefaultMaterial getAsDefaultMaterial(LayerMaterial material) {

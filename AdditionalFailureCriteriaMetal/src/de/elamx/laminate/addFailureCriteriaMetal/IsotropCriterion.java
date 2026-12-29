@@ -27,9 +27,11 @@ package de.elamx.laminate.addFailureCriteriaMetal;
 
 import de.elamx.laminate.Material;
 import de.elamx.laminate.failure.Criterion;
+import de.elamx.laminate.failure.Strength;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.HashMap;
+import java.util.Set;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.filesystems.FileObject;
@@ -41,10 +43,18 @@ import org.openide.util.NbBundle;
  */
 public abstract class IsotropCriterion extends Criterion implements PropertyChangeListener{
     
+    private static final Set<Strength> REQUIRED_STRENGTHS = Set.of(Strength.PAR_TEN);
+
     private HashMap<Material, Boolean> checkedMats = new HashMap<>();
 
     public IsotropCriterion(FileObject obj) {
         super(obj);
+    }
+
+    /** Alle Richtungen verwenden dieselbe Festigkeit. */
+    @Override
+    protected Set<Strength> getRequiredStrengths() {
+        return REQUIRED_STRENGTHS;
     }
     
     protected boolean checkMaterial(Material material) {

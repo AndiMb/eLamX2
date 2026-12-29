@@ -47,6 +47,7 @@ public class FailureTypeShortNameHandler {
     private final Map<Integer, String> shortNameMap = new HashMap<>();
 
     private FailureTypeShortNameHandler() {
+        shortNameMap.put(ReserveFactor.UNDAMAGED, "-");
         shortNameMap.put(ReserveFactor.FIBER_FAILURE, "FF");
         shortNameMap.put(ReserveFactor.MATRIX_FAILURE, "IFF");
         shortNameMap.put(ReserveFactor.GENERAL_MATERIAL_FAILURE, "GMF");

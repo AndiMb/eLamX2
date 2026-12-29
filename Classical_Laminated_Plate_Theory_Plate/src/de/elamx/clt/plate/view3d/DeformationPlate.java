@@ -336,7 +336,7 @@ public class DeformationPlate extends Plate<DeformationInput> {
                         values[ii][jj] = sss.getStress()[2];
                         break;
                     case MIN_RESERVE_FACTOR:
-                        values[ii][jj] = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss).getMinimalReserveFactor();
+                        values[ii][jj] = layer.getLayer().getCriterion().getCheckedReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss).getMinimalReserveFactor();
                         break;
                 }
             }

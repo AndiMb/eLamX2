@@ -30,7 +30,9 @@ import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.ReserveFactor;
+import de.elamx.laminate.failure.Strength;
 import de.elamx.mathtools.MatrixTools;
+import java.util.Set;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
 
@@ -53,6 +55,12 @@ public class MaxStrain extends Criterion {
 
     public MaxStrain(FileObject obj) {
         super(obj);
+    }
+
+    /** Das Kriterium verwendet eigene Dehnungsgrenzen. */
+    @Override
+    protected Set<Strength> getRequiredStrengths() {
+        return Set.of();
     }
 
     @Override

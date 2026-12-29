@@ -32,6 +32,9 @@ import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.ReserveFactor;
+import de.elamx.laminate.failure.Strength;
+import java.util.EnumSet;
+import java.util.Set;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
 
@@ -43,6 +46,8 @@ import org.openide.util.NbBundle;
  */
 public class FibreFailure extends Criterion {
 
+    private static final Set<Strength> FIBRE_STRENGTHS = EnumSet.of(Strength.PAR_TEN, Strength.PAR_COM);
+
     public static FibreFailure getDefault(FileObject obj) {
         FibreFailure ms = new FibreFailure(obj);
 
@@ -51,6 +56,11 @@ public class FibreFailure extends Criterion {
 
     public FibreFailure(FileObject obj) {
         super(obj);
+    }
+
+    @Override
+    protected Set<Strength> getRequiredStrengths() {
+        return FIBRE_STRENGTHS;
     }
 
     @Override

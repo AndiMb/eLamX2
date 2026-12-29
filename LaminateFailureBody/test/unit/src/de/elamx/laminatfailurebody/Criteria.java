@@ -47,7 +47,6 @@ final class Criteria {
         "/addFailureCriteriaAbaqus", "/addFailureCriteriaAnsys", "/addFailureCriteriaAutodesk", "/addFailureCriteriaLSDYNA"};
 
     private static final Map<String, Criterion> CRITERIA = new TreeMap<>();
-    private static final Map<String, Double> DEFAULTS = new TreeMap<>();
 
     static {
         try {
@@ -59,7 +58,8 @@ final class Criteria {
                 FileObject values = fs.findResource("elamx/additionalMaterialValues");
                 if (values != null) {
                     for (FileObject fo : values.getChildren()) {
-                        DEFAULTS.put(fo.getName(), Double.valueOf((String) fo.getAttribute("defaultValue")));
+                        Double value = Double.valueOf((String) fo.getAttribute("defaultValue"));
+                        Material.putDefaultAdditionlValue(fo.getName(), value, "", "", "", null, null);
                     }
                 }
             }
@@ -103,7 +103,6 @@ final class Criteria {
         m.setRNorTen(yt);
         m.setRNorCom(yc);
         m.setRShear(s);
-        DEFAULTS.forEach(m::putAdditionalValue);
         return m;
     }
 
