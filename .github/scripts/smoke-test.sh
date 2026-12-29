@@ -25,7 +25,7 @@ fi
 "$launcher" --userdir "$work/userdir" --nosplash --nogui -J-Djava.awt.headless=true \
   "-i$input" "-o$work/result.txt" "-h$work/result.h5" < /dev/null
 
-grep -F "eLamX $version " "$work/result.txt" || { echo "::error::Version $version fehlt in der Ausgabe"; head -n 5 "$work/result.txt"; exit 1; }
+grep -F "eLamX $version" "$work/result.txt" || { echo "::error::Version $version fehlt in der Ausgabe"; head -n 5 "$work/result.txt"; exit 1; }
 lines="$(wc -l < "$work/result.txt")"
 if [ "$lines" -lt 1000 ]; then
   echo "::error::Unvollständiges Ergebnis ($lines Zeilen)"

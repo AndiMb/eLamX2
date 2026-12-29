@@ -25,6 +25,7 @@
  */
 package de.elamx.hdf5.output;
 
+import de.elamx.core.ProgramVersion;
 import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.core.HDF5OutputWriterService;
@@ -54,7 +55,7 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
 
     @Override
     public void writeHeader(HDF5Writer hdf5writer, File inputFile, String inputFileMD5, Date date) {
-        hdf5writer.write("elamx version", NbBundle.getBundle("org.netbeans.core.startup.Bundle").getString("currentVersion"));
+        hdf5writer.write("elamx version", ProgramVersion.get());
         hdf5writer.write("timestamp", date.toString());
 
         hdf5writer.createGroup("materials");
