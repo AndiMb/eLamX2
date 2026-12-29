@@ -25,11 +25,14 @@
  */
 package de.elamx.welcome;
 
+import de.elamx.utilities.ThemeColors;
+import java.awt.Color;
 import java.awt.GridBagConstraints;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Arrays;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 import org.openide.util.ImageUtilities;
@@ -76,6 +79,9 @@ public class MainPanel extends javax.swing.JPanel {
         ilrImageIcon = ImageUtilities.loadImageIcon("de/elamx/welcome/resources/ILRLogo_weiss.svg", false);
         
         initComponents();
+        setBorder(BorderFactory.createLineBorder(ThemeColors.background(new Color(204, 204, 204)), 10));
+        tabButtonPanel.setBackground(ThemeColors.background(tabButtonPanel.getBackground()));
+        contentPanel.setBackground(ThemeColors.background(contentPanel.getBackground()));
         
         for (TabButton b : buttons) {
             tabButtonPanel.add(b);

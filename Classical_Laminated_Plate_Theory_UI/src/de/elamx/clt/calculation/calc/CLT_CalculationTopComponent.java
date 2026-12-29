@@ -37,6 +37,7 @@ import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.laminate.Laminat;
 import de.elamx.utilities.AutoRowHeightTable;
+import de.elamx.utilities.ThemeColors;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -318,8 +319,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         boolean isSelected = false;
         boolean isFailed = false;
         int index = 0;
-        Color bgColor[] = new Color[]{new Color(255, 255, 255, 255), new Color(240, 240, 240, 255)};
-        Color failedColor[] = new Color[]{new Color(255, 170, 170, 255), new Color(240, 155, 155, 255)};
+        Color bgColor[] = new Color[]{ThemeColors.background(new Color(255, 255, 255)), ThemeColors.background(new Color(240, 240, 240))};
+        Color failedColor[] = new Color[]{ThemeColors.background(new Color(255, 170, 170)), ThemeColors.background(new Color(240, 155, 155))};
         Color failedSelColor[] = new Color[2];
         Color selectionColor[] = new Color[2];
 

@@ -25,6 +25,7 @@
  */
 package de.elamx.welcome;
 
+import de.elamx.utilities.ThemeColors;
 import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.event.ActionEvent;
@@ -128,13 +129,13 @@ public class TabButton extends javax.swing.JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         if (isSelected) {
-            setBackground(new java.awt.Color(255, 255, 255));
-            textLabel.setForeground(new java.awt.Color(51, 51, 51));
+            setBackground(ThemeColors.background(new java.awt.Color(255, 255, 255)));
+            textLabel.setForeground(ThemeColors.foreground(new java.awt.Color(51, 51, 51)));
         } else if (isMouseOver || isFocusOwner() || textLabel.isFocusOwner()) {
-            setBackground(new java.awt.Color(204, 214, 223));
-            textLabel.setForeground(new java.awt.Color(51, 51, 51));
+            setBackground(ThemeColors.background(new java.awt.Color(204, 214, 223)));
+            textLabel.setForeground(ThemeColors.foreground(new java.awt.Color(51, 51, 51)));
         } else {
-            setBackground(new java.awt.Color(164, 174, 184));
+            setBackground(ThemeColors.background(new java.awt.Color(164, 174, 184)));
             textLabel.setForeground(new java.awt.Color(255, 255, 255));
         }
         super.paintComponent(g);

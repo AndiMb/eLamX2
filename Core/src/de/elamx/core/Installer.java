@@ -26,11 +26,15 @@
 package de.elamx.core;
 
 import java.awt.GraphicsEnvironment;
+import java.util.prefs.Preferences;
 import javax.swing.UIManager;
 import org.openide.modules.ModuleInstall;
 import org.openide.util.NbPreferences;
 
 public class Installer extends ModuleInstall {
+
+    private static final String LIGHT_LAF = "com.formdev.flatlaf.FlatLightLaf";
+    private static final String DARK_LAF = "com.formdev.flatlaf.FlatDarkLaf";
 
     @Override
     public void restored() {
@@ -50,7 +54,12 @@ public class Installer extends ModuleInstall {
 
     @Override
     public void validate() throws IllegalStateException {
-        NbPreferences.root().node("laf").put("laf", "com.formdev.flatlaf.FlatLightLaf");
-        super.validate(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
+        // Auswahl unter Optionen > Darstellung; andere Designs als diese beiden sind nicht geprüft
+        Preferences laf = NbPreferences.root().node("laf");
+        String selected = laf.get("laf", null);
+        if (!LIGHT_LAF.equals(selected) && !DARK_LAF.equals(selected)) {
+            laf.put("laf", LIGHT_LAF);
+        }
+        super.validate();
     }
 }

@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.calculation.calc;
 
+import de.elamx.utilities.ThemeColors;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -43,8 +44,9 @@ public class LetterPanel extends JPanel {
     
     public LetterPanel(String letter, Color letterColor, Color backgroundColor){
         letter_ = letter;
-        letterColor_ = letterColor;
-        backgroundColor_ = backgroundColor;
+        // im dunklen Design dunkler als der Untergrund, damit die Zahlen darüber lesbar bleiben
+        letterColor_ = ThemeColors.isDark() ? ThemeColors.background(backgroundColor).darker() : letterColor;
+        backgroundColor_ = ThemeColors.background(backgroundColor);
     }
     
     @Override
