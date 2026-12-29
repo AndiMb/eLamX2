@@ -28,10 +28,17 @@ package de.elamx.core;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeNoException;
+import static org.junit.Assume.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -53,5 +60,29 @@ public class FileOutputTest {
         }));
         assertEquals("Größe\n", Files.readString(file.toPath()));
         assertArrayEquals(new String[]{"a.txt"}, folder.getRoot().list());
+    }
+
+    @Test
+    public void linksStayLinks() throws IOException {
+        File file = folder.newFile("ziel.txt");
+        Path link = folder.getRoot().toPath().resolve("verweis.txt");
+        try {
+            Files.createSymbolicLink(link, file.toPath());
+        } catch (IOException | UnsupportedOperationException ex) {
+            assumeNoException(ex); // unter Windows nur mit besonderem Recht
+        }
+        FileOutput.writeText(link.toFile(), out -> out.write("neu"));
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals("neu", Files.readString(file.toPath()));
+    }
+
+    @Test
+    public void permissionsAreKept() throws IOException {
+        Path file = folder.newFile("b.txt").toPath();
+        assumeTrue(Files.getFileStore(file).supportsFileAttributeView("posix"));
+        Set<PosixFilePermission> permissions = PosixFilePermissions.fromString("rw-rw-r--");
+        Files.setPosixFilePermissions(file, permissions);
+        FileOutput.writeText(file.toFile(), out -> out.write("neu"));
+        assertEquals(permissions, Files.getPosixFilePermissions(file));
     }
 }
