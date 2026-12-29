@@ -36,7 +36,7 @@ import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.util.HashSet;
@@ -251,7 +251,7 @@ public class CLT_CutoutTopComponent extends TopComponent implements LookupListen
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 fw.write("");
                 

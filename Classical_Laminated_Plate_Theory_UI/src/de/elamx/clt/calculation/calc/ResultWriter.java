@@ -33,7 +33,7 @@ import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import java.io.BufferedWriter;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -44,7 +44,7 @@ import java.util.Locale;
  */
 public class ResultWriter {
 
-    public static void writeResults(FileWriter file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results){
+    public static void writeResults(Writer file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results){
         if (file == null) {
             return;
         }

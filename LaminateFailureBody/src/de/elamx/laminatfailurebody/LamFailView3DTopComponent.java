@@ -43,7 +43,7 @@ import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
@@ -491,7 +491,7 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
     
     private class VTKExport implements RawDataExportService {
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 view3D.exportQuadArrays(fw);
             } catch (IOException ex) {
@@ -508,7 +508,7 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             if (shapes == null || shapes.isEmpty()) {
                 return;
             }

@@ -41,7 +41,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
@@ -318,7 +318,7 @@ public final class FailureView3DTopComponent extends TopComponent {
     private class VTKExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 view3D.exportQuadArrays(fw);
             } catch (IOException ex) {
@@ -335,7 +335,7 @@ public final class FailureView3DTopComponent extends TopComponent {
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             if (shapes == null || shapes.isEmpty()) {
                 return;
             }

@@ -47,7 +47,7 @@ import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.util.ArrayList;
@@ -190,7 +190,7 @@ public final class StressStateViewTopComponent extends TopComponent implements P
     private class VTKExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 view3D1.exportQuadArrays(fw);
             } catch (IOException ex) {

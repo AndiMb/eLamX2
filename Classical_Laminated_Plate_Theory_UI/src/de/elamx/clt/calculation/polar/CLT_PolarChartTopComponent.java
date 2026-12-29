@@ -41,7 +41,7 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -509,7 +509,7 @@ public final class CLT_PolarChartTopComponent extends TopComponent implements Lo
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 String ls = System.getProperty("line.separator");
                 String[] caption = new String[]{"A11", "A12", "A22", "A66", "B11", "B12", "B22", "B66", "D11", "D12", "D22", "D66"};

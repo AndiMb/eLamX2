@@ -25,11 +25,11 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileOutput;
 import de.elamx.core.RawDataExportService;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import javax.swing.filechooser.FileFilter;
 import org.openide.awt.ActionID;
@@ -83,11 +83,11 @@ public final class RawDataExportAction implements ActionListener {
             if (!filePath.toLowerCase().endsWith(fileExtension)) {
                 file = new File(filePath + fileExtension);
             }
+            if (!FileOutput.confirmOverwrite(file)) {
+                return;
+            }
             try {
-                try (FileWriter fw = new FileWriter(file)) {
-                    context.export(fw);
-                    fw.flush();
-                }
+                FileOutput.writeText(file, context::export);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }

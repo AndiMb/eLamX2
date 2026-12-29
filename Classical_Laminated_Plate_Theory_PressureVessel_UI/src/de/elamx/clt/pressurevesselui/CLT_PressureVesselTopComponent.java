@@ -48,7 +48,7 @@ import java.awt.event.MouseListener;
 import java.awt.event.MouseWheelListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collections;
@@ -697,7 +697,7 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
     private class RawDataExportImpl implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             ResultWriter.writeResults(fw, data.getLaminat(), data.getPressureVesselInput(), layerResults);
         }
 

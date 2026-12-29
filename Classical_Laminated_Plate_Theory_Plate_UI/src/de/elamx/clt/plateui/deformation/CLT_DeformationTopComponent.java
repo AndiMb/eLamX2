@@ -34,7 +34,7 @@ import de.elamx.laminate.Laminat;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -165,7 +165,7 @@ public final class CLT_DeformationTopComponent extends TopComponent implements L
     
     private class VTKExport implements RawDataExportService {
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 view3D.exportQuadArrays(fw);
             } catch (IOException ex) {

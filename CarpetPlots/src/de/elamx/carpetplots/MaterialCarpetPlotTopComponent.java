@@ -37,7 +37,7 @@ import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
@@ -324,7 +324,7 @@ public final class MaterialCarpetPlotTopComponent extends TopComponent implement
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(FileWriter fw) {
+        public void export(Writer fw) {
             try {
                 DecimalFormat df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STIFFNESS);
                 String ls = System.getProperty("line.separator");
