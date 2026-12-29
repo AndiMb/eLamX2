@@ -119,21 +119,20 @@ public class NastranExport extends Export<NastranExportOptions> {
                     ncc.addReal(2, 2, m.getAlphaTPar());                   // A1
                     ncc.addReal(2, 3, m.getAlphaTNor());                   // A2
                 }
+            }
 
-                if (getOptions().isStrength()) {
-                    if (isIso) {
-                        ncc.addReal(2, 2, m.getRParTen());
-                        ncc.addReal(2, 3, m.getRParCom());
-                        ncc.addReal(2, 4, m.getRShear());
-                    } else {
-                        ncc.addReal(2, 5, m.getRParTen());
-                        ncc.addReal(2, 6, m.getRParCom());
-                        ncc.addReal(2, 7, m.getRNorTen());
-                        ncc.addReal(2, 8, m.getRNorCom());
-                        ncc.addReal(2, 9, m.getRShear());
-                    }
+            if (getOptions().isStrength()) {
+                if (isIso) {
+                    ncc.addReal(2, 2, m.getRParTen());
+                    ncc.addReal(2, 3, m.getRParCom());
+                    ncc.addReal(2, 4, m.getRShear());
+                } else {
+                    ncc.addReal(2, 5, m.getRParTen());
+                    ncc.addReal(2, 6, m.getRParCom());
+                    ncc.addReal(2, 7, m.getRNorTen());
+                    ncc.addReal(2, 8, m.getRNorCom());
+                    ncc.addReal(2, 9, m.getRShear());
                 }
-
             }
 
             ncc.setFormat(getOptions().getFormatType());
