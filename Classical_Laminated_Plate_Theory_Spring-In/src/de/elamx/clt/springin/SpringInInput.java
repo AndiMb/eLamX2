@@ -222,6 +222,6 @@ public class SpringInInput {
     }
 
     public SpringInInput copy(){
-        return new SpringInInput(model, angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
+        return new SpringInInput(model.getCopy(), angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
     }
 }

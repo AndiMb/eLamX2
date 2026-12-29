@@ -26,6 +26,7 @@
 package de.elamx.clt.springin;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
@@ -46,5 +47,22 @@ public class SpringInInputTest {
         assertEquals(SpringInInput.PROP_BASETEMP, events.get(0).getPropertyName());
         assertEquals(25.0, events.get(0).getOldValue());
         assertEquals(20.0, events.get(0).getNewValue());
+    }
+
+    /** Auch das Modell: Seine Parameter sind in der Oberfläche änderbar. */
+    @Test
+    public void copyHasAllProperties() {
+        SpringInInput input = new SpringInInput(new SimpleRadfordSpringInModel("Modell"), 85.0, 11.0, 4.0E-5, 21.0, 175.0, true, false);
+        SpringInInput copy = input.copy();
+        assertNotSame(input.getModel(), copy.getModel());
+        assertEquals(SimpleRadfordSpringInModel.class, copy.getModel().getClass());
+        assertEquals("Modell", copy.getModel().getName());
+        assertEquals(85.0, copy.getAngle(), 0.0);
+        assertEquals(11.0, copy.getRadius(), 0.0);
+        assertEquals(4.0E-5, copy.getAlphat_thick(), 0.0);
+        assertEquals(21.0, copy.getBaseTemp(), 0.0);
+        assertEquals(175.0, copy.getHardeningTemp(), 0.0);
+        assertEquals(true, copy.isUseAutoCalcAlphat_thick());
+        assertEquals(false, copy.isZeroDegAsCircumDir());
     }
 }
