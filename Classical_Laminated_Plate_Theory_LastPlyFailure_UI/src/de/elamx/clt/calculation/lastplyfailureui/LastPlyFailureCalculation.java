@@ -60,6 +60,8 @@ final class LastPlyFailureCalculation implements Callable<CLT_LastPlyFailureResu
 
     LastPlyFailureCalculation(Laminat original, LastPlyFailureInput input) {
         laminate = new Laminat(original.getUUID(), original.getName(), false);
+        // getAllLayers() berücksichtigt Symmetrie und z-Richtung schon, den Versatz nicht
+        laminate.setOffset(original.getOffset());
         Map<LayerMaterial, DefaultMaterial> materials = new IdentityHashMap<>();
         for (Layer layer : original.getAllLayers()) {
             DefaultMaterial material = materials.computeIfAbsent(layer.getMaterial(), MaterialSnapshot::of);
