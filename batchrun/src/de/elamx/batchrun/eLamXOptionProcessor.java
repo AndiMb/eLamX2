@@ -197,7 +197,8 @@ public class eLamXOptionProcessor extends OptionProcessor {
         String md5checksum = getMD5(inputFile);
         load(inputFile, maps.containsKey(reducedInputOption));
         for (String message : LoadReport.drain()) {
-            }
+            env.getErrorStream().println(message);
+        }
 
         PrintStream out = outputName == null ? System.out : new PrintStream(getFile(env, outputName), StandardCharsets.UTF_8);
         List<String> unsolved;

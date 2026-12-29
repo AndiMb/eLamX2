@@ -225,6 +225,16 @@ public class BatchRunTest {
         assertEquals(0, TestLifecycle.exits);
     }
 
+    @Test
+    public void reportsWhatCouldNotBeRead() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        File input = folder.newFile("eingabe.elamx");
+        Files.writeString(input.toPath(), xml.replaceFirst("de\\.elamx\\.laminate\\.failure\\.Puck", "de.elamx.laminate.failure.GibtEsNicht"));
+        run("-i" + input, "-oaus.txt");
+        assertEquals(errors.toString(), 1, count(errors.toString(), "GibtEsNicht"));
+        assertEquals(1, TestLifecycle.exits);
+    }
+
     /** 3.0.2 schrieb hier NaN und rechnete weiter. */
     @Test
     public void unsolvableCalculationDoesNotStopTheOthers() throws Exception {
