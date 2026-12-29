@@ -40,4 +40,13 @@ public class RotemTest {
         assertEquals(1.0, rf.getMinimalReserveFactor(), 1e-12);
         assertEquals(ReserveFactor.FIBER_FAILURE, rf.getFailureType());
     }
+
+    @Test
+    public void noFibreFailureWithoutFibreStress() {
+        for (double[] s : new double[][]{{0.0, m.getRNorTen(), 0.0}, {0.0, -m.getRNorCom(), 0.0}, {0.0, 0.0, m.getRShear()}}) {
+            ReserveFactor rf = Criteria.evaluate("Rotem", m, s);
+            assertEquals(1.0, rf.getMinimalReserveFactor(), 1e-12);
+            assertEquals(ReserveFactor.MATRIX_FAILURE, rf.getFailureType());
+        }
+    }
 }

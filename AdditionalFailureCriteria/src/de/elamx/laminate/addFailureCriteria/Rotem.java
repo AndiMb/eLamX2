@@ -68,7 +68,7 @@ public class Rotem extends Criterion {
             return rf;
         }
 
-        double RF_F = 0;
+        double RF_F = Double.POSITIVE_INFINITY; // ohne Faserspannung kein Faserbruch
         double RF_M = 0;
 
         //Faserversagen
@@ -80,7 +80,7 @@ public class Rotem extends Criterion {
             rf.setFailureName("FibreFailureTension");
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
 
-        } else {
+        } else if (stresses[0] < 0.0) {
 
             RF_F = -material.getRParCom() / stresses[0];
 
