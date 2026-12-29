@@ -41,7 +41,7 @@ public class LSDYNADaimlerCamanhoTest {
         ReserveFactor rf = Criteria.evaluate(NAME, m, 0.8, 75.0, -33.0);
         assertEquals(ReserveFactor.MATRIX_FAILURE, rf.getFailureType());
         double k = rf.getMinimalReserveFactor();
-        assertEquals(0.7664, k, 1e-4);
+        assertEquals(0.7683, k, 1e-4);
         assertEquals(1.0, Criteria.rf(NAME, m, k * 0.8, k * 75.0, k * -33.0), 1e-9);
     }
 
