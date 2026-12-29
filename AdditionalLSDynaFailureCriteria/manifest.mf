@@ -2,5 +2,5 @@ Manifest-Version: 1.0
 OpenIDE-Module: de.elamx.laminate.addFailureCriteriaLSDYNA/3
 OpenIDE-Module-Layer: de/elamx/laminate/addFailureCriteriaLSDYNA/layer.xml
 OpenIDE-Module-Localizing-Bundle: de/elamx/laminate/addFailureCriteriaLSDYNA/Bundle.properties
-OpenIDE-Module-Specification-Version: 3.0.2
+OpenIDE-Module-Specification-Version: 3.1.0
 
