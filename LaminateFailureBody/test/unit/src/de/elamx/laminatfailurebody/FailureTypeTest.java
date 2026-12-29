@@ -25,12 +25,21 @@
  */
 package de.elamx.laminatfailurebody;
 
+import de.elamx.clt.CLT_Calculator;
+import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.CLT_LastPlyFailureResult;
+import de.elamx.clt.Loads;
+import de.elamx.clt.Strains;
+import de.elamx.laminate.DataLayer;
+import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNAChangChang;
 import de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNATsaiWu;
 import de.elamx.laminate.failure.ReserveFactor;
 import java.util.Set;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class FailureTypeTest {
@@ -63,6 +72,36 @@ public class FailureTypeTest {
                         check(name, m, ReserveFactor.MATRIX_FAILURE, noise, 0.0, -load);
                     }
                 }
+            }
+        }
+    }
+
+    /** Ein Wert für alle Spannungen sagt nichts über die Versagensart aus. */
+    @Test
+    public void interactiveCriteriaReportGeneralFailure() {
+        for (String name : GENERAL) {
+            Material m = Criteria.material(name);
+            check(name, m, ReserveFactor.GENERAL_MATERIAL_FAILURE, 100.0, 0.0, 0.0);
+            check(name, m, ReserveFactor.GENERAL_MATERIAL_FAILURE, 0.0, 10.0, 0.0);
+        }
+    }
+
+    /** Jede Lage versagt höchstens einmal, danach endet die Rechnung. */
+    @Test
+    public void lastPlyFailureEndsForInteractiveCriteria() {
+        for (String name : GENERAL) {
+            Laminat lam = new Laminat("1", "Test", false);
+            for (double angle : new double[]{0.0, 90.0, 45.0, 90.0, 0.0}) {
+                lam.addLayer(new DataLayer("1", "1", Criteria.material(name), angle, 0.125, Criteria.get(name)));
+            }
+            Loads loads = new Loads();
+            loads.setN_x(100.0);
+            CLT_LastPlyFailureResult result = CLT_Calculator.determineValuesLastPlyFailure(new CLT_Laminate(lam), loads, new Strains(), new boolean[6], 0.1, 0.003, 1.0, false);
+            int steps = result.getRf_min().length;
+            assertTrue(name + " " + steps, steps >= 1 && steps <= 5);
+            for (int ii = 0; ii < steps; ii++) {
+                assertEquals(ReserveFactor.GENERAL_MATERIAL_FAILURE, result.getFailureType()[ii].intValue());
+                assertArrayEquals(result.getFb_fail()[ii], result.getZfw_fail()[ii]);
             }
         }
     }

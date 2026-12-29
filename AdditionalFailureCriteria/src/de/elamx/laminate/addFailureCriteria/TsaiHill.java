@@ -86,7 +86,7 @@ public class TsaiHill extends Criterion {
 
         rf.setMinimalReserveFactor(resFac);
         rf.setFailureName("Failure");
-        rf.setFailureType(ReserveFactor.FIBER_FAILURE);
+        rf.setFailureType(ReserveFactor.GENERAL_MATERIAL_FAILURE);
 
         if (Q == 0.0) {
             rf.setFailureName("");
