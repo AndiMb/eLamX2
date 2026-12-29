@@ -471,6 +471,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 + NbBundle.getMessage(ResultPanel.class, "ResultPanel.maxLabel.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + minMax[1] + "<br>"
                 + "</html>");
         l.setFont(minMaxLabel.getFont());
+        // Die Legende steht auf der 3D-Ansicht, deren Hintergrund auch im dunklen Design hell ist
+        l.setForeground(Color.BLACK);
         //Border used as padding 
         Border paddingBorder = BorderFactory.createEmptyBorder(10, 10, 10, 10);
         l.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Color.BLACK), paddingBorder));

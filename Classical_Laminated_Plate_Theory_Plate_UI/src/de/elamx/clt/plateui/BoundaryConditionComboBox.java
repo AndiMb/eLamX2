@@ -28,7 +28,6 @@ package de.elamx.clt.plateui;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Image;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -84,10 +83,7 @@ public class BoundaryConditionComboBox extends JComboBox<Integer> {
             setHorizontalAlignment(LEFT);
             setVerticalAlignment(CENTER);
             for (int i = 0; i < NAMES.length; i++) {
-                Image image = ImageUtilities.loadImage("de/elamx/clt/plateui/resources/" + NAMES[i] + ".png");
-                if (image != null) {
-                    icons[i] = new ImageIcon(image, NAMES[i]);
-                }
+                icons[i] = ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/" + NAMES[i] + ".png", false);
             }
         }
 

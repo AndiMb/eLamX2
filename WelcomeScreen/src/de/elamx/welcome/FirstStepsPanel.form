@@ -98,15 +98,15 @@
   <SubComponents>
     <Component class="javax.swing.JLabel" name="step1IconLabel">
       <Properties>
-        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-          <Image iconType="3" name="/de/elamx/welcome/resources/NewMaterial.png"/>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+          <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/welcome/resources/NewMaterial.png&quot;, false)" type="code"/>
         </Property>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="step2IconLabel">
       <Properties>
-        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-          <Image iconType="3" name="/de/elamx/welcome/resources/NewLaminate.png"/>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+          <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/welcome/resources/NewLaminate.png&quot;, false)" type="code"/>
         </Property>
       </Properties>
     </Component>
@@ -166,8 +166,8 @@
     </Component>
     <Component class="javax.swing.JLabel" name="step1icon2Label">
       <Properties>
-        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-          <Image iconType="3" name="/de/elamx/welcome/resources/ImportMaterial.png"/>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+          <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/welcome/resources/ImportMaterial.png&quot;, false)" type="code"/>
         </Property>
       </Properties>
     </Component>

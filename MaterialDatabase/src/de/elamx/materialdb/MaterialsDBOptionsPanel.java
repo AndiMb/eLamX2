@@ -65,7 +65,7 @@ final class MaterialsDBOptionsPanel extends javax.swing.JPanel implements Docume
 
         filenameTextField.setText(org.openide.util.NbBundle.getMessage(MaterialsDBOptionsPanel.class, "MaterialsDBOptionsPanel.filenameTextField.text")); // NOI18N
 
-        openFileButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/materialdb/resources/fileopen.png"))); // NOI18N
+        openFileButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/materialdb/resources/fileopen.png", false)); // NOI18N
         org.openide.awt.Mnemonics.setLocalizedText(openFileButton, org.openide.util.NbBundle.getMessage(MaterialsDBOptionsPanel.class, "MaterialsDBOptionsPanel.openFileButton.text")); // NOI18N
         openFileButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
         openFileButton.addActionListener(new java.awt.event.ActionListener() {

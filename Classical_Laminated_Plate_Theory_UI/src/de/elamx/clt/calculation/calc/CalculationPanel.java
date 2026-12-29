@@ -31,6 +31,7 @@ import de.elamx.clt.Strains;
 import de.elamx.clt.calculation.interfaces.CLT_3DView_Provider;
 import de.elamx.clt.calculation.ssdialog.StressStrainDialogPanel;
 import de.elamx.core.GlobalProperties;
+import de.elamx.utilities.ThemeColors;
 import de.elamx.utilities.Utilities;
 import java.awt.Color;
 import java.awt.GridBagLayout;
@@ -107,7 +108,7 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
 
         // Force TextFields
         JPanel forceFieldPanel = new JPanel();
-        forceFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, Color.BLACK));
+        forceFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, ThemeColors.foreground(Color.BLACK)));
 
         GridBagLayout ffgbl = new GridBagLayout();
         forceFieldPanel.setLayout(ffgbl);
@@ -155,7 +156,7 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
 
         // Displacement TextFields
         JPanel displFieldPanel = new JPanel();
-        displFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, Color.BLACK));
+        displFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, ThemeColors.foreground(Color.BLACK)));
 
         GridBagLayout digbl = new GridBagLayout();
         displFieldPanel.setLayout(digbl);
@@ -215,7 +216,7 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
         Utilities.addComponent(this, gbl, new JLabel("<html>&epsilon;&kappa;</html>", JLabel.CENTER), 14, 0, 1, 1, 0.0, 0.0, 0, 0, 10, 0);
 
         JPanel thForFieldPanel = new JPanel();
-        thForFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, Color.BLACK));
+        thForFieldPanel.setBorder(new MatteBorder(0, 1, 0, 1, ThemeColors.foreground(Color.BLACK)));
 
         GridBagLayout tfgbl = new GridBagLayout();
         thForFieldPanel.setLayout(tfgbl);
@@ -243,7 +244,7 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
         Utilities.addComponent(this, gbl, new JLabel("*"), 13, 1, 1, 6, 0.0, 0.0, 0, 5, 0, 5);
 
         JPanel ABDPanel = new JPanel();
-        ABDPanel.setBorder(new MatteBorder(0, 1, 0, 1, Color.BLACK));
+        ABDPanel.setBorder(new MatteBorder(0, 1, 0, 1, ThemeColors.foreground(Color.BLACK)));
         ABDPanel.setLayout(new GridLayout(2, 2, 5, 5));
 
         LetterPanel APanel = new LetterPanel("A", new Color(255, 200, 200), new Color(255, 170, 170));

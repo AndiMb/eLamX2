@@ -13,8 +13,8 @@ OutputBaseFilename="eLamX.$ELAMXVERSION$"
 SetupIconFile="elamx\etc\elamx.ico"
 Compression=lzma
 SolidCompression=yes
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
 
 [Languages]

@@ -25,12 +25,20 @@
  */
 package de.elamx.core;
 
+import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.prefs.Preferences;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import org.openide.modules.ModuleInstall;
 import org.openide.util.NbPreferences;
 
 public class Installer extends ModuleInstall {
+
+    private static final String LIGHT_LAF = "com.formdev.flatlaf.FlatLightLaf";
+    private static final String DARK_LAF = "com.formdev.flatlaf.FlatDarkLaf";
 
     @Override
     public void restored() {
@@ -44,13 +52,45 @@ public class Installer extends ModuleInstall {
         
         if (!isMacOs && !headless) {
             UIManager.put("NbMainWindow.showCustomBackground", Boolean.TRUE);
-            RootFrame.init();
+            EventQueue.invokeLater(Installer::createRootFrame);
         }
+    }
+
+    /**
+     * NetBeans setzt das Design nebenher, mal vor und mal nach diesem Modul.
+     * Ein früher erzeugtes Fenster wird deshalb nachträglich umgestellt, sonst
+     * fehlte ihm die Titelleiste des Designs.
+     */
+    private static void createRootFrame() {
+        RootFrame frame = new RootFrame();
+        if (isFlatLaf()) {
+            return;
+        }
+        UIManager.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (isFlatLaf()) {
+                    UIManager.removePropertyChangeListener(this);
+                    // erst wenn NetBeans auch seine eigenen Einstellungen zum Design gesetzt hat
+                    EventQueue.invokeLater(() -> SwingUtilities.updateComponentTreeUI(frame));
+                }
+            }
+        });
+    }
+
+    private static boolean isFlatLaf() {
+        String current = UIManager.getLookAndFeel().getClass().getName();
+        return LIGHT_LAF.equals(current) || DARK_LAF.equals(current);
     }
 
     @Override
     public void validate() throws IllegalStateException {
-        NbPreferences.root().node("laf").put("laf", "com.formdev.flatlaf.FlatLightLaf");
-        super.validate(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
+        // Auswahl unter Optionen > Darstellung; andere Designs als diese beiden sind nicht geprüft
+        Preferences laf = NbPreferences.root().node("laf");
+        String selected = laf.get("laf", null);
+        if (!LIGHT_LAF.equals(selected) && !DARK_LAF.equals(selected)) {
+            laf.put("laf", LIGHT_LAF);
+        }
+        super.validate();
     }
 }

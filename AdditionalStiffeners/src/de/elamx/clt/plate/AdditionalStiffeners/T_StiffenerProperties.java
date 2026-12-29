@@ -290,7 +290,7 @@ public class T_StiffenerProperties extends StiffenerDefinitionService {
 
     @Override
     public ImageIcon getGeometryParameterImage() {
-        return new ImageIcon(getClass().getResource("/de/elamx/clt/plate/AdditionalStiffeners/resources/T-Stringer.gif")); // NOI18N
+        return ImageUtilities.loadImageIcon("de/elamx/clt/plate/AdditionalStiffeners/resources/T-Stringer.gif", false); // NOI18N
     }
 
     @Override
@@ -300,11 +300,11 @@ public class T_StiffenerProperties extends StiffenerDefinitionService {
 
     @Override
     public ImageIcon getImage() {
-        return new ImageIcon(getClass().getResource("/de/elamx/clt/plate/AdditionalStiffeners/resources/TVersteifung.png")); // NOI18N
+        return ImageUtilities.loadImageIcon("de/elamx/clt/plate/AdditionalStiffeners/resources/TVersteifung.png", false); // NOI18N
     }
 
     @Override
     public Image getNodeIcon() {
-        return ImageUtilities.loadImage("/de/elamx/clt/plate/AdditionalStiffeners/resources/TVersteifung16.png"); // NOI18N
+        return ImageUtilities.loadImage("de/elamx/clt/plate/AdditionalStiffeners/resources/TVersteifung16.png"); // NOI18N
     }
 }

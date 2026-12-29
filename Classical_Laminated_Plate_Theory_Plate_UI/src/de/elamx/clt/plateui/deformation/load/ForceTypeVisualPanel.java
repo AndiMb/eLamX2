@@ -83,16 +83,16 @@ public final class ForceTypeVisualPanel extends JPanel {
         surfaceConstFullLoadToggleButton = new javax.swing.JToggleButton();
 
         buttonGroup2.add(pointLoadToggleButton);
-        pointLoadToggleButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/clt/plateui/resources/PointLoad.png"))); // NOI18N
+        pointLoadToggleButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/PointLoad.png", false)); // NOI18N
         pointLoadToggleButton.setToolTipText(org.openide.util.NbBundle.getMessage(ForceTypeVisualPanel.class, "PointLoadButton.tooltip")); // NOI18N
 
         buttonGroup2.add(lineConstFullLoadToggleButton);
-        lineConstFullLoadToggleButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/clt/plateui/resources/LineLoad_const_full.png"))); // NOI18N
+        lineConstFullLoadToggleButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/LineLoad_const_full.png", false)); // NOI18N
         lineConstFullLoadToggleButton.setToolTipText(org.openide.util.NbBundle.getMessage(ForceTypeVisualPanel.class, "LineConstFullLoadButton.tooltip")); // NOI18N
         lineConstFullLoadToggleButton.setEnabled(false);
 
         buttonGroup2.add(surfaceConstFullLoadToggleButton);
-        surfaceConstFullLoadToggleButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/clt/plateui/resources/SurfaceLoad_const_full.png"))); // NOI18N
+        surfaceConstFullLoadToggleButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/SurfaceLoad_const_full.png", false)); // NOI18N
         surfaceConstFullLoadToggleButton.setToolTipText(org.openide.util.NbBundle.getMessage(ForceTypeVisualPanel.class, "SurfaceConstFullLoad.tooltip")); // NOI18N
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);

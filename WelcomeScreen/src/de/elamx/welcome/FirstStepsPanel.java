@@ -65,9 +65,9 @@ public class FirstStepsPanel extends ContentPanel {
 
         setBackground(new java.awt.Color(255, 255, 255));
 
-        step1IconLabel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/welcome/resources/NewMaterial.png"))); // NOI18N
+        step1IconLabel.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/welcome/resources/NewMaterial.png", false)); // NOI18N
 
-        step2IconLabel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/welcome/resources/NewLaminate.png"))); // NOI18N
+        step2IconLabel.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/welcome/resources/NewLaminate.png", false)); // NOI18N
 
         step1HeadLabel.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
         org.openide.awt.Mnemonics.setLocalizedText(step1HeadLabel, org.openide.util.NbBundle.getMessage(FirstStepsPanel.class, "FirstStepsPanel.step1HeadLabel.text")); // NOI18N
@@ -88,7 +88,7 @@ public class FirstStepsPanel extends ContentPanel {
         orLabel.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
         org.openide.awt.Mnemonics.setLocalizedText(orLabel, org.openide.util.NbBundle.getMessage(FirstStepsPanel.class, "FirstStepsPanel.orLabel.text")); // NOI18N
 
-        step1icon2Label.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/welcome/resources/ImportMaterial.png"))); // NOI18N
+        step1icon2Label.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/welcome/resources/ImportMaterial.png", false)); // NOI18N
 
         step1Text2Label.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
         org.openide.awt.Mnemonics.setLocalizedText(step1Text2Label, org.openide.util.NbBundle.getMessage(FirstStepsPanel.class, "FirstStepsPanel.step1Text2Label.text")); // NOI18N

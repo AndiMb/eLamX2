@@ -30,6 +30,7 @@ import de.elamx.clt.cutout.CutoutGeometry;
 import de.elamx.clt.cutout.CutoutResult;
 import de.elamx.core.GlobalProperties;
 import de.elamx.utilities.BoundsPopupMenuListener;
+import de.elamx.utilities.ThemeColors;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
@@ -1030,7 +1031,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         boolean isSelected = false;
         boolean isFailed = false;
         int index = 0;
-        Color bgColor[] = new Color[]{new Color(255, 255, 255, 255), new Color(240, 240, 240, 255)};
+        Color bgColor[] = new Color[]{ThemeColors.background(new Color(255, 255, 255)), ThemeColors.background(new Color(240, 240, 240))};
         Color selectionColor[] = new Color[2];
 
         {

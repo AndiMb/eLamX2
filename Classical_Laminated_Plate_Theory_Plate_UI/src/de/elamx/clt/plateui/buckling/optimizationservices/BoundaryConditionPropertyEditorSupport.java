@@ -29,7 +29,6 @@ import de.elamx.clt.plate.Input;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Image;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.beans.PropertyEditor;
@@ -78,11 +77,9 @@ public class BoundaryConditionPropertyEditorSupport extends PropertySupport.Read
         this.input = input;
         this.bound = bound;
         bc_icons = new ImageIcon[BOUNDARY_COND.length];
-        Image image;
         for (int i = 0; i < BOUNDARY_COND.length; i++) {
-            image = ImageUtilities.loadImage("de/elamx/clt/plateui/resources/" + BOUNDARY_COND[i] + ".png");
-            if (image != null) {
-                bc_icons[i] = new ImageIcon(image);
+            bc_icons[i] = ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/" + BOUNDARY_COND[i] + ".png", false);
+            if (bc_icons[i] != null) {
                 bc_icons[i].setDescription(BOUNDARY_COND[i]);
             }
         }

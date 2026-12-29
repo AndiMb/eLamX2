@@ -26,6 +26,7 @@
 package de.elamx.clt.calculation.dmatrix;
 
 import de.elamx.utilities.AutoRowHeightTable;
+import de.elamx.utilities.ThemeColors;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
@@ -134,11 +135,11 @@ public class MatrixTable extends AutoRowHeightTable implements FocusListener {
 
         for (int ii = 0; ii < m; ii++) {
             for (int jj = 0; jj < n; jj++) {
-                g.setColor(backgroundColor_[ii][jj]);
+                g.setColor(ThemeColors.background(backgroundColor_[ii][jj]));
                 g.fillRect(startx[jj], starty[ii], width[jj], height[ii]);
 
                 g.setFont(new Font(g.getFont().getName(), g.getFont().getStyle(), letterSize));
-                g.setColor(letterColor_[ii][jj]);
+                g.setColor(ThemeColors.background(letterColor_[ii][jj]));
                 Rectangle2D bounds = g.getFontMetrics().getStringBounds(letter_[ii][jj], g);
                 g.drawString(letter_[ii][jj], startx[jj] + width[jj] / 2 - (int) bounds.getWidth() / 2, starty[ii] + height[ii] - 3); //- (int)bounds.getHeight()/2+15
             }
