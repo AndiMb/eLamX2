@@ -92,7 +92,7 @@ public class FirstStepsPanel extends ContentPanel {
         c.gridx = column;
         c.gridy = 0;
         c.fill = GridBagConstraints.BOTH;
-        c.insets = new Insets(0, 0, 0, 16);
+        c.insets = new Insets(0, column == 0 ? 0 : 16, 0, 0);
         add(card, c);
         return card;
     }
