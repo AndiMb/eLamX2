@@ -231,10 +231,11 @@ public class PlyFailureCriterion{
                     layerNum = Integer.MAX_VALUE;
                     for (mm = 0; mm < numLayers; mm++) {
                         CLT_Layer layer = layers[mm];
+                        // Die Kopie gehört zu keinem Laminat, nur die Originallage weiß, ob sie eingebettet ist
                         StressStrainState sss_upper = layer.getStressState(eVec, 0.0, 0.0, CLT_Layer.POSITION_UPPER, false)[0];
-                        ReserveFactor rf_upper = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss_upper);
+                        ReserveFactor rf_upper = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), origLayers[mm].getLayer(), sss_upper);
                         StressStrainState sss_lower = layer.getStressState(eVec, 0.0, 0.0, CLT_Layer.POSITION_LOWER, false)[0];
-                        ReserveFactor rf_lower = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss_lower);
+                        ReserveFactor rf_lower = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), origLayers[mm].getLayer(), sss_lower);
                         if (rf_lower.getMinimalReserveFactor() < rf_upper.getMinimalReserveFactor()){
                             rfMinLayer[mm] = rf_lower.getMinimalReserveFactor();
                             failTypLay[mm] = rf_lower.getFailureType();
