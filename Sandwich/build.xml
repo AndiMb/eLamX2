@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="de.elamx.sandwich" default="netbeans" basedir=".">
+    <description>Builds, tests, and runs the project de.elamx.sandwich.</description>
+    <import file="nbproject/build-impl.xml"/>
+
+    <!--
+        Der FE-Kern in kernel/ ist in Rust geschrieben. Ist cargo da, wird er für diesen Rechner gebaut.
+        Die CI legt ihn vorher für alle Betriebssysteme nach release/modules/lib und setzt -Dkernel.prebuilt=true.
+        Ohne beides baut eLamX trotzdem, die Berechnung meldet dann, dass der Kern fehlt.
+    -->
+    <property environment="env"/>
+    <target name="-kernel-init" unless="kernel.prebuilt">
+        <condition property="kernel.arch" value="arm64" else="x64">
+            <os arch="aarch64"/>
+        </condition>
+        <condition property="kernel.platform" value="windows-${kernel.arch}">
+            <os family="windows"/>
+        </condition>
+        <condition property="kernel.platform" value="macos-${kernel.arch}">
+            <os family="mac"/>
+        </condition>
+        <property name="kernel.platform" value="linux-${kernel.arch}"/>
+        <condition property="cargo.found">
+            <or>
+                <available file="cargo" filepath="${env.PATH}"/>
+                <available file="cargo.exe" filepath="${env.PATH}"/>
+                <available file="cargo.exe" filepath="${env.Path}"/>
+            </or>
+        </condition>
+    </target>
+
+    <target name="-kernel-missing" depends="-kernel-init">
+        <condition property="kernel.missing">
+            <and>
+                <not>
+                    <isset property="cargo.found"/>
+                </not>
+                <not>
+                    <available file="release/modules/lib" type="dir"/>
+                </not>
+            </and>
+        </condition>
+        <fail message="kernel.prebuilt ist gesetzt, aber release/modules/lib fehlt">
+            <condition>
+                <and>
+                    <isset property="kernel.prebuilt"/>
+                    <isset property="kernel.missing"/>
+                </and>
+            </condition>
+        </fail>
+    </target>
+
+    <target name="-kernel-warn" depends="-kernel-missing" if="kernel.missing">
+        <echo level="warning">cargo (Rust) nicht gefunden: Der FE-Kern für Sandwichstrukturen wird nicht gebaut.</echo>
+    </target>
+
+    <target name="kernel" depends="-kernel-init,-kernel-warn" if="cargo.found" description="Build the native FE kernel for this machine">
+        <exec executable="cargo" dir="kernel" failonerror="true">
+            <arg line="build --release --locked --quiet --target-dir target"/>
+        </exec>
+        <copy todir="release/modules/lib/${kernel.platform}">
+            <fileset dir="kernel/target/release" includes="elamx_sandwich.dll,libelamx_sandwich.so,libelamx_sandwich.dylib"/>
+        </copy>
+    </target>
+
+    <!-- Danach prüft das Harness, ob es den Ordner release gibt -->
+    <target name="-release.dir" depends="kernel,projectized-common.-release.dir"/>
+</project>

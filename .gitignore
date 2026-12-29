@@ -69,3 +69,10 @@
 /Classical_Laminated_Plate_Theory_Plate/nbproject/private/
 /Classical_Laminated_Plate_Theory_LastPlyFailure_UI/build/
 /CarpetPlots/nbproject/private/
+/Sandwich/build/
+/Sandwich/kernel/target/
+# Aus Sandwich/kernel gebaut
+/Sandwich/release/
+/Sandwich/nbproject/private/
+/Sandwich_UI/build/
+/Sandwich_UI/nbproject/private/
