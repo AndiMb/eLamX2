@@ -25,12 +25,17 @@
  */
 package de.elamx.batchrun;
 
+import de.elamx.laminate.eLamXLookup;
+import java.util.concurrent.CountDownLatch;
 import org.openide.LifecycleManager;
 
 /** Merkt sich das Ende der Anwendung, statt die Tests zu beenden. */
 public class TestLifecycle extends LifecycleManager {
 
     static int exits = 0;
+    /** War das Projekt beim Beenden noch als geändert gekennzeichnet? */
+    static volatile boolean modified = false;
+    static volatile CountDownLatch exited = new CountDownLatch(1);
 
     @Override
     public void saveAll() {
@@ -39,5 +44,7 @@ public class TestLifecycle extends LifecycleManager {
     @Override
     public void exit() {
         exits++;
+        modified = eLamXLookup.getDefault().getDataObject().isModified();
+        exited.countDown();
     }
 }

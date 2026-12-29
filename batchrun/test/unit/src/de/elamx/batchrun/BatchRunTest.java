@@ -36,14 +36,19 @@ import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
+import java.awt.EventQueue;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.swing.event.ChangeListener;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
@@ -51,6 +56,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.netbeans.api.sendopts.CommandException;
 import org.netbeans.api.sendopts.CommandLine;
+import org.openide.loaders.DataObject;
 
 public class BatchRunTest {
 
@@ -69,6 +75,8 @@ public class BatchRunTest {
     @Before
     public void resetExits() {
         TestLifecycle.exits = 0;
+        TestLifecycle.modified = false;
+        TestLifecycle.exited = new CountDownLatch(1);
     }
 
     private void run(String... arguments) throws CommandException {
@@ -97,6 +105,34 @@ public class BatchRunTest {
         byte[] hdf5 = Files.readAllBytes(folder.getRoot().toPath().resolve("aus.h5"));
         assertEquals("\u0089HDF\r\n", new String(hdf5, 0, 6, StandardCharsets.ISO_8859_1));
         assertEquals("", errors.toString());
+    }
+
+    /**
+     * Mit einem als geändert gekennzeichneten Projekt fragt eLamX beim Beenden
+     * nach und bleibt im Batchlauf für immer stehen. Der Swing-Thread ist hier
+     * so langsam, dass er die Kennzeichnung erst nach dem Beenden löschen würde.
+     */
+    @Test
+    public void exitsWithUnmodifiedProject() throws Exception {
+        AtomicBoolean wasModified = new AtomicBoolean();
+        ChangeListener slow = e -> {
+            if (EventQueue.isDispatchThread() && DataObject.getRegistry().getModified().length > 0) {
+                wasModified.set(true);
+                try {
+                    TestLifecycle.exited.await(3, TimeUnit.SECONDS);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+        DataObject.getRegistry().addChangeListener(slow);
+        try {
+            runExample("batchexample1.elamx");
+        } finally {
+            DataObject.getRegistry().removeChangeListener(slow);
+        }
+        assertTrue(wasModified.get());
+        assertFalse(TestLifecycle.modified);
     }
 
     @Test
