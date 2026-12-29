@@ -26,217 +26,81 @@
 package de.elamx.welcome;
 
 import de.elamx.utilities.ThemeColors;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
-import java.awt.GridBagConstraints;
-import java.awt.Insets;
-import java.awt.event.ActionEvent;
+import java.awt.FlowLayout;
 import java.awt.event.ActionListener;
-import java.util.Arrays;
 import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
 import javax.swing.JComponent;
-import org.openide.util.ImageUtilities;
+import javax.swing.JPanel;
 
 /**
+ * Startseite mit Kopf, Reitern und dem Inhalt des gewählten Reiters.
  *
  * @author Andreas Hauffe
  */
-public class MainPanel extends javax.swing.JPanel {
-    
+public class MainPanel extends JPanel {
+
     private final JComponent[] tabs;
     private final TabButton[] buttons;
     private final boolean[] tabAdded;
-    private int selTabIndex = -1;
-    private final ImageIcon tudImageIcon, ilrImageIcon;
+    private final CardLayout cards = new CardLayout();
+    private final JPanel contentPanel = new JPanel(cards);
 
-    /**
-     * Creates new form FirstStepsPanel
-     */
     @SuppressWarnings("this-escape")
-    public MainPanel(JComponent ... tabs) {
-        
+    public MainPanel(JComponent... tabs) {
+        super(new BorderLayout());
         this.tabs = tabs;
-        
         tabAdded = new boolean[tabs.length];
-        Arrays.fill(tabAdded, false);
-        
-        ActionListener al = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                TabButton btn = (TabButton) e.getSource();
-                switchTab( btn.getTabIndex() );
-                WelcomeOptions.getDefault().setLastActiveTab( btn.getTabIndex() );
-            }
-        };
-        
         buttons = new TabButton[tabs.length];
-        for( int i=0; i<buttons.length; i++ ) {
-            buttons[i] = new TabButton(tabs[i].getName().toUpperCase(), i);
+
+        Color background = ThemeColors.background(Color.WHITE);
+        setBackground(background);
+        contentPanel.setBackground(background);
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(24, 32, 24, 32));
+
+        JPanel tabButtonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        tabButtonPanel.setBackground(background);
+        tabButtonPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, ThemeColors.background(Constants.GRAY_20)),
+                BorderFactory.createEmptyBorder(8, 32 - TabButton.PADDING, 0, 0)));
+        ActionListener al = e -> {
+            int index = ((TabButton) e.getSource()).getTabIndex();
+            switchTab(index);
+            WelcomeOptions.getDefault().setLastActiveTab(index);
+        };
+        for (int i = 0; i < buttons.length; i++) {
+            buttons[i] = new TabButton(tabs[i].getName(), i);
             buttons[i].addActionListener(al);
+            tabButtonPanel.add(buttons[i]);
         }
-        
-        tudImageIcon = ImageUtilities.loadImageIcon("de/elamx/welcome/resources/TUD_Logo_HKS41_57.svg", false);
-        ilrImageIcon = ImageUtilities.loadImageIcon("de/elamx/welcome/resources/ILRLogo_weiss.svg", false);
-        
-        initComponents();
-        setBorder(BorderFactory.createLineBorder(ThemeColors.background(new Color(204, 204, 204)), 10));
-        tabButtonPanel.setBackground(ThemeColors.background(tabButtonPanel.getBackground()));
-        contentPanel.setBackground(ThemeColors.background(contentPanel.getBackground()));
-        
-        for (TabButton b : buttons) {
-            tabButtonPanel.add(b);
-        }
-        
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(new HeaderPanel(), BorderLayout.CENTER);
+        top.add(tabButtonPanel, BorderLayout.SOUTH);
+        add(top, BorderLayout.NORTH);
+        add(contentPanel, BorderLayout.CENTER);
+
         int activeTabIndex = WelcomeOptions.getDefault().getLastActiveTab();
-        if( WelcomeOptions.getDefault().isSecondStart() && activeTabIndex < 0 ) {
+        if (WelcomeOptions.getDefault().isSecondStart() && activeTabIndex < 0) {
             activeTabIndex = 1;
-            WelcomeOptions.getDefault().setLastActiveTab( 1 );
+            WelcomeOptions.getDefault().setLastActiveTab(1);
         }
-        activeTabIndex = Math.max(0, activeTabIndex);
-        activeTabIndex = Math.min(activeTabIndex, tabs.length-1);
-        buttons[activeTabIndex].setSelected(true);
-        switchTab( activeTabIndex );
+        switchTab(Math.min(Math.max(0, activeTabIndex), tabs.length - 1));
     }
-    
-    private void switchTab( int tabIndex ) {
-        if( !tabAdded[tabIndex] ) {
-            contentPanel.add( tabs[tabIndex], new GridBagConstraints(tabIndex, 0, 1, 1, 1.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.BOTH, new Insets(0,0,0,0), 0, 0) ); //NOI18N
+
+    /** Ein Reiter kommt erst beim ersten Öffnen dazu, vorher lädt er keine Neuigkeiten. */
+    private void switchTab(int tabIndex) {
+        String name = String.valueOf(tabIndex);
+        if (!tabAdded[tabIndex]) {
+            contentPanel.add(tabs[tabIndex], name);
             tabAdded[tabIndex] = true;
         }
-        if( selTabIndex >= 0 ) {
-            buttons[selTabIndex].setSelected(false);
+        for (TabButton button : buttons) {
+            button.setSelected(button.getTabIndex() == tabIndex);
         }
-        JComponent compToShow = tabs[tabIndex];
-        JComponent compToHide = selTabIndex >= 0 ? tabs[selTabIndex] : null;
-        selTabIndex = tabIndex;
-        buttons[selTabIndex].setSelected(true);
-
-        if( null != compToHide )
-            compToHide.setVisible( false );
-        
-        compToShow.setVisible( true );
-        compToShow.requestFocusInWindow();
+        cards.show(contentPanel, name);
+        tabs[tabIndex].requestFocusInWindow();
     }
-
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        headerPanel = new javax.swing.JPanel();
-        logo1 = new Logo("https://tu-dresden.de");
-        logo2 = new Logo("https://tu-dresden.de/mw/ilr/lft");
-        jPanel2 = new javax.swing.JPanel();
-        facultyLabel = new javax.swing.JLabel();
-        instituteLabel = new javax.swing.JLabel();
-        tabButtonPanel = new javax.swing.JPanel();
-        contentPanel = new javax.swing.JPanel();
-
-        setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204), 10));
-
-        headerPanel.setBackground(new java.awt.Color(11, 42, 81));
-        headerPanel.setPreferredSize(new java.awt.Dimension(82, 72));
-
-        logo1.setIcon(tudImageIcon);
-
-        logo2.setForeground(new java.awt.Color(255, 255, 255));
-        logo2.setIcon(ilrImageIcon);
-        org.openide.awt.Mnemonics.setLocalizedText(logo2, org.openide.util.NbBundle.getMessage(MainPanel.class, "MainPanel.logo2.text")); // NOI18N
-        logo2.setFont(new java.awt.Font("Arial", 1, 12)); // NOI18N
-
-        javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
-        headerPanel.setLayout(headerPanelLayout);
-        headerPanelLayout.setHorizontalGroup(
-            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(headerPanelLayout.createSequentialGroup()
-                .addGap(20, 20, 20)
-                .addComponent(logo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(logo2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap())
-        );
-        headerPanelLayout.setVerticalGroup(
-            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(headerPanelLayout.createSequentialGroup()
-                .addGap(20, 20, 20)
-                .addGroup(headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(logo2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(logo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap(38, Short.MAX_VALUE))
-        );
-
-        jPanel2.setBackground(new java.awt.Color(78, 100, 126));
-        jPanel2.setPreferredSize(new java.awt.Dimension(0, 24));
-
-        facultyLabel.setFont(new java.awt.Font("Arial", 1, 12)); // NOI18N
-        facultyLabel.setForeground(new java.awt.Color(255, 255, 255));
-        org.openide.awt.Mnemonics.setLocalizedText(facultyLabel, org.openide.util.NbBundle.getMessage(MainPanel.class, "MainPanel.facultyLabel.text")); // NOI18N
-        facultyLabel.setToolTipText("");
-
-        instituteLabel.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
-        instituteLabel.setForeground(new java.awt.Color(255, 255, 255));
-        org.openide.awt.Mnemonics.setLocalizedText(instituteLabel, org.openide.util.NbBundle.getMessage(MainPanel.class, "MainPanel.instituteLabel.text")); // NOI18N
-
-        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
-        jPanel2.setLayout(jPanel2Layout);
-        jPanel2Layout.setHorizontalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel2Layout.createSequentialGroup()
-                .addGap(67, 67, 67)
-                .addComponent(facultyLabel)
-                .addGap(18, 18, 18)
-                .addComponent(instituteLabel)
-                .addContainerGap(21, Short.MAX_VALUE))
-        );
-        jPanel2Layout.setVerticalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(facultyLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(instituteLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE))
-        );
-
-        tabButtonPanel.setBackground(new java.awt.Color(164, 174, 184));
-        tabButtonPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 5, 1, 1));
-        tabButtonPanel.setPreferredSize(new java.awt.Dimension(0, 32));
-        tabButtonPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 5));
-
-        contentPanel.setBackground(new java.awt.Color(255, 255, 255));
-        contentPanel.setLayout(new java.awt.GridBagLayout());
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(headerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 477, Short.MAX_VALUE)
-            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, 477, Short.MAX_VALUE)
-            .addComponent(tabButtonPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(contentPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, 0)
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, 0)
-                .addComponent(tabButtonPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, 0)
-                .addComponent(contentPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 63, Short.MAX_VALUE))
-        );
-    }// </editor-fold>//GEN-END:initComponents
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JPanel contentPanel;
-    private javax.swing.JLabel facultyLabel;
-    private javax.swing.JPanel headerPanel;
-    private javax.swing.JLabel instituteLabel;
-    private javax.swing.JPanel jPanel2;
-    private de.elamx.welcome.Logo logo1;
-    private de.elamx.welcome.Logo logo2;
-    private javax.swing.JPanel tabButtonPanel;
-    // End of variables declaration//GEN-END:variables
 }

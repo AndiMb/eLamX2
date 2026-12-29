@@ -29,6 +29,7 @@ import de.elamx.utilities.BrowserLauncher;
 import java.awt.Color;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import javax.swing.JEditorPane;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import org.openide.util.Exceptions;
@@ -47,6 +48,8 @@ public class HintsPanel extends ContentPanel {
     public HintsPanel() {
         super(NbBundle.getMessage(HintsPanel.class, "HintsPanel.title"));
         initComponents();
+        hintsPane.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
+        hintsPane.setFont(Constants.regular(Constants.FONT_SIZE + 1));
         hintsPane.addHyperlinkListener(new HyperlinkListener() {
             @Override
             public void hyperlinkUpdate(HyperlinkEvent hle) {

@@ -12,9 +12,9 @@ import os
 
 # Farben mit fester Bedeutung: fib = Fasern und Struktur, res = Harz, red = Lasten und Versagen, green = Hinzufügen
 LIGHT = dict(ink='#37474f', fib='#1e6fc4', fib2='#8dbdf0', res='#ffc247', res2='#ffe2a3', red='#d9363e', green='#2e9b4f',
-             paper='#ffffff', mute='#90a4ae', tint='#dcebfa', metal='#cfd8dc', cut='#ffffff', logo='#0b0b6b', wm='#9a97bb')
+             paper='#ffffff', mute='#90a4ae', tint='#dcebfa', metal='#cfd8dc', cut='#ffffff', logo='#0b0b6b')
 DARK = dict(ink='#cfd8dc', fib='#5aa9f5', fib2='#2f6fb3', res='#e0a030', res2='#8a6726', red='#ff6b70', green='#4fc274',
-            paper='#4b5357', mute='#90a4ae', tint='#35506b', metal='#66747b', cut='#3c3f41', logo='#b9b8ea', wm='#77759a')
+            paper='#4b5357', mute='#90a4ae', tint='#35506b', metal='#66747b', cut='#3c3f41', logo='#b9b8ea')
 W = 2.0  # Strichstärke im Raster 32 x 32
 
 
@@ -380,12 +380,6 @@ def logo(c):
     return group('translate(0 4.6) scale(.0281)', ilr(c['logo'], 76, 44))
 
 
-def background(c):
-    f = c['wm']
-    return (group('translate(16 6) scale(.235)', ilr(f, 28, 30)) + text(150, 238, 22, 'TU Dresden', f)
-            + text(150, 264, 16, 'Lehrstuhl für Luftfahrzeugtechnik', f) + text(150, 289, 16, 'http://tu-dresden.de/mw/ilr/lft', f))
-
-
 # ---- 3D-Ansicht ---------------------------------------------------------------
 def plane(name):
     return lambda c: (arrow(5, 28, 5, 3, c['ink'], 1.8, 8) + arrow(4.1, 27.1, 31, 27.1, c['ink'], 1.8, 8)
@@ -576,7 +570,6 @@ add(gear, OPTIONS + 'core-ui.jar/org/netbeans/core/ui/options/general/generalOpt
 add(window, OPTIONS + 'core-windows.jar/org/netbeans/core/windows/options/appearance32', size=32)
 # Dieses Symbol lädt NetBeans ohne Branding; ein SVG gleichen Namens in einem eigenen Modul hat Vorrang vor dem PNG
 add(misc, MISC, size=32)
-add(background, 'Core/src/de/elamx/core/resources/bg_logo', size=300, box=(300, 300))
 
 for name in ('x-y', 'x-z', 'y-z'):
     add(plane(name.replace('-', '')), V3D + name, size=24)

@@ -42,7 +42,7 @@ public class NewsPanel extends ContentPanel {
     public NewsPanel() {
         super(NbBundle.getMessage(NewsPanel.class, "NewsPanel.title"));
         initComponents();
-        feedPanel.add(new RSSFeedReaderPanel("https://bugs.elamx.de/projects/expandable-laminate-explorer-elamx/news.atom?key=d928b67902d37135cb37bfbcfbbf842b4906addd"), BorderLayout.CENTER);
+        feedPanel.add(new RSSFeedReaderPanel("https://github.com/AndiMb/eLamX2/releases.atom"), BorderLayout.CENTER);
     }
 
     /**
