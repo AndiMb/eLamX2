@@ -35,7 +35,8 @@ import java.util.Comparator;
  */
 public class ELamXObjectUpdateObserver implements Comparator<ELamXObject>{
     
-    private static ELamXObjectUpdateObserver instance = null;
+    // je Thread einer: Optimierungen bauen Laminate im Hintergrund auf, während der Nutzer eingibt
+    private static final ThreadLocal<ELamXObjectUpdateObserver> instance = new ThreadLocal<>();
     
     private ELamXObject source = null;
     
@@ -50,11 +51,11 @@ public class ELamXObjectUpdateObserver implements Comparator<ELamXObject>{
     }
     
     public static void setActual(ELamXObjectUpdateObserver inst){
-        instance = inst;
+        instance.set(inst);
     }
     
     public static ELamXObjectUpdateObserver getActual(){
-        return instance;
+        return instance.get();
     }
     
     public void addELamXObject(ELamXObject eObject){
@@ -62,13 +63,20 @@ public class ELamXObjectUpdateObserver implements Comparator<ELamXObject>{
     }
     
     public void informAllELamXObjects(){
-        Collections.sort(objects, this);
-        for (ELamXObject eLamXObject : objects) {
-            eLamXObject.update();
+        try {
+            Collections.sort(objects, this);
+            for (ELamXObject eLamXObject : objects) {
+                eLamXObject.update();
+            }
+        } finally {
+            // Nach einer Ausnahme würden noch als geändert markierte Objekte nie wieder aktualisiert.
+            for (ELamXObject eLamXObject : objects) {
+                eLamXObject.setChanged(false);
+            }
+            objects.clear();
+            source = null;
+            instance.remove();
         }
-        objects.clear();
-        source = null;
-        instance = null;
     }
 
     @Override
