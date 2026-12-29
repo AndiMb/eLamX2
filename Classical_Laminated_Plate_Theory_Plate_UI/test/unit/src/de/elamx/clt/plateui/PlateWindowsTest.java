@@ -26,6 +26,7 @@
 package de.elamx.clt.plateui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -179,6 +180,7 @@ public class PlateWindowsTest {
         EventQueue.invokeAndWait(() -> window = new CLT_BucklingTopComponent(data));
         calculate(data);
         EventQueue.invokeAndWait(() -> {
+            assertFalse(Double.isNaN(data.getResult().getRefinementChange()));
             eigenvalues().setSelectedIndex(2);
             data.getBucklingInput().setLength(300.0);
             assertEquals(0, eigenvalues().getItemCount());

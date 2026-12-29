@@ -27,6 +27,7 @@ package de.elamx.clt.plate;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
@@ -81,6 +82,28 @@ public class PlateReferenceTest {
         }
         BucklingResult result = Buckling.calc(laminate, new BucklingInput(a, b, -1.0, -0.5, 0.0, new StandardDMatrixServiceImpl(), SS, SS, 8, 8));
         assertEquals(expected, result.getSmallestPositiveEigenValue(), 1e-9 * expected);
+    }
+
+    /** Mit doppelt so vielen Termen nachgerechnet: gleich dem vollen Lösen, null bei einer exakten Lösung. */
+    @Test
+    public void accuracyOfTheBucklingLoad() {
+        CLT_Laminate angle = TestLaminates.carbon(false, 2.0, 45.0);
+        for (double[] load : new double[][]{{-1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {1.0, -0.5, 0.3}}) {
+            for (int bc : new int[]{SS, CC, CF}) {
+                BucklingResult result = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, load[0], load[1], load[2], new StandardDMatrixServiceImpl(), bc, SS, 4, 5));
+                double expected = Buckling.calc(angle, new BucklingInput(500.0, 400.0, load[0], load[1], load[2], new StandardDMatrixServiceImpl(), bc, SS, 8, 10)).getSmallestPositiveEigenValue();
+                assertEquals(8, result.getRefinedM());
+                assertEquals(10, result.getRefinedN());
+                assertEquals(expected, result.getRefinedEigenValue(), 1e-7 * expected);
+                assertEquals(1.0 - expected / result.getSmallestPositiveEigenValue(), result.getRefinementChange(), 1e-7);
+                assertTrue(result.getRefinementChange() > 0.001);
+            }
+        }
+        BucklingInput exact = new BucklingInput(200.0, 200.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), SS, SS, 20, 20);
+        assertEquals(0.0, Buckling.calcWithAccuracy(TestLaminates.isotropic(E, NUE, T, RHO), exact).getRefinementChange(), 1e-7);
+        // Zug beult nicht
+        exact.setNx(1.0);
+        assertTrue(Double.isNaN(Buckling.calcWithAccuracy(TestLaminates.isotropic(E, NUE, T, RHO), exact).getRefinementChange()));
     }
 
     /** Eigenkreisfrequenzen mal a^2*sqrt(rho*t/D) nach Leissa für die quadratische Platte. */

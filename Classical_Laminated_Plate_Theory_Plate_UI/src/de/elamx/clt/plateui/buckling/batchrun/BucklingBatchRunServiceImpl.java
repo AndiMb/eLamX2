@@ -74,7 +74,7 @@ public class BucklingBatchRunServiceImpl implements BatchRunService{
         for (BucklingModuleData data : col){
             BucklingResult result;
             try {
-                result = Buckling.calc(clt_lam, data.getBucklingInput());
+                result = Buckling.calcWithAccuracy(clt_lam, data.getBucklingInput());
             } catch (ArithmeticException ex) {
                 unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
                 continue;

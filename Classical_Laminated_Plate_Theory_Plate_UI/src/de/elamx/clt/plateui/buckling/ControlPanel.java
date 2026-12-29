@@ -117,7 +117,7 @@ public class ControlPanel extends javax.swing.JPanel {
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         if (PlateInputCheck.check(data.getBucklingInput(), calculation.getLaminate())) {
             BucklingInput input = (BucklingInput) data.getBucklingInput().copy();
-            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.bucklingcalc"), laminate -> Buckling.calc(laminate, input));
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.bucklingcalc"), laminate -> Buckling.calcWithAccuracy(laminate, input));
         }
     }//GEN-LAST:event_jButton1ActionPerformed
 

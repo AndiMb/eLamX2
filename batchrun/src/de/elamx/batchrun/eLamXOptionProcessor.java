@@ -40,7 +40,9 @@ import de.elamx.laminate.Material;
 import de.elamx.laminate.eLamXLookup;
 import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
+import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
@@ -74,6 +76,8 @@ import org.openide.util.lookup.ServiceProvider;
  */
 @ServiceProvider(service = OptionProcessor.class)
 public class eLamXOptionProcessor extends OptionProcessor {
+
+    private static final int BUFFER_SIZE = 1 << 16;
 
     private final Option inputOption = Option.requiredArgument('i', "input");
     private final Option outputOption = Option.optionalArgument('o', "output");
@@ -201,7 +205,10 @@ public class eLamXOptionProcessor extends OptionProcessor {
             env.getErrorStream().println(message);
         }
 
-        PrintStream out = outputName == null ? System.out : new PrintStream(getFile(env, outputName), StandardCharsets.UTF_8);
+        // Gepuffert: Ein PrintStream schreibt sonst jede Zahl einzeln
+        PrintStream out = outputName == null
+                ? new PrintStream(new BufferedOutputStream(System.out, BUFFER_SIZE), false, System.out.charset())
+                : new PrintStream(new BufferedOutputStream(new FileOutputStream(getFile(env, outputName)), BUFFER_SIZE), false, StandardCharsets.UTF_8);
         List<String> unsolved;
         try (HDF5Writer hdf5out = hdf5Name == null ? null : openHDF5(getFile(env, hdf5Name))) {
             unsolved = write(inputFile, md5checksum, out, BatchOutputWriter.find(writerServices, outputType), hdf5out, outputType);
@@ -209,7 +216,9 @@ public class eLamXOptionProcessor extends OptionProcessor {
                 throw new IOException(NbBundle.getMessage(eLamXOptionProcessor.class, "Batch.notWritten", outputName));
             }
         } finally {
-            if (out != System.out) {
+            if (outputName == null) {
+                out.flush();
+            } else {
                 out.close();
             }
         }

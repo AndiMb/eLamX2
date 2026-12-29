@@ -1,0 +1,29 @@
+eLamX² is free software under the GNU General Public License, version 3 or
+later (LICENSE.txt). The packages also contain the following software.
+eLamX² ist freie Software unter der GNU General Public License ab Version 3
+(LICENSE.txt). Die Pakete enthalten außerdem die folgende Software.
+
+Component / Bestandteil            License / Lizenz                 Text
+-------------------------------------------------------------------------------
+Apache NetBeans Platform           Apache License 2.0               netbeans/LICENSE.txt
+  with FlatLaf, JNA, JUnit         Apache License 2.0, EPL, MIT,    netbeans/NOTICE.txt
+  and other libraries              BSD (listed per file)            netbeans/licenses/
+OpenJDK (jre)                      GPL 2 with Classpath Exception   folder legal of the jre
+JFreeChart 1.5.6                   LGPL 2.1 or later                LGPL-2.1.txt
+Noto Sans (start page)             SIL Open Font License 1.1        NotoSans-OFL.txt
+Rust packages in the finite        MIT, BSD-2-Clause and others     Rust-crates.txt
+  element kernel, e.g. faer
+
+netbeans/LICENSE.txt describes the whole NetBeans IDE. eLamX² contains only the
+files listed there under platform/.
+netbeans/LICENSE.txt beschreibt die ganze NetBeans-IDE. eLamX² enthält davon nur
+die unter platform/ aufgeführten Dateien.
+
+Source code / Quelltexte:
+  eLamX²       https://github.com/AndiMb/eLamX2
+  JFreeChart   https://github.com/jfree/jfreechart (tag v1.5.6)
+
+JFreeChart is an unmodified separate file (elamx/modules/ext/) and can be
+replaced by another version.
+JFreeChart liegt unverändert als eigene Datei bei (elamx/modules/ext/) und lässt
+sich durch eine andere Fassung ersetzen.

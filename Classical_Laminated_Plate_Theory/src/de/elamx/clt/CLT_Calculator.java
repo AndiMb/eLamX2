@@ -325,6 +325,8 @@ public class CLT_Calculator {
         // Kopieren des Laminats
         Laminat tempLam = new Laminat("", "", false);
         for (Layer lay : lam.getLaminat().getAllLayers()) {
+            // Jede Lage bekommt ein eigenes Material, das Laminat erkennt die Blöcke gleicher Lagen daher nicht
+            double embeddedThickness = lay.getEmbeddedThickness();
             DataLayer layer = new DataLayer(
                     "",
                     "",
@@ -332,7 +334,12 @@ public class CLT_Calculator {
                     lay.getAngle(),
                     lay.getThickness(),
                     lay.getCriterion()
-            );
+            ) {
+                @Override
+                public double getEmbeddedThickness() {
+                    return embeddedThickness;
+                }
+            };
             tempLam.addLayer(layer);
         }
         tempLam.setOffset(lam.getLaminat().getOffset());

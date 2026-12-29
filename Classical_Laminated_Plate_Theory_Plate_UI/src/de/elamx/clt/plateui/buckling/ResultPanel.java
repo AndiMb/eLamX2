@@ -145,6 +145,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         nxLabel = new javax.swing.JLabel();
         nyLabel = new javax.swing.JLabel();
         nxyLabel = new javax.swing.JLabel();
+        accuracyLabel = new javax.swing.JLabel();
 
         setBorder(javax.swing.BorderFactory.createTitledBorder(org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.border.title"))); // NOI18N
 
@@ -187,6 +188,9 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         org.openide.awt.Mnemonics.setLocalizedText(nxyLabel, org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.nxyLabel.text")); // NOI18N
         nxyLabel.setText(DF.format(0.0));
 
+        org.openide.awt.Mnemonics.setLocalizedText(accuracyLabel, org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.accuracyLabel.text")); // NOI18N
+        accuracyLabel.setToolTipText(org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.accuracyLabel.toolTipText")); // NOI18N
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -195,6 +199,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(accuracyLabel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(zScaleSpinner)
@@ -229,6 +234,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                     .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(nxyLabel))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(accuracyLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel5)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(eigenvalueComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -249,6 +256,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     }//GEN-LAST:event_zScaleSpinnerStateChanged
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JLabel accuracyLabel;
     private javax.swing.JComboBox<String> eigenvalueComboBox;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
@@ -281,6 +289,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             nxLabel.setText(" ");
             nyLabel.setText(" ");
             nxyLabel.setText(" ");
+            accuracyLabel.setText(" ");
             eigenvalueComboBox.setModel(new DefaultComboBoxModel<>());
             plate = null;
             // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
@@ -293,6 +302,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 nxLabel.setText(DF.format(ncrit[0]));
                 nyLabel.setText(DF.format(ncrit[1]));
                 nxyLabel.setText(DF.format(ncrit[2]));
+                accuracyLabel.setText(getAccuracy(result));
                 DefaultComboBoxModel<String> cModel = new DefaultComboBoxModel<>();
                 double[] eigenvalues = result.getEigenvalues_();
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
@@ -304,6 +314,18 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             }
             updateView3D(true);
         }
+    }
+
+    /** Um wie viel die Beullast mit mehr Termen sinkt. */
+    private static String getAccuracy(BucklingResult result) {
+        double change = result.getRefinementChange();
+        if (Double.isNaN(change)) {
+            return " ";
+        }
+        DecimalFormat percent = new DecimalFormat("0.0");
+        return NbBundle.getMessage(ResultPanel.class, "ResultPanel.accuracy",
+                result.getRefinedM(), result.getRefinedN(),
+                change < 0.0005 ? "< " + percent.format(0.1) : "\u2212" + percent.format(100.0 * change));
     }
 
     private void updateView3D(boolean reinit) {

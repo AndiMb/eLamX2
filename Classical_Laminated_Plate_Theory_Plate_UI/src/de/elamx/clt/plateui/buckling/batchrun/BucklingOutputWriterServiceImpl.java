@@ -85,6 +85,11 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         out.printf(lo,"  ny_crit  = %17.10E%n"  , ncrit[1]);
         out.printf(lo,"  nxy_crit = %17.10E%n"  , ncrit[2]);
         out.println();
+        if (!Double.isNaN(result.getRefinementChange())) {
+            out.println("Accuracy (the error is at least this large):");
+            out.printf(lo,"  %d x %d terms: critical load %.2f %% lower%n", result.getRefinedM(), result.getRefinedN(), 100.0 * result.getRefinementChange());
+            out.println();
+        }
         double[] eigenvalues = result.getEigenvalues_();
         out.println("Eigenvalues 1 to " + eigenvalues.length);
         for (int ii = 0; ii < eigenvalues.length; ii++) {

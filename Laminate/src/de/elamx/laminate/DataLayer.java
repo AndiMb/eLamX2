@@ -56,6 +56,8 @@ public class DataLayer extends Layer {
     // Flag, ob die Lage oberhalb und unterhalb noch weitere Lagen berührt
     // für Versagenskriterien wichtig!
     private boolean embedded;
+    // Dicke des eingebetteten Blocks gleicher Lagen, vom Laminat gesetzt
+    private double embeddedThickness;
     // Schwacher Listener: Das Material bleibt bestehen, wenn die Lage gelöscht wird
     private PropertyChangeListener materialListener;
 
@@ -223,6 +225,15 @@ public class DataLayer extends Layer {
         boolean oldEmbedded = this.embedded;
         this.embedded = embedded;
         firePropertyChange(PROP_EMBEDDED, oldEmbedded, embedded);
+    }
+
+    @Override
+    public double getEmbeddedThickness() {
+        return embeddedThickness;
+    }
+
+    void setEmbeddedThickness(double embeddedThickness) {
+        this.embeddedThickness = embeddedThickness;
     }
 
     /**

@@ -385,6 +385,7 @@ public class Laminat extends ELamXObject implements PropertyChangeListener, Look
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        groupEqualLayers();
         this.firePropertyChange(PROP_LAYER, null, null);
     }
 
@@ -448,5 +449,44 @@ public class Laminat extends ELamXObject implements PropertyChangeListener, Look
                 i++;
             }    
         }
+        groupEqualLayers();
+    }
+
+    /*
+    * Fasst benachbarte gleiche Lagen zu Blöcken zusammen und teilt den Lagen die Dicke ihres Blocks mit
+    */
+    private void groupEqualLayers() {
+        int size = layers.size();
+        int start = 0;
+        while (start < size) {
+            DataLayer first = layers.get(start);
+            double thickness = first.getThickness();
+            int end = start + 1;
+            while (end < size && isEqual(first, layers.get(end))) {
+                thickness += layers.get(end++).getThickness();
+            }
+            boolean embedded = start > 0;
+            if (end == size) {
+                if (symmetric) {
+                    // Der Block geht über die Symmetrieebene hinweg
+                    thickness *= 2.0;
+                    if (withMiddleLayer) {
+                        thickness -= layers.get(size - 1).getThickness();
+                    }
+                } else {
+                    embedded = false;
+                }
+            }
+            for (int i = start; i < end; i++) {
+                layers.get(i).setEmbeddedThickness(embedded ? thickness : 0.0);
+            }
+            start = end;
+        }
+    }
+
+    private static boolean isEqual(DataLayer a, DataLayer b) {
+        // -90° und 90° sind dieselbe Richtung
+        double difference = Math.abs(a.getAngle() - b.getAngle());
+        return a.getMaterial() == b.getMaterial() && (difference < 1.0E-9 || Math.abs(difference - 180.0) < 1.0E-9);
     }
 }

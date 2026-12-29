@@ -56,6 +56,31 @@ import de.elamx.mathtools.MatrixTools;
  */
 public class Buckling {
 
+    /** Für mehr Terme gibt es keine Integrale der Ansatzfunktionen. */
+    private static final int MAX_TERMS = 40;
+
+    /**
+     * Wie {@link #calc}, rechnet aber den kleinsten positiven Eigenwert mit
+     * doppelt so vielen Termen nach. Der Unterschied zeigt, wie genau das
+     * Ergebnis ist, siehe {@link BucklingResult#getRefinedEigenValue}.
+     */
+    public static BucklingResult calcWithAccuracy(CLT_Laminate laminat, BucklingInput input) {
+        BucklingResult result = calc(laminat, input);
+        int m = Math.max(input.getM(), Math.min(2 * input.getM(), MAX_TERMS));
+        int n = Math.max(input.getN(), Math.min(2 * input.getN(), MAX_TERMS));
+        if (m > input.getM() || n > input.getN()) {
+            double[][] kmat = new double[m * n][m * n];
+            double[][] kgmat = new double[m * n][m * n];
+            fillMatrices(laminat, input, m, n, kmat, kgmat);
+            try {
+                result.setRefinedEigenValue(MatrixTools.getSmallestPositiveEigenValue(kgmat, kmat), m, n);
+            } catch (ArithmeticException ex) {
+                // Das eigentliche Ergebnis gilt trotzdem, nur seine Genauigkeit bleibt offen
+            }
+        }
+        return result;
+    }
+
     /**
      * Diese Methode berechnet für die gegebenen Daten die Eigenwerte und
      * Eigenformen Alle Ergebnisse werden im DataMemory (m, n, Eigenwerte,
@@ -74,6 +99,56 @@ public class Buckling {
         // Anzahl der Ansatzterme in x- und y-Richtung
         int m_ = input.getM();
         int n_ = input.getN();
+
+        // Initialisierung der Matrizen
+        // Achtung: An dieser Stelle wäre in anderen Programmiersprachen ein Nullsetzen
+        // der Matrixeinträge notwendig. Java macht dies intern automatrisch.
+        double[][] kmat = new double[m_ * n_][m_ * n_]; // Steifigkeitsmatrix
+        double[][] kgmat = new double[m_ * n_][m_ * n_]; // geometrische Steifigkeitsmatrix
+
+        fillMatrices(laminat, input, m_, n_, kmat, kgmat);
+
+        // Initialiesierung des Eigenvektorfeldes
+        // m und n werden unabhängig gespeichert, da dies für die 3D-Darstellung
+        // Vorteile bringt
+        int number = m_ * n_;
+        double[][][] eigenvecs = new double[number][m_][n_];
+
+        // Eigener Eigenwertlöser
+        double[] eigenvalues = MatrixTools.getEigenValues(kgmat, kmat, number, m_, n_, eigenvecs);
+
+        // kleinsten positiven eigenwert aus array suchen
+        // initialisieren mit erstem eigenwert
+        if ((m_ * n_) > 0) {
+            double eigvalcrit = eigenvalues[0];
+            //System.out.println(eigvalcrit);
+            // kleinsten positiven eigenwert aus array suchen
+            // Eigenwerte kommen betragsmäßig sortiert aus eigenvaluesCalc
+            // Suche nach erstem positiven Eigenwert
+            for (int ii = 0; ii < eigenvalues.length; ii++) {
+                if (eigenvalues[ii] >= 0) {
+                    eigvalcrit = eigenvalues[ii];
+                    break;
+                }
+            }
+            
+            double[] nveccrit = new double[3];
+
+            nveccrit[0] = eigvalcrit * input.getNx();
+            nveccrit[1] = eigvalcrit * input.getNy();
+            nveccrit[2] = eigvalcrit * input.getNxy();
+
+            result.setN_crit(nveccrit);
+            result.setSmallestPositiveEigenValue(eigvalcrit);
+        }
+
+        result.setEigenForms(eigenvalues, eigenvecs);
+        
+        return result;
+    }
+
+    /** Belegt die Steifigkeitsmatrix und die geometrische Steifigkeitsmatrix für m_ x n_ Terme. */
+    private static void fillMatrices(CLT_Laminate laminat, BucklingInput input, int m_, int n_, double[][] kmat, double[][] kgmat) {
 
         double length = input.getLength();
         double width = input.getWidth();
@@ -134,12 +209,6 @@ public class Buckling {
                 by = new Boundary_SS_200(width, n_);
         }
 
-        // Initialisierung der Matrizen
-        // Achtung: An dieser Stelle wäre in anderen Programmiersprachen ein Nullsetzen
-        // der Matrixeinträge notwendig. Java macht dies intern automatrisch.
-        double[][] kmat = new double[m_ * n_][m_ * n_]; // Steifigkeitsmatrix
-        double[][] kgmat = new double[m_ * n_][m_ * n_]; // geometrische Steifigkeitsmatrix
-
         // Aufruf der Methoden add für Platte, Last zum Füllen von Kmat und Kgmat
         plate_.addStiffness(laminat, kmat, m_, n_, input.getDMatrixService(), bx, by); // fill stiffness matrix from Plate.class
         load_.add(kgmat, m_, n_, bx, by);                  // fill geometric stiffness matrix from Load.class
@@ -157,43 +226,5 @@ public class Buckling {
             }
             stiff.addStiffness(kmat, m_, n_, bx, by);
         }
-
-        // Initialiesierung des Eigenvektorfeldes
-        // m und n werden unabhängig gespeichert, da dies für die 3D-Darstellung
-        // Vorteile bringt
-        int number = m_ * n_;
-        double[][][] eigenvecs = new double[number][m_][n_];
-
-        // Eigener Eigenwertlöser
-        double[] eigenvalues = MatrixTools.getEigenValues(kgmat, kmat, number, m_, n_, eigenvecs);
-
-        // kleinsten positiven eigenwert aus array suchen
-        // initialisieren mit erstem eigenwert
-        if ((m_ * n_) > 0) {
-            double eigvalcrit = eigenvalues[0];
-            //System.out.println(eigvalcrit);
-            // kleinsten positiven eigenwert aus array suchen
-            // Eigenwerte kommen betragsmäßig sortiert aus eigenvaluesCalc
-            // Suche nach erstem positiven Eigenwert
-            for (int ii = 0; ii < eigenvalues.length; ii++) {
-                if (eigenvalues[ii] >= 0) {
-                    eigvalcrit = eigenvalues[ii];
-                    break;
-                }
-            }
-            
-            double[] nveccrit = new double[3];
-
-            nveccrit[0] = eigvalcrit * input.getNx();
-            nveccrit[1] = eigvalcrit * input.getNy();
-            nveccrit[2] = eigvalcrit * input.getNxy();
-
-            result.setN_crit(nveccrit);
-            result.setSmallestPositiveEigenValue(eigvalcrit);
-        }
-
-        result.setEigenForms(eigenvalues, eigenvecs);
-        
-        return result;
     }
 }

@@ -103,17 +103,19 @@ public class AnsysLaRC03 extends Criterion {
         
         /* Unterscheidung der in-situ Festigkeiten in dünne und dicke Schichten 
         Ab hier stehen R_Lis und R_2is stellvertretend für die Festigkeiten der Bruchebene, auch wenn die Schicht nicht eingebettet ist */
-        if (l != null && l.isEmbedded()) {
+        // Gleiche benachbarte Schichten wirken wie eine dickere
+        double thickness = l == null ? 0.0 : l.getEmbeddedThickness();
+        if (thickness > 0.0) {
             // Schicht ist eingebettet -> in-situ Festigkeiten benutzen
-            if (l.getThickness() >= 0.7) {
-                // dicke eingebette Schicht z.B. wenn mehrere Einzelschichten zu einer dickeren Schicht zusammengefasst werden
+            if (thickness >= 0.7) {
+                // dicke eingebette Schicht
                 R_2is = 1.12 * Math.sqrt(2) * material.getRNorTen();
                 R_Lis = Math.sqrt(2) * R_L;
                 g = 1.12 * 1.12 * lam22 / lam44 * (material.getRNorTen() / R_L) * (material.getRNorTen() / R_L);
             } else {
                 // dünne eingebette Schicht
-                R_2is = Math.sqrt((8 * g1c )/ (Math.PI * l.getThickness() *  lam22));
-                R_Lis = Math.sqrt((8 * g2c )/ (Math.PI * l.getThickness() *  lam44));
+                R_2is = Math.sqrt((8 * g1c )/ (Math.PI * thickness *  lam22));
+                R_Lis = Math.sqrt((8 * g2c )/ (Math.PI * thickness *  lam44));
                 g = g1c / g2c;
             }
         } else {

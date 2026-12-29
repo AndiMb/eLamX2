@@ -1,5 +1,0 @@
-Netbeans Platform               = Apache License Version 2.0.
-JFreeChart                      = LGPL
-Noto Sans                       = SIL Open Font License 1.1
-
-Es sollte somit keine Problem bezüglich nicht-quelloffener Software geben
