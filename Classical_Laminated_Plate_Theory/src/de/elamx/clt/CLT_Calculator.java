@@ -455,16 +455,22 @@ public class CLT_Calculator {
                 material.getEnor(),
                 material.getNue12(),
                 material.getG(),
-                0.0,
+                material.getRho(),
                 false);
 
+        mat.setG13(material.getG13());
+        mat.setG23(material.getG23());
+        mat.setAlphaTPar(material.getAlphaTPar());
+        mat.setAlphaTNor(material.getAlphaTNor());
+        mat.setBetaPar(material.getBetaPar());
+        mat.setBetaNor(material.getBetaNor());
         mat.setRNorCom(material.getRNorCom());
         mat.setRNorTen(material.getRNorTen());
         mat.setRParCom(material.getRParCom());
         mat.setRParTen(material.getRParTen());
         mat.setRShear(material.getRShear());
-        for (String key : mat.getAdditionalValueKeySet()) {
-            mat.putAdditionalValue(key, mat.getAdditionalValue(key));
+        for (String key : material.getAdditionalValueKeySet()) {
+            mat.putAdditionalValue(key, material.getAdditionalValue(key));
         }
         return mat;
     }

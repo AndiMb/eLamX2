@@ -73,6 +73,29 @@ public class LastPlyFailureTest {
         checkFirstIteration(laminat);
     }
 
+    @Test
+    public void usesAdditionalValuesOfTheMaterial() {
+        // Die Neigungen und A0 weichen von den Vorgabewerten ab und ändern den Reservefaktor.
+        material.putAdditionalValue(Puck.PSPD, 0.1);
+        material.putAdditionalValue(Puck.PSPZ, 0.6);
+        material.putAdditionalValue(Puck.A0, 0.8);
+        loads.setN_x(100.0);
+        loads.setN_xy(80.0);
+        checkFirstIteration(laminat(0.0, 90.0, 45.0));
+    }
+
+    @Test
+    public void usesExpansionOfTheMaterial() {
+        material.setAlphaTPar(-0.5e-6);
+        material.setAlphaTNor(30.0e-6);
+        material.setBetaPar(1.0e-4);
+        material.setBetaNor(4.0e-3);
+        loads.setN_x(50.0);
+        loads.setDeltaT(-100.0);
+        loads.setDeltaH(0.5);
+        checkFirstIteration(laminat(0.0, 90.0, 45.0));
+    }
+
     // Hilfen
     private Laminat laminat(double... angles) {
         return TestLaminates.laminat(material, angles);
