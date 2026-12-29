@@ -176,6 +176,8 @@
                           <Component id="jLabel3" alignment="0" min="-2" max="-2" attributes="0"/>
                           <Component id="jLabel5" alignment="0" min="-2" max="-2" attributes="0"/>
                           <Component id="jLabel2" alignment="0" min="-2" max="-2" attributes="0"/>
+                          <Component id="jLabel15" alignment="0" min="-2" max="-2" attributes="0"/>
+                          <Component id="jLabel16" alignment="0" min="-2" max="-2" attributes="0"/>
                       </Group>
                       <EmptySpace type="separate" min="-2" max="-2" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
@@ -185,6 +187,8 @@
                           <Component id="nyField" alignment="0" min="-2" max="-2" attributes="0"/>
                           <Component id="nxField" alignment="0" min="-2" max="-2" attributes="0"/>
                           <Component id="nxyField" alignment="0" min="-2" max="-2" attributes="0"/>
+                          <Component id="deltaTField" alignment="0" min="-2" max="-2" attributes="0"/>
+                          <Component id="deltaHField" alignment="0" min="-2" max="-2" attributes="0"/>
                       </Group>
                       <EmptySpace max="32767" attributes="0"/>
                   </Group>
@@ -222,6 +226,16 @@
                       <Group type="103" groupAlignment="3" attributes="0">
                           <Component id="jLabel4" alignment="3" min="-2" max="-2" attributes="0"/>
                           <Component id="mxyField" alignment="3" min="-2" max="-2" attributes="0"/>
+                      </Group>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="3" attributes="0">
+                          <Component id="jLabel15" alignment="3" min="-2" max="-2" attributes="0"/>
+                          <Component id="deltaTField" alignment="3" min="-2" max="-2" attributes="0"/>
+                      </Group>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="3" attributes="0">
+                          <Component id="jLabel16" alignment="3" min="-2" max="-2" attributes="0"/>
+                          <Component id="deltaHField" alignment="3" min="-2" max="-2" attributes="0"/>
                       </Group>
                       <EmptySpace max="32767" attributes="0"/>
                   </Group>
@@ -329,6 +343,46 @@
               <AuxValues>
                 <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JFormattedTextField(df_Forces) {&#xd;&#xa;            @Override&#xd;&#xa;            protected void processFocusEvent(FocusEvent e) {&#xd;&#xa;                super.processFocusEvent(e);&#xd;&#xa;                if (e.isTemporary()) {&#xd;&#xa;                    return;&#xd;&#xa;                }&#xd;&#xa;                SwingUtilities.invokeLater(() -&gt; {&#xd;&#xa;                    selectAll();&#xd;&#xa;                });&#xd;&#xa;            }&#xd;&#xa;        };"/>
                 <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="myField.setValue(data.getLastPlyFailureInput().getLoad().getM_y());&#xd;&#xa;myField.addPropertyChangeListener(&quot;value&quot;, this);"/>
+              </AuxValues>
+            </Component>
+            <Component class="javax.swing.JLabel" name="jLabel15">
+              <Properties>
+                <Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.jLabel15.text" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+                <Property name="toolTipText" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.jLabel15.toolTipText" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JFormattedTextField" name="deltaTField">
+              <Properties>
+                <Property name="columns" type="int" value="8"/>
+                <Property name="horizontalAlignment" type="int" value="4"/>
+              </Properties>
+              <AuxValues>
+                <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JFormattedTextField(df_Temp) {&#xd;&#xa;            @Override&#xd;&#xa;            protected void processFocusEvent(FocusEvent e) {&#xd;&#xa;                super.processFocusEvent(e);&#xd;&#xa;                if (e.isTemporary()) {&#xd;&#xa;                    return;&#xd;&#xa;                }&#xd;&#xa;                SwingUtilities.invokeLater(() -&gt; {&#xd;&#xa;                    selectAll();&#xd;&#xa;                });&#xd;&#xa;            }&#xd;&#xa;        };"/>
+                <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="deltaTField.setValue(data.getLastPlyFailureInput().getLoad().getDeltaT());&#xd;&#xa;deltaTField.addPropertyChangeListener(&quot;value&quot;, this);"/>
+              </AuxValues>
+            </Component>
+            <Component class="javax.swing.JLabel" name="jLabel16">
+              <Properties>
+                <Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.jLabel16.text" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+                <Property name="toolTipText" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.jLabel16.toolTipText" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JFormattedTextField" name="deltaHField">
+              <Properties>
+                <Property name="columns" type="int" value="8"/>
+                <Property name="horizontalAlignment" type="int" value="4"/>
+              </Properties>
+              <AuxValues>
+                <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JFormattedTextField(df_HygTh) {&#xd;&#xa;            @Override&#xd;&#xa;            protected void processFocusEvent(FocusEvent e) {&#xd;&#xa;                super.processFocusEvent(e);&#xd;&#xa;                if (e.isTemporary()) {&#xd;&#xa;                    return;&#xd;&#xa;                }&#xd;&#xa;                SwingUtilities.invokeLater(() -&gt; {&#xd;&#xa;                    selectAll();&#xd;&#xa;                });&#xd;&#xa;            }&#xd;&#xa;        };"/>
+                <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="deltaHField.setValue(data.getLastPlyFailureInput().getLoad().getDeltaH());&#xd;&#xa;deltaHField.addPropertyChangeListener(&quot;value&quot;, this);"/>
               </AuxValues>
             </Component>
           </SubComponents>
@@ -518,6 +572,7 @@
                       <EmptySpace max="-2" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
                           <Component id="DegradeAllOnFibreFailureBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                          <Component id="keepHygrothermalConstantBox" alignment="0" min="-2" max="-2" attributes="0"/>
                           <Group type="102" alignment="0" attributes="0">
                               <EmptySpace min="6" pref="6" max="-2" attributes="0"/>
                               <Group type="103" groupAlignment="0" attributes="0">
@@ -559,6 +614,8 @@
                       </Group>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="DegradeAllOnFibreFailureBox" min="-2" pref="26" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="keepHygrothermalConstantBox" min="-2" pref="26" max="-2" attributes="0"/>
                       <EmptySpace max="32767" attributes="0"/>
                   </Group>
               </Group>
@@ -627,6 +684,22 @@
               <AuxValues>
                 <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JFormattedTextField(df_Strain) {&#xd;&#xa;            @Override&#xd;&#xa;            protected void processFocusEvent(FocusEvent e) {&#xd;&#xa;                super.processFocusEvent(e);&#xd;&#xa;                if (e.isTemporary()) {&#xd;&#xa;                    return;&#xd;&#xa;                }&#xd;&#xa;                SwingUtilities.invokeLater(() -&gt; {&#xd;&#xa;                    selectAll();&#xd;&#xa;                });&#xd;&#xa;            }&#xd;&#xa;        };"/>
                 <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="epscritField.setValue(data.getLastPlyFailureInput().getEpsilon_crit());&#xd;&#xa;epscritField.addPropertyChangeListener(&quot;value&quot;, this);"/>
+              </AuxValues>
+            </Component>
+            <Component class="javax.swing.JCheckBox" name="keepHygrothermalConstantBox">
+              <Properties>
+                <Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.keepHygrothermalConstantBox.text" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+                <Property name="toolTipText" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+                  <ResourceString bundle="de/elamx/clt/calculation/lastplyfailureui/Bundle.properties" key="CLT_LastPlyFailureTopComponent.keepHygrothermalConstantBox.toolTipText" replaceFormat="org.openide.util.NbBundle.getMessage({sourceFileName}.class, &quot;{key}&quot;)"/>
+                </Property>
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="keepHygrothermalConstantBoxActionPerformed"/>
+              </Events>
+              <AuxValues>
+                <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="keepHygrothermalConstantBox.setSelected(data.getLastPlyFailureInput().isKeepHygrothermalConstant());"/>
               </AuxValues>
             </Component>
           </SubComponents>

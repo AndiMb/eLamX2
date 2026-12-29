@@ -26,13 +26,17 @@
 package de.elamx.clt.calculation.calc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Input;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import javax.swing.JCheckBox;
 import javax.swing.JFormattedTextField;
 import org.junit.Test;
+import org.openide.util.NbBundle;
 
 public class CalculationPanelTest {
 
@@ -79,5 +83,27 @@ public class CalculationPanelTest {
         assertEquals(0.5, ((Number) field(panel, "hyg").getValue()).doubleValue(), 0.0);
         assertEquals(20.0, ((Number) field(panel, "temp").getValue()).doubleValue(), 0.0);
         assertEquals(7.0, input.getLoad().getN_x(), 0.0);
+    }
+
+    @Test
+    public void switchAndModelFollowEachOther() throws Exception {
+        onEdt(() -> {
+            JCheckBox box = box(panel);
+            assertFalse(box.isSelected());
+            box.doClick();
+            assertTrue(input.isKeepHygrothermalConstant());
+            input.setKeepHygrothermalConstant(false);
+            assertFalse(box.isSelected());
+        });
+    }
+
+    private static JCheckBox box(Container panel) {
+        String text = NbBundle.getMessage(CalculationPanel.class, "CLT_CalculationPanel.keepHygrothermalConstant.text");
+        for (Component c : panel.getComponents()) {
+            if (c instanceof JCheckBox && text.equals(((JCheckBox) c).getText())) {
+                return (JCheckBox) c;
+            }
+        }
+        throw new AssertionError(text);
     }
 }

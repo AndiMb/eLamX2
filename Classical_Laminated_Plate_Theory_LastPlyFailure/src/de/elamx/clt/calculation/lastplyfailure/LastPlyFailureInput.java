@@ -35,6 +35,8 @@ import java.beans.PropertyChangeSupport;
  */
 public class LastPlyFailureInput {
     
+    public static final String PROP_DELTAT = "deltaT";
+    public static final String PROP_DELTAH = "deltaH";
     public static final String PROP_M_XY = "m_xy";
     public static final String PROP_M_Y = "m_y";
     public static final String PROP_M_X = "m_x";
@@ -45,22 +47,28 @@ public class LastPlyFailureInput {
     public static final String PROP_EPSILON_CRIT = "epsilon_crit";
     public static final String PROP_DEGRADATIONFACTOR = "degradationFactor";
     public static final String PROP_DEGRADEALLONFIBREFAILURE = "degradeAllOnFibreFailure";
+    public static final String PROP_KEEPHYGROTHERMALCONSTANT = "keepHygrothermalConstant";
     
     private double j_a = 1.0;
     private double epsilon_crit = 0.003;
     private double degradationFactor = 0.000001;
     private boolean degradeAllOnFibreFailure = true;
+    private boolean keepHygrothermalConstant = false;
     
     private final Loads load = new Loads(){
 
         @Override
         public void setDeltaH(double deltaH) {
+            double oldDeltaH = getDeltaH();
             super.setDeltaH(deltaH);
+            firePropertyChange(PROP_DELTAH, oldDeltaH, deltaH);
         }
 
         @Override
         public void setDeltaT(double deltaT) {
+            double oldDeltaT = getDeltaT();
             super.setDeltaT(deltaT);
+            firePropertyChange(PROP_DELTAT, oldDeltaT, deltaT);
         }
 
         @Override
@@ -170,6 +178,20 @@ public class LastPlyFailureInput {
         firePropertyChange(PROP_DEGRADEALLONFIBREFAILURE, oldDegradeAllOnFibreFailure, degradeAllOnFibreFailure);
     }
 
+    /**
+     * @return ob die Reservefaktoren nur die mechanische Last steigern, während
+     * &Delta;T und &Delta;H konstant bleiben
+     */
+    public boolean isKeepHygrothermalConstant() {
+        return keepHygrothermalConstant;
+    }
+
+    public void setKeepHygrothermalConstant(boolean keepHygrothermalConstant) {
+        boolean oldKeepHygrothermalConstant = this.keepHygrothermalConstant;
+        this.keepHygrothermalConstant = keepHygrothermalConstant;
+        firePropertyChange(PROP_KEEPHYGROTHERMALCONSTANT, oldKeepHygrothermalConstant, keepHygrothermalConstant);
+    }
+
     public boolean isNotify() {
         return notify;
     }
@@ -222,6 +244,7 @@ public class LastPlyFailureInput {
         dataHolder.setEpsilon_crit(epsilon_crit);
         dataHolder.setDegradationFactor(degradationFactor);
         dataHolder.setDegradeAllOnFibreFailure(degradeAllOnFibreFailure);
+        dataHolder.setKeepHygrothermalConstant(keepHygrothermalConstant);
         
         return dataHolder;
     }

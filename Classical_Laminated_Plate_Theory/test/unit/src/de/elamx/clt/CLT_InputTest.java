@@ -70,6 +70,8 @@ public class CLT_InputTest {
         strains.setKappa_y(0.5);
         strains.setKappa_xy(0.6);
         input.setUseStrains(new boolean[]{true, false, true, false, false, true});
+        assertEquals(false, input.isKeepHygrothermalConstant());
+        input.setKeepHygrothermalConstant(true);
 
         CLT_Input copy = input.copy();
         assertArrayEquals(loads.getForceMomentAsVector(), copy.getLoad().getForceMomentAsVector(), 0.0);
@@ -77,6 +79,7 @@ public class CLT_InputTest {
         assertEquals(8.0, copy.getLoad().getDeltaH(), 0.0);
         assertArrayEquals(strains.getEpsilonKappaAsVector(), copy.getStrains().getEpsilonKappaAsVector(), 0.0);
         assertArrayEquals(input.isUseStrains(), copy.isUseStrains());
+        assertEquals(true, copy.isKeepHygrothermalConstant());
         assertNotSame(input.isUseStrains(), copy.isUseStrains());
     }
 }

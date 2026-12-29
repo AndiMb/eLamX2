@@ -48,7 +48,20 @@ import org.openide.util.NbBundle;
 public class ResultWriter {
 
     public static void writeResults(Writer file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results) throws IOException {
-        writeReport(file, "Calculation", laminate, results, 26, out -> writeLoads(out, loads, strain));
+        writeResults(file, laminate, loads, strain, results, false);
+    }
+
+    /**
+     * @param keepHygrothermalConstant ob die Reservefaktoren nur für die mechanische Last gelten
+     */
+    public static void writeResults(Writer file, Laminat laminate, Loads loads, Strains strain, CLT_LayerResult[] results, boolean keepHygrothermalConstant) throws IOException {
+        writeReport(file, "Calculation", laminate, results, 26, out -> {
+            writeLoads(out, loads, strain);
+            if (keepHygrothermalConstant) {
+                out.println();
+                out.println("RF applies to the mechanical loads only, deltaT and deltac are kept constant.");
+            }
+        });
     }
 
     /**

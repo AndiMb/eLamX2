@@ -78,7 +78,8 @@ public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
                         data.getLastPlyFailureInput().getDegradationFactor(),
                         data.getLastPlyFailureInput().getEpsilon_crit(),
                         data.getLastPlyFailureInput().getJ_a(),
-                        data.getLastPlyFailureInput().isDegradeAllOnFibreFailure()
+                        data.getLastPlyFailureInput().isDegradeAllOnFibreFailure(),
+                        data.getLastPlyFailureInput().isKeepHygrothermalConstant()
                 );
             } catch (ArithmeticException ex) {
                 unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());

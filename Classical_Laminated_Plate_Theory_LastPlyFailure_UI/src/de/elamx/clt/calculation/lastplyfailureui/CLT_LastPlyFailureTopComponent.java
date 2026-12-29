@@ -103,6 +103,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     DecimalFormat df_RF = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
     DecimalFormat df_Strain = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
     DecimalFormat df_Double = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DOUBLE);
+    DecimalFormat df_Temp = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_TEMPERATURE);
+    DecimalFormat df_HygTh = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_HYGROTHERMCOEFF);
     DecimalFormat df_SmallDouble = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_SMALL_DOUBLE);
 
     private final JPopupMenu popupMenu;
@@ -267,6 +269,36 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         };
         myField.setValue(data.getLastPlyFailureInput().getLoad().getM_y());
         myField.addPropertyChangeListener("value", this);
+        jLabel15 = new javax.swing.JLabel();
+        deltaTField = new javax.swing.JFormattedTextField(df_Temp) {
+            @Override
+            protected void processFocusEvent(FocusEvent e) {
+                super.processFocusEvent(e);
+                if (e.isTemporary()) {
+                    return;
+                }
+                SwingUtilities.invokeLater(() -> {
+                    selectAll();
+                });
+            }
+        };
+        deltaTField.setValue(data.getLastPlyFailureInput().getLoad().getDeltaT());
+        deltaTField.addPropertyChangeListener("value", this);
+        jLabel16 = new javax.swing.JLabel();
+        deltaHField = new javax.swing.JFormattedTextField(df_HygTh) {
+            @Override
+            protected void processFocusEvent(FocusEvent e) {
+                super.processFocusEvent(e);
+                if (e.isTemporary()) {
+                    return;
+                }
+                SwingUtilities.invokeLater(() -> {
+                    selectAll();
+                });
+            }
+        };
+        deltaHField.setValue(data.getLastPlyFailureInput().getLoad().getDeltaH());
+        deltaHField.addPropertyChangeListener("value", this);
         calculationButton = new javax.swing.JButton();
         ResultPanel = new javax.swing.JPanel();
         jLabel7 = new javax.swing.JLabel();
@@ -328,6 +360,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         };
         epscritField.setValue(data.getLastPlyFailureInput().getEpsilon_crit());
         epscritField.addPropertyChangeListener("value", this);
+        keepHygrothermalConstantBox = new javax.swing.JCheckBox();
+        keepHygrothermalConstantBox.setSelected(data.getLastPlyFailureInput().isKeepHygrothermalConstant());
 
         org.openide.awt.Mnemonics.setLocalizedText(jLabel12, org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.jLabel12.text")); // NOI18N
 
@@ -383,6 +417,18 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         myField.setColumns(8);
         myField.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
 
+        org.openide.awt.Mnemonics.setLocalizedText(jLabel15, org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.jLabel15.text")); // NOI18N
+        jLabel15.setToolTipText(org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.jLabel15.toolTipText")); // NOI18N
+
+        deltaTField.setColumns(8);
+        deltaTField.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+
+        org.openide.awt.Mnemonics.setLocalizedText(jLabel16, org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.jLabel16.text")); // NOI18N
+        jLabel16.setToolTipText(org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.jLabel16.toolTipText")); // NOI18N
+
+        deltaHField.setColumns(8);
+        deltaHField.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+
         javax.swing.GroupLayout inputPanelLayout = new javax.swing.GroupLayout(inputPanel);
         inputPanel.setLayout(inputPanelLayout);
         inputPanelLayout.setHorizontalGroup(
@@ -395,7 +441,9 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                     .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel16, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(18, 18, 18)
                 .addGroup(inputPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(mxyField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -403,7 +451,9 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                     .addComponent(myField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(nyField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(nxField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(nxyField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(nxyField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(deltaTField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(deltaHField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         inputPanelLayout.setVerticalGroup(
@@ -433,6 +483,14 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                 .addGroup(inputPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(mxyField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(inputPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(deltaTField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(inputPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel16, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(deltaHField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
@@ -555,6 +613,14 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         epscritField.setColumns(8);
         epscritField.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
 
+        org.openide.awt.Mnemonics.setLocalizedText(keepHygrothermalConstantBox, org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.keepHygrothermalConstantBox.text")); // NOI18N
+        keepHygrothermalConstantBox.setToolTipText(org.openide.util.NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.keepHygrothermalConstantBox.toolTipText")); // NOI18N
+        keepHygrothermalConstantBox.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                keepHygrothermalConstantBoxActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
@@ -563,6 +629,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                 .addContainerGap()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(DegradeAllOnFibreFailureBox)
+                    .addComponent(keepHygrothermalConstantBox)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGap(6, 6, 6)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -594,6 +661,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                     .addComponent(epscritField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(DegradeAllOnFibreFailureBox, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(keepHygrothermalConstantBox, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
@@ -671,6 +740,11 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         resetResultView();
     }//GEN-LAST:event_DegradeAllOnFibreFailureBoxActionPerformed
 
+    private void keepHygrothermalConstantBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_keepHygrothermalConstantBoxActionPerformed
+        data.getLastPlyFailureInput().setKeepHygrothermalConstant(keepHygrothermalConstantBox.isSelected());
+        resetResultView();
+    }//GEN-LAST:event_keepHygrothermalConstantBoxActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JCheckBox DegradeAllOnFibreFailureBox;
     private javax.swing.JTextField RFminField;
@@ -678,6 +752,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private javax.swing.JButton calculationButton;
     private javax.swing.JPanel chartHolderPanel;
     private javax.swing.JFormattedTextField degradFactorField;
+    private javax.swing.JFormattedTextField deltaHField;
+    private javax.swing.JFormattedTextField deltaTField;
     private javax.swing.JFormattedTextField epscritField;
     private javax.swing.JTextField failureTypeField;
     private javax.swing.JPanel inputPanel;
@@ -689,6 +765,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
+    private javax.swing.JLabel jLabel15;
+    private javax.swing.JLabel jLabel16;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -700,6 +778,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JFormattedTextField jaField;
+    private javax.swing.JCheckBox keepHygrothermalConstantBox;
     private javax.swing.JTextField layerNumberField;
     private javax.swing.JFormattedTextField mxField;
     private javax.swing.JFormattedTextField mxyField;
@@ -836,6 +915,10 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
                 data.getLastPlyFailureInput().getLoad().setM_y(((Number) myField.getValue()).doubleValue());
             } else if (evt.getSource() == mxyField) {
                 data.getLastPlyFailureInput().getLoad().setM_xy(((Number) mxyField.getValue()).doubleValue());
+            } else if (evt.getSource() == deltaTField) {
+                data.getLastPlyFailureInput().getLoad().setDeltaT(((Number) deltaTField.getValue()).doubleValue());
+            } else if (evt.getSource() == deltaHField) {
+                data.getLastPlyFailureInput().getLoad().setDeltaH(((Number) deltaHField.getValue()).doubleValue());
             } else if (evt.getSource() == jaField) {
                 data.getLastPlyFailureInput().setJ_a(((Number) jaField.getValue()).doubleValue());
             } else if (evt.getSource() == degradFactorField) {

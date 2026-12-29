@@ -42,11 +42,12 @@ public class LastPlyFailureInputTest {
     public void copyHasAllProperties() throws Exception {
         LastPlyFailureInput input = new LastPlyFailureInput();
         input.setDegradeAllOnFibreFailure(false);
+        input.setKeepHygrothermalConstant(true);
         setNumbers(input);
         setNumbers(input.getLoad());
 
         LastPlyFailureInput copy = input.copy();
-        assertEquals(4, checkProperties(input, copy) - 1);     // dazu notify
+        assertEquals(5, checkProperties(input, copy) - 1);     // dazu notify
         assertEquals(8, checkProperties(input.getLoad(), copy.getLoad()));
         assertArrayEquals(input.isUseStrains(), copy.isUseStrains());
     }

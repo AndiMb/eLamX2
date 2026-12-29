@@ -49,6 +49,7 @@ public class CLT_Input{
     public static final String PROP_GAMMA_XY = "gamma_xy";
     public static final String PROP_EPSILON_Y = "epsilon_y";
     public static final String PROP_EPSILON_X = "epsilon_x";
+    public static final String PROP_KEEPHYGROTHERMALCONSTANT = "keepHygrothermalConstant";
     
     private final Loads load = new Loads(){
 
@@ -164,6 +165,7 @@ public class CLT_Input{
     private boolean notify = true;
     private boolean[] useStrains = new boolean[6];
     public static final String PROP_USESTRAINS = "useStrains";
+    private boolean keepHygrothermalConstant = false;
 
     public Loads getLoad() {
         return load;
@@ -224,6 +226,20 @@ public class CLT_Input{
         fireIndexedPropertyChange(PROP_USESTRAINS, index, oldUseStrains, newUseStrains);
     }
 
+    /**
+     * @return ob der Reservefaktor nur die mechanische Last steigert, während
+     * &Delta;T und &Delta;H konstant bleiben
+     */
+    public boolean isKeepHygrothermalConstant() {
+        return keepHygrothermalConstant;
+    }
+
+    public void setKeepHygrothermalConstant(boolean keepHygrothermalConstant) {
+        boolean oldKeepHygrothermalConstant = this.keepHygrothermalConstant;
+        this.keepHygrothermalConstant = keepHygrothermalConstant;
+        firePropertyChange(PROP_KEEPHYGROTHERMALCONSTANT, oldKeepHygrothermalConstant, keepHygrothermalConstant);
+    }
+
     @SuppressWarnings("this-escape")
     private transient final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
@@ -281,6 +297,7 @@ public class CLT_Input{
         System.arraycopy(useStrains, 0, copyUseStrains, 0, useStrains.length);
         
         dataHolder.setUseStrains(copyUseStrains);
+        dataHolder.setKeepHygrothermalConstant(keepHygrothermalConstant);
         
         return dataHolder;
     }

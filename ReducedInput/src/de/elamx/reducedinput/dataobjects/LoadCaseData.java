@@ -40,6 +40,7 @@ public class LoadCaseData extends ReducedInputDataObject {
     private Double delta_t;
     private Double delta_h;
     private Double ul_factor;
+    private boolean keepHygrothermalConstant = false;
 
     public LoadCaseData(String name) {
         super(name);
@@ -115,6 +116,14 @@ public class LoadCaseData extends ReducedInputDataObject {
 
     public void setUl_factor(Double ul_factor) {
         this.ul_factor = ul_factor;
+    }
+
+    public boolean isKeepHygrothermalConstant() {
+        return keepHygrothermalConstant;
+    }
+
+    public void setKeepHygrothermalConstant(boolean keepHygrothermalConstant) {
+        this.keepHygrothermalConstant = keepHygrothermalConstant;
     }
 
 }

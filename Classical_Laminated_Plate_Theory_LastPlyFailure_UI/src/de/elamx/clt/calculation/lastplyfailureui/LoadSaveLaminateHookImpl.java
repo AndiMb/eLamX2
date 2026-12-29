@@ -49,6 +49,9 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     private static final String DEGRADEALLONFIBREFAILURE_TAG = "degradeAllOnFibreFailure";
     private static final String EPSILON_CRIT_TAG = "epsilon_crit";
     private static final String J_A_TAG = "j_a";
+    private static final String DELTAT_TAG = "deltat";
+    private static final String DELTAH_TAG = "deltah";
+    private static final String KEEPHYGROTHERMALCONSTANT_TAG = "keepHygrothermalConstant";
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
@@ -77,6 +80,9 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         input.setDegradeAllOnFibreFailure(XmlValues.getBoolean(LastPlyFailureElement, DEGRADEALLONFIBREFAILURE_TAG, false));
         input.setEpsilon_crit(XmlValues.getDouble(LastPlyFailureElement, EPSILON_CRIT_TAG));
         input.setJ_a(XmlValues.getDouble(LastPlyFailureElement, J_A_TAG));
+        input.getLoad().setDeltaT(XmlValues.getDouble(LastPlyFailureElement, DELTAT_TAG, 0.0));
+        input.getLoad().setDeltaH(XmlValues.getDouble(LastPlyFailureElement, DELTAH_TAG, 0.0));
+        input.setKeepHygrothermalConstant(XmlValues.getBoolean(LastPlyFailureElement, KEEPHYGROTHERMALCONSTANT_TAG, false));
 
         return input;
     }
@@ -108,5 +114,15 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         XmlValues.add(doc, dataElement, DEGRADEALLONFIBREFAILURE_TAG, input.isDegradeAllOnFibreFailure());
         XmlValues.add(doc, dataElement, EPSILON_CRIT_TAG, input.getEpsilon_crit());
         XmlValues.add(doc, dataElement, J_A_TAG, input.getJ_a());
+        // Nur abweichend von der Vorgabe, sonst bleibt die Datei wie bei älteren Versionen
+        if (input.getLoad().getDeltaT() != 0.0) {
+            XmlValues.add(doc, dataElement, DELTAT_TAG, input.getLoad().getDeltaT());
+        }
+        if (input.getLoad().getDeltaH() != 0.0) {
+            XmlValues.add(doc, dataElement, DELTAH_TAG, input.getLoad().getDeltaH());
+        }
+        if (input.isKeepHygrothermalConstant()) {
+            XmlValues.add(doc, dataElement, KEEPHYGROTHERMALCONSTANT_TAG, true);
+        }
     }
 }

@@ -27,6 +27,7 @@ package de.elamx.batchrun;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
@@ -175,6 +176,36 @@ public class BatchRunTest {
         }
         assertEquals(iterations, count(text, "*Iteration "));
         assertEquals(iterations, count(hdf5, "iteration result"));
+    }
+
+    @Test
+    public void namesReserveFactorsOfTheMechanicalLoads() throws Exception {
+        String note = "RF applies to the mechanical loads only";
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath())
+                .replaceAll("<deltat>.*?</deltat>", "<deltat>-20.0</deltat>")
+                .replaceAll("<lastplyfailure [^>]*>", "$0<deltat>-20.0</deltat>");
+        String[] texts = new String[2];
+        for (int ii = 0; ii < 2; ii++) {
+            File input = folder.newFile("eingabe" + ii + ".elamx");
+            Files.writeString(input.toPath(), ii == 0 ? xml : xml.replaceAll("</deltat>", "$0<keepHygrothermalConstant>true</keepHygrothermalConstant>"));
+            run("-i" + input, "-oaus.txt", "-haus.h5");
+            texts[ii] = Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+        }
+        assertEquals(0, count(texts[0], note));
+        int calculations = count(xml, "<calculation ");
+        assertTrue(calculations > 0);
+        assertEquals(calculations + 2, count(texts[1], note));
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        // Die Eingabedatei steht als Text mit darin, je Berechnung mit zwei Tags
+        assertEquals(3 * (calculations + 2), count(hdf5, "keepHygrothermalConstant"));
+        // Die Spannungen bleiben, die Reservefaktoren ändern sich
+        String[] rows = new String[2];
+        for (int ii = 0; ii < 2; ii++) {
+            rows[ii] = texts[ii].lines().filter(line -> line.contains(" upper ")).findFirst().orElseThrow();
+        }
+        int rf = rows[0].lastIndexOf(' ');
+        assertEquals(rows[0].substring(0, rf), rows[1].substring(0, rf));
+        assertNotEquals(rows[0], rows[1]);
     }
 
     @Test

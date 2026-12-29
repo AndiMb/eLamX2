@@ -72,6 +72,13 @@ public class LastPlyFailureOutputWriterServiceImpl implements LastPlyFailureOutp
         out.println();
         out.println("Reserve Factors :");
         out.println();
+        if (data.getLastPlyFailureInput().isKeepHygrothermalConstant()) {
+            out.println("  RF applies to the mechanical loads only, deltaT and deltac are kept constant.");
+            out.println();
+            out.printf(lo, "  deltaT               = %-17.10E%n", data.getLastPlyFailureInput().getLoad().getDeltaT());
+            out.printf(lo, "  deltac               = %-17.10E %s%n", data.getLastPlyFailureInput().getLoad().getDeltaH(), "%");
+            out.println();
+        }
         if (result.getRf_first_epsilon() != null) {
             out.printf(lo, "  RF_epsilon           = %-17.10E%n", result.getRf_first_epsilon());
             out.printf(lo, "  RF_epsilon at iter.  = " + result.getIter_first_epsilon());

@@ -26,9 +26,13 @@
 package de.elamx.batchrun;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.calculation.CalculationModuleData;
+import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
+import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.ProjectOpener;
 import de.elamx.filesupport.ProjectXml;
@@ -182,6 +186,23 @@ public class ProjectFileTest {
     @Test
     public void allKindsOfCalculationsSurvive() throws Exception {
         assertSurvives(all);
+    }
+
+    /** Ohne den Schalter bleibt die Datei wie bisher, das prüft {@link #allKindsOfCalculationsSurvive}. */
+    @Test
+    public void constantTemperatureAndMoistureSurvive() throws Exception {
+        String flag = "<keepHygrothermalConstant>true</keepHygrothermalConstant>";
+        assertSurvives(all.replaceAll("</deltah>", "$0" + flag)
+                .replaceAll("<lastplyfailure [^>]*>", "$0<deltat>-40.0</deltat><deltah>0.25</deltah>" + flag));
+        LastPlyFailureInput input = eLamXLookup.getDefault().lookup(Laminat.class).getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput();
+        assertEquals(-40.0, input.getLoad().getDeltaT(), 0.0);
+        assertEquals(0.25, input.getLoad().getDeltaH(), 0.0);
+        assertTrue(input.isKeepHygrothermalConstant());
+
+        open(all);
+        Laminat laminate = eLamXLookup.getDefault().lookup(Laminat.class);
+        assertFalse(laminate.getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput().isKeepHygrothermalConstant());
+        assertFalse(laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
     }
 
     @Test

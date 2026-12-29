@@ -95,6 +95,10 @@ public class CalculationOutputWriterServiceImpl implements CalculationOutputWrit
         out.println();
         out.println("Local layer results :");
         out.println();
+        if (data.getDataHolder().isKeepHygrothermalConstant()) {
+            out.println("RF applies to the mechanical loads only, deltaT and deltac are kept constant.");
+            out.println();
+        }
 
         out.println("  No.      zmi                 s11          s22          s12          e11          e22          e12          RF");
         double[] str, eps;
