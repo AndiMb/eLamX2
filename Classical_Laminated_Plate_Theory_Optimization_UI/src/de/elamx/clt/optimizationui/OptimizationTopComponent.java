@@ -43,8 +43,6 @@ import java.beans.PropertyChangeListener;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
@@ -80,7 +78,6 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
     private static final RequestProcessor RP = new RequestProcessor("Interruptible", 1, true);
     private volatile RequestProcessor.Task last;
 
-    public final static Set<OptimizationModuleData> uniqueOptimizationModuleData = new HashSet<OptimizationModuleData>();
 
     private NumberFormat thicknessFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
     private NumberFormat angleFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
@@ -516,7 +513,6 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         result.removeLookupListener(this);
         data.getOptimizationInput().removePropertyChangeListener(this);
         data.removePropertyChangeListener(this);
-        uniqueOptimizationModuleData.remove(data);
     }
 
     void writeProperties(java.util.Properties p) {

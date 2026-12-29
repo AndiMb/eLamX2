@@ -39,7 +39,7 @@ import org.openide.awt.ActionRegistration;
  * @author Andreas Hauffe
  */
 @ActionID(category = "Lastplyfailure",
-id = "e.elamx.clt.calculation.lastplyfailureui.actions.DeleteLastPlyFailureAction")
+id = "de.elamx.clt.calculation.lastplyfailureui.actions.DeleteLastPlyFailureAction")
 @ActionRegistration(iconBase = "de/elamx/clt/calculation/lastplyfailureui/resources/LastPlyFailureAnalysis.png",
 displayName = "#CTL_DeleteCLT_LastPlyFailureAction")
 @ActionReferences({@ActionReference(path = "eLamXActions/Lastplyfailure", position = 350)})

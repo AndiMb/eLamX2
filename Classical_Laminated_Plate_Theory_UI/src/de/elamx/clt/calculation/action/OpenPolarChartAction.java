@@ -26,6 +26,7 @@
 package de.elamx.clt.calculation.action;
 
 import de.elamx.clt.calculation.polar.CLT_PolarChartTopComponent;
+import de.elamx.core.OpenWindows;
 import de.elamx.laminate.Laminat;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -33,7 +34,6 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
 
 @ActionID(category = "Laminate",
 id = "de.elamx.clt.calculation.OpenPolarChartAction")
@@ -53,16 +53,10 @@ public final class OpenPolarChartAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_PolarChartTopComponent.uniqueLaminates.add(context)) {
+        if (!OpenWindows.activate(CLT_PolarChartTopComponent.class, Laminat.class, context)) {
             CLT_PolarChartTopComponent letc = new CLT_PolarChartTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
-                if (tc instanceof CLT_PolarChartTopComponent && tc.getLookup().lookup(Laminat.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

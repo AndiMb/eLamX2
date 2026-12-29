@@ -41,8 +41,6 @@ import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.Set;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartUtils;
@@ -74,7 +72,6 @@ import org.openide.windows.TopComponent;
 )
 public final class MaterialCarpetPlotTopComponent extends TopComponent implements PropertyChangeListener, LookupListener {
 
-    public final static Set<LayerMaterial> uniqueLaminates = new HashSet<LayerMaterial>();
     private final LayerMaterial material;
     private final Lookup.Result<LayerMaterial> materialResult;
     private XYSeriesCollection dataset = null;
@@ -204,7 +201,6 @@ public final class MaterialCarpetPlotTopComponent extends TopComponent implement
 
     @Override
     public void componentClosed() {
-        uniqueLaminates.remove(material);
         material.removePropertyChangeListener(this);
         materialResult.removeLookupListener(this);
     }

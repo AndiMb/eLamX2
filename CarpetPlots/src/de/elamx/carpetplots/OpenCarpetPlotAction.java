@@ -25,6 +25,7 @@
  */
 package de.elamx.carpetplots;
 
+import de.elamx.core.OpenWindows;
 import de.elamx.laminate.LayerMaterial;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -32,7 +33,6 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
 
 @ActionID(category = "Material",
 id = "de.elamx.carpetplots.OpenCarpetPlotAction")
@@ -52,16 +52,10 @@ public final class OpenCarpetPlotAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (MaterialCarpetPlotTopComponent.uniqueLaminates.add(context)) {
+        if (!OpenWindows.activate(MaterialCarpetPlotTopComponent.class, LayerMaterial.class, context)) {
             MaterialCarpetPlotTopComponent letc = new MaterialCarpetPlotTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
-                if (tc instanceof MaterialCarpetPlotTopComponent && tc.getLookup().lookup(LayerMaterial.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

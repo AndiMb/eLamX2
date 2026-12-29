@@ -54,8 +54,6 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import javax.swing.Action;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -98,7 +96,6 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private final LastPlyFailureModuleData data;
     private final CLT_Laminate clt_lam;
     private final Lookup.Result<LastPlyFailureModuleData> result;
-    public final static Set<LastPlyFailureModuleData> uniqueLastPlyFailureData = new HashSet<>();
     private CLT_LastPlyFailureResult lpfResult = null;
     private CLT_LayerResult[] actLayerResults;
     private int actualIterationNumber = 0;
@@ -758,7 +755,6 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         data.getLaminat().removePropertyChangeListener(this);
         data.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
-        uniqueLastPlyFailureData.remove(data);
     }
 
     @Override
