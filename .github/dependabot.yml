@@ -1,4 +1,4 @@
-# Hält die per Commit-SHA festgelegten Actions aktuell
+# Hält die per Commit-SHA festgelegten Actions und die Pakete des FE-Kerns aktuell
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,4 +9,11 @@ updates:
       interval: weekly
     groups:
       actions:
+        patterns: ['*']
+  - package-ecosystem: cargo
+    directory: /Sandwich/kernel
+    schedule:
+      interval: monthly
+    groups:
+      cargo:
         patterns: ['*']

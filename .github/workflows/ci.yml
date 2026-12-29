@@ -1,4 +1,4 @@
-# Test -> Pakete bauen und starten -> veröffentlichen
+# FE-Kern bauen -> Test -> Pakete bauen und starten -> veröffentlichen
 #
 # Pull Request:           nur testen und bauen
 # master, wöchentlich:    zusätzlich Nightly-Release ersetzen
@@ -22,8 +22,68 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Der Mac-Kern entsteht unter Linux, weil GitHub oft keinen Mac frei hat
+  kernel:
+    name: FE-Kern ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, targets: x86_64-pc-windows-msvc }
+          - { name: linux-macos, os: ubuntu-latest, targets: 'x86_64-unknown-linux-gnu,aarch64-apple-darwin' }
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.0
+    defaults:
+      run:
+        shell: bash
+        working-directory: Sandwich/kernel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target ${{ matrix.targets }} --no-self-update
+
+      - name: Tests
+        run: cargo test --release --locked
+
+      - name: Windows
+        if: runner.os == 'Windows'
+        run: |
+          cargo build --release --locked
+          lib=../release/modules/lib
+          mkdir -p "$lib/windows-x64"
+          cp target/release/elamx_sandwich.dll "$lib/windows-x64/"
+
+      # glibc 2.17: läuft auch auf älteren Linux-Systemen. Der Mac verlangt eine Signatur, strip würde sie ungültig machen.
+      - name: Linux und macOS
+        if: runner.os == 'Linux'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          . "$RUNNER_TEMP/zig/bin/activate"
+          pip install -q --only-binary :all: --require-hashes -r ../../.github/kernel-requirements.txt
+          cargo zigbuild --release --locked --target x86_64-unknown-linux-gnu.2.17
+          CARGO_PROFILE_RELEASE_STRIP=false cargo zigbuild --release --locked --target aarch64-apple-darwin
+          lib=../release/modules/lib
+          mkdir -p "$lib/linux-x64" "$lib/macos-arm64"
+          cp target/x86_64-unknown-linux-gnu/release/libelamx_sandwich.so "$lib/linux-x64/"
+          cp target/aarch64-apple-darwin/release/libelamx_sandwich.dylib "$lib/macos-arm64/"
+          file "$lib"/*/*
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kern-${{ matrix.name }}
+          path: Sandwich/release/modules/lib
+          if-no-files-found: error
+          retention-days: 7
+
   test:
     name: Test
+    needs: kernel
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -45,9 +105,16 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: FE-Kern übernehmen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kern-*
+          path: Sandwich/release/modules/lib
+          merge-multiple: true
+
       # Ohne die Property meldet Ant auch bei fehlgeschlagenen Tests Erfolg
       - name: Tests
-        run: ant $ANT_ARGS -Dcontinue.after.failing.tests=false test
+        run: ant $ANT_ARGS -Dkernel.prebuilt=true -Dcontinue.after.failing.tests=false test
 
       - name: Testberichte
         if: failure()
@@ -83,6 +150,13 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: FE-Kern übernehmen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kern-*
+          path: Sandwich/release/modules/lib
+          merge-multiple: true
+
       - name: Java-Module für macOS laden
         if: matrix.name == 'macos'
         run: |
@@ -90,7 +164,7 @@ jobs:
           echo "ANT_ARGS=$ANT_ARGS -Djlink.jmods=$RUNNER_TEMP/jmods" >> "$GITHUB_ENV"
 
       - name: Bauen
-        run: ant $ANT_ARGS ${{ matrix.target }}
+        run: ant $ANT_ARGS -Dkernel.prebuilt=true ${{ matrix.target }}
 
       - name: Mac-ZIP prüfen
         if: matrix.name == 'macos'
@@ -99,6 +173,7 @@ jobs:
           test -x smoke/elamx/bin/elamx
           test -x smoke/elamx/jre/bin/java
           file smoke/elamx/jre/bin/java | tee /dev/stderr | grep -q 'Mach-O 64-bit arm64'
+          test -f smoke/elamx/elamx/modules/lib/macos-arm64/libelamx_sandwich.dylib
 
       - name: ZIP starten
         if: matrix.name != 'macos'
@@ -133,7 +208,7 @@ jobs:
       # Module (NBM) für das Update-Center im Programm, siehe README
       - name: Update-Pakete bauen
         if: matrix.name == 'linux'
-        run: ant $ANT_ARGS update-center
+        run: ant $ANT_ARGS -Dkernel.prebuilt=true update-center
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'linux'

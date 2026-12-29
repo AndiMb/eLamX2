@@ -18,9 +18,11 @@ fi
 
 work="$(mktemp -d)"
 input="$PWD/Example_Files/batchexample1.elamx"
+sandwich="$PWD/Example_Files/sandwichexample1.elamx"
 if command -v cygpath > /dev/null; then
   work="$(cygpath -m "$work")"
   input="$(cygpath -m "$input")"
+  sandwich="$(cygpath -m "$sandwich")"
 fi
 "$launcher" --userdir "$work/userdir" --nosplash --nogui -J-Djava.awt.headless=true \
   "-i$input" "-o$work/result.txt" "-h$work/result.h5" < /dev/null
@@ -37,3 +39,12 @@ if [ "$(head -c 4 "$work/result.h5" | tail -c 3)" != "HDF" ]; then
   exit 1
 fi
 echo "Start und Berechnung in Ordnung ($lines Zeilen)"
+
+# Der FE-Kern ist eine eigene Bibliothek je Betriebssystem
+"$launcher" --userdir "$work/userdir" --nosplash --nogui -J-Djava.awt.headless=true \
+  "-i$sandwich" "-o$work/sandwich.txt" < /dev/null
+if [ "$(grep -c '^  deflection ' "$work/sandwich.txt")" -ne 2 ]; then
+  echo "::error::Der FE-Kern für Sandwichstrukturen rechnet nicht"
+  exit 1
+fi
+echo "FE-Kern in Ordnung"
