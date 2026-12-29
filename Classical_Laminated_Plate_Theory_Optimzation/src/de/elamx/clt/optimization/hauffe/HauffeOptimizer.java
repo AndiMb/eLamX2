@@ -50,7 +50,7 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = Optimizer.class)
 public class HauffeOptimizer extends Optimizer {
 
-    private static final OptimizationParameter params = new OptimizationParameter();
+    private final OptimizationParameter params = new OptimizationParameter();
 
     public HauffeOptimizer() {
         this(null);
@@ -95,16 +95,18 @@ public class HauffeOptimizer extends Optimizer {
         laminat.setSymmetric(isSymmetricLaminateNeeded || input.isSymmetricLaminat());
 
         double minResFac = 0.0;
+        LayerLimit limit = new LayerLimit();
         while (minResFac < 1.0) {
             laminat.addLayer(superLayer.getCopyWithoutListeners(superLayer.getAngle()));
 
-            minResFac = Double.MAX_VALUE;
-            for (MinimalReserveFactorCalculator calcs : calculators) {
-                minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-                numberOfConstraintEvals++;
-            }
+            minResFac = getMinimalReserveFactor(laminat);
+            numberOfConstraintEvals += calculators.size();
 
             numberOfCheckedLaminates++;
+            
+            if (minResFac < 1.0) {
+                limit.check(laminat.getNumberofLayers(), minResFac);
+            }
         }
 
         params.setMinLayerNum(laminat.getLayers().size() - 1);
@@ -148,8 +150,6 @@ public class HauffeOptimizer extends Optimizer {
         int generationOhneAenderung = 0;
         Individuum oldBestIndiv = eltern[0];
         for (int ii = 0; ii < params.getMaxGenerations(); ii++) {
-            
-            if (Thread.interrupted ()) return null;
             
             GEP.mutation(params, eltern, kinder, 0, 19, angles);
             GEP.onePointCrossover(eltern, kinder, 20, 29);
@@ -238,10 +238,7 @@ public class HauffeOptimizer extends Optimizer {
 
         Laminat laminat = IndividuumToLaminat(indiv, baseLayer, isSymmetryNeeded);
 
-        double minResFac = Double.MAX_VALUE;
-        for (MinimalReserveFactorCalculator calcs : input.getCalculators()) {
-            minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-        }
+        double minResFac = getMinimalReserveFactor(laminat);
 
         double objective = (double) indiv.getNumLayers() + 100.0 * ((1.0 - Math.min(1.0, minResFac)) > 0.0 ? 1.0 : 0.0);
 

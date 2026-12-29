@@ -30,8 +30,10 @@ import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.Collection;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.openide.util.Lookup;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -52,7 +54,82 @@ public abstract class Optimizer{
         this.name   = name;
     }
     
+    /**
+     * Sucht das Laminat. Läuft im aufrufenden Thread.
+     * 
+     * @return das beste Laminat
+     * @throws CancellationException nach {@link Thread#interrupt()}
+     * @throws IllegalStateException wenn auch viele Lagen die 
+     * Nebenbedingungen nicht erfüllen. Die Meldung ist übersetzt und für den
+     * Nutzer bestimmt.
+     */
     public abstract Laminat internalOptimize();
+    
+    /**
+     * Kleinster Reservefaktor des Laminats über alle Nebenbedingungen.
+     * 
+     * @param laminat zu bewertendes Laminat
+     * @return Reservefaktor; 0, wenn er nicht definiert ist
+     * @throws CancellationException wenn die Rechnung abgebrochen wurde
+     */
+    protected final double getMinimalReserveFactor(Laminat laminat){
+        double minResFac = Double.MAX_VALUE;
+        for (MinimalReserveFactorCalculator calcs : input.getCalculators()) {
+            if (Thread.currentThread().isInterrupted()){
+                throw new CancellationException();
+            }
+            minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
+        }
+        return Double.isNaN(minResFac) ? 0.0 : minResFac;
+    }
+    
+    /**
+     * Beendet eine Suche, die Lage um Lage hinzufügt, wenn sie ihr Ziel nicht
+     * erreichen kann: Bei vorgegebener Dehnung zum Beispiel hängt der
+     * Reservefaktor nicht von der Lagenzahl ab. Steigt er nicht schneller als
+     * vorher und würde auch bei gleicher Steigung bis zur größten Lagenzahl 
+     * unter 1 bleiben, ist die Suche aussichtslos.
+     */
+    protected static final class LayerLimit{
+        
+        private static final int MAX_LAYERS = 1000;
+        private static final int INTERVAL   = 50;                               // Schritte zwischen zwei Vergleichen
+        
+        private double bestReserveFactor = -Double.MAX_VALUE;
+        private double lastReserveFactor;
+        private int    lastNumberOfLayers;
+        private double lastSlope         = Double.NEGATIVE_INFINITY;
+        private int    steps             = 0;
+        
+        public LayerLimit(){}
+        
+        /**
+         * Aufruf nach jedem Schritt, der das Ziel noch nicht erreicht hat.
+         * 
+         * @param numberOfLayers Lagenzahl dieses Schritts
+         * @param reserveFactor bester Reservefaktor dieses Schritts
+         * @throws IllegalStateException wenn weitere Lagen nicht helfen
+         */
+        public void check(int numberOfLayers, double reserveFactor){
+            bestReserveFactor = Math.max(bestReserveFactor, reserveFactor);
+            boolean hopeless = numberOfLayers >= MAX_LAYERS;
+            
+            if (steps % INTERVAL == 0){
+                if (steps > 0){
+                    double slope = (bestReserveFactor - lastReserveFactor)/(numberOfLayers - lastNumberOfLayers);
+                    hopeless |= slope <= lastSlope && bestReserveFactor + slope*(MAX_LAYERS - numberOfLayers) < 1.0;
+                    lastSlope = slope;
+                }
+                lastReserveFactor  = bestReserveFactor;
+                lastNumberOfLayers = numberOfLayers;
+            }
+            steps++;
+            
+            if (hopeless){
+                throw new IllegalStateException(NbBundle.getMessage(Optimizer.class, "Optimizer.error.notReachable", bestReserveFactor, numberOfLayers));
+            }
+        }
+    }
     
     public final void optimize(boolean addToLookup){
         Laminat laminat = internalOptimize();

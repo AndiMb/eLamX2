@@ -83,6 +83,7 @@ public class SequentialDecisionApproach extends Optimizer{
         int numberOfCheckedLaminates = 0;
         int numberOfConstraintEvals = 0;
 
+        LayerLimit limit = new LayerLimit();
         while (minReserveFactor < 1.0) {
             DataLayer actLayer = baseLayer.getCopyWithoutListeners(baseLayer.getAngle());
 
@@ -94,10 +95,7 @@ public class SequentialDecisionApproach extends Optimizer{
 
                 actLayer.setAngle(angles[ii]);
 
-                double minResFac = Double.MAX_VALUE;
-                for (MinimalReserveFactorCalculator calcs : calculators) {
-                    minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-                }
+                double minResFac = getMinimalReserveFactor(laminat);
 
                 if (minResFac > actResFac) {
                     actResFac = minResFac;
@@ -107,19 +105,18 @@ public class SequentialDecisionApproach extends Optimizer{
 
             actLayer.setAngle(bestAngle);
 
-            double minResFac = Double.MAX_VALUE;
-            for (MinimalReserveFactorCalculator calcs : calculators) {
-                minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
-                numberOfConstraintEvals++;
-            }
-
-            minReserveFactor = minResFac;
+            minReserveFactor = getMinimalReserveFactor(laminat);
+            numberOfConstraintEvals += calculators.size();
             numberOfCheckedLaminates++;
 
             result.setBestLaminate(laminat.getCopyWithoutListener(false));
             result.setMinReserveFactor(minReserveFactor);
             result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
             result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
+            
+            if (minReserveFactor < 1.0) {
+                limit.check(laminat.getNumberofLayers(), minReserveFactor);
+            }
         }
 
         result.setFinished(true);
