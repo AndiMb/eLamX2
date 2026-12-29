@@ -39,7 +39,7 @@ import org.openide.util.ImageUtilities;
  */
 public class RootFrame extends javax.swing.JFrame {
 
-    private Icon bgimage;
+    private final Icon bgimage;
     private static int imageoffset_ = 0;
 
     /**
@@ -47,6 +47,7 @@ public class RootFrame extends javax.swing.JFrame {
      */
     @SuppressWarnings("this-escape")
     public RootFrame() {
+        bgimage = ImageUtilities.loadIcon("de/elamx/core/resources/bg_logo.png");
         setRootPane(new CustomRootPane());
         initComponents();
         setName("NbMainWindow");
@@ -85,19 +86,11 @@ public class RootFrame extends javax.swing.JFrame {
 
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
 
-            // Erst hier laden: Das Fenster entsteht, bevor das helle oder dunkle Design feststeht.
-            if (bgimage == null) {
-                bgimage = ImageUtilities.loadIcon("de/elamx/core/resources/bg_logo.png");
-            }
             g.setBackground(UIManager.getColor("Panel.background"));
             g.clearRect(0, 0, this.getSize().width, this.getSize().height);
             bgimage.paintIcon(this, g, this.getSize().width / 2 - bgimage.getIconWidth() / 2, this.getSize().height / 2 - bgimage.getIconHeight() / 2 + imageoffset_);
         }
     }
-    static void init() {
-        new RootFrame();
-    }
-
     /**
      * @param args the command line arguments
      */
