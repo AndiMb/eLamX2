@@ -1,0 +1,21 @@
+[package]
+name = "elamx_sandwich"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Finite element kernel for the sandwich module of eLamX2"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Version 0.x: jede neue Version kann die Schnittstelle ändern
+faer = { version = "=0.24.4", default-features = false, features = ["std", "rayon", "sparse-linalg", "linalg"] }
+num_cpus = "1"
+rayon = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -29,6 +29,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
@@ -36,6 +37,7 @@ import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
+import de.elamx.sandwich.SandwichCalculator;
 import java.awt.EventQueue;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -115,6 +117,20 @@ public class BatchRunTest {
         byte[] hdf5 = Files.readAllBytes(folder.getRoot().toPath().resolve("aus.h5"));
         assertEquals("\u0089HDF\r\n", new String(hdf5, 0, 6, StandardCharsets.ISO_8859_1));
         assertEquals("", errors.toString());
+    }
+
+    /** Sandwiches gehören zu keinem Laminat und folgen am Ende. */
+    @Test
+    public void calculatesSandwiches() throws Exception {
+        assumeTrue("Rust-Kern nicht gebaut", SandwichCalculator.isAvailable() || System.getenv("CI") != null);
+        String text = runExample("sandwichexample1.elamx", "-haus.h5");
+        assertEquals(1, count(text, "LAMINATE INFORMATION"));
+        assertEquals(5, count(text, "  buckling factor "));
+        assertEquals(2, count(text, "  deflection "));
+        assertEquals(2, count(text, "  face_top "));
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        assertTrue(hdf5.contains("Four-point bending"));
+        assertTrue(hdf5.contains("core_shear"));
     }
 
     /**

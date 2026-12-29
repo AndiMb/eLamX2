@@ -21,6 +21,14 @@ You can download the latest release [here](https://github.com/AndiMb/eLamX2/rele
 6. clone eLamX2 https://github.com/AndiMb/eLamX2
 7. Init GIT submodule View3DSuite by running "git submodule update --init --recursive" in the eLamX² clone directory
 
+### Finite element kernel for sandwich structures
+
+The module `Sandwich` calls a finite element kernel written in Rust (`Sandwich/kernel`). The build compiles it for your machine if [Rust](https://rustup.rs) is installed, on Windows together with the C++ build tools of Visual Studio. Without Rust eLamX² builds and runs as well, only the calculation of sandwich structures reports that the kernel is missing.
+
+- `cargo test --release` in `Sandwich/kernel` compares the kernel with analytical solutions.
+- The CI builds the kernel for Windows, Linux and macOS and passes `-Dkernel.prebuilt=true`, so that Ant uses these files from `Sandwich/release/modules/lib`.
+- `Example_Files/sandwichexample1.elamx` contains a compressed plate and a four-point bending test.
+
 ### Conventions
 
 - The ID of an action is the full name of its class.

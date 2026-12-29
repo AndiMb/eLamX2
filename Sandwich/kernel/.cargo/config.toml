@@ -1,0 +1,3 @@
+# Ohne die Visual-C++-Laufzeit von Microsoft auskommen, sie fehlt auf manchen Rechnern
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

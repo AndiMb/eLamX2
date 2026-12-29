@@ -33,6 +33,7 @@ import de.elamx.reducedinput.ReducedInputHandler;
 import de.elamx.core.BatchRunService;
 import de.elamx.core.GeneralOutputWriterService;
 import de.elamx.core.HDF5OutputWriterService;
+import de.elamx.core.ProjectBatchRunService;
 import de.elamx.filesupport.NewFileCreator;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
@@ -282,6 +283,12 @@ public class eLamXOptionProcessor extends OptionProcessor {
                     unsolved.add(lam.getName() + " / " + message);
                     out.println(unsolved.get(unsolved.size() - 1));
                 }
+            }
+        }
+        for (ProjectBatchRunService service : Lookup.getDefault().lookupAll(ProjectBatchRunService.class)) {
+            for (String message : service.performBatchTasksAndOutput(out, hdf5out, outputType)) {
+                unsolved.add(message);
+                out.println(message);
             }
         }
         return unsolved;
