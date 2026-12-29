@@ -33,8 +33,8 @@ import de.elamx.laminate.Material;
 import de.elamx.utilities.Utilities;
 import java.io.File;
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.ServiceProvider;
@@ -92,7 +92,8 @@ public class GeneralOutputWriterServiceImpl implements GeneralOutputWriterServic
             clt_laminate = new CLT_Laminate(laminate);
         }
 
-        ArrayList<Layer> layers = laminate.getLayers();
+        // Bei symmetrischen Laminaten steht hier die obere Hälfte; sie ist auch mit umgekehrter z-Achse unverändert
+        List<? extends Layer> layers = laminate.isSymmetric() ? laminate.getOriginalLayers() : laminate.getLayers();
         Layer l;
         int layerNum = layers.size();
 

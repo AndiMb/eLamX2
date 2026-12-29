@@ -42,6 +42,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
@@ -84,7 +86,7 @@ public class BatchRunTest {
     }
 
     private static int count(String text, String part) {
-        return text.split(java.util.regex.Pattern.quote(part), -1).length - 1;
+        return text.split(Pattern.quote(part), -1).length - 1;
     }
 
     @Test
@@ -111,6 +113,31 @@ public class BatchRunTest {
         }
         assertEquals(iterations, count(text, "*Iteration "));
         assertEquals(iterations, count(hdf5, "iteration result"));
+    }
+
+    @Test
+    public void namesTheLayersFromTheTop() throws Exception {
+        String xml = new String(BatchRunTest.class.getResourceAsStream("alle-berechnungsarten.elamx").readAllBytes(), StandardCharsets.UTF_8);
+        File input = folder.newFile("eingabe.elamx");
+        // Laminat 1 ist umgekehrt und erst symmetrisch, dann nicht
+        Files.writeString(input.toPath(), xml);
+        assertEquals("0 1 2 ---mid-plane---", readLayup(input));
+        input = folder.newFile("eingabe2.elamx");
+        Files.writeString(input.toPath(), xml.replace("symmetric=\"true\"", "symmetric=\"false\""));
+        assertEquals("2 1 0 ---bottom---", readLayup(input));
+    }
+
+    private String readLayup(File input) throws Exception {
+        run("-i" + input, "-oaus.txt", "-haus.h5");
+        String text = Files.readString(folder.getRoot().toPath().resolve("aus.txt"));
+        text = text.substring(text.indexOf("*Laminat 1*"));
+        text = text.substring(text.indexOf("---top---"), text.indexOf("Material data"));
+        StringBuilder layup = new StringBuilder();
+        Matcher matcher = Pattern.compile("Lage (\\d)|---[mb].*---").matcher(text);
+        while (matcher.find()) {
+            layup.append(matcher.group(1) == null ? matcher.group() : matcher.group(1) + " ");
+        }
+        return layup.toString();
     }
 
     @Test

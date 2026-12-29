@@ -36,7 +36,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -157,7 +156,8 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
 
         String layupGroupName = "/".concat(groupName).concat("/layup");
         hdf5writer.createGroup(layupGroupName);
-        ArrayList<Layer> layers = laminate.getLayers();
+        // Bei symmetrischen Laminaten steht hier die obere Hälfte; sie ist auch mit umgekehrter z-Achse unverändert
+        List<? extends Layer> layers = laminate.isSymmetric() ? laminate.getOriginalLayers() : laminate.getLayers();
         int layerNum = layers.size();
         Layer l;
         String[] names = new String[layerNum];
