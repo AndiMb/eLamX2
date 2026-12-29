@@ -35,7 +35,7 @@ import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 
-@ActionID(category = "Fibre",
+@ActionID(category = "Optimization",
         id = "de.elamx.clt.optimizationui.actions.DeleteOptimizationAction")
 @ActionRegistration(iconBase = "de/elamx/clt/optimizationui/resources/optimization.png",
         displayName = "#CTL_DeleteOptimizationAction")
