@@ -48,11 +48,20 @@ public final class ProjectOpener {
         try {
             load(file);
         } catch (IOException ex) {
-            Logger.getLogger(ProjectOpener.class.getName()).log(Level.INFO, file.getPath(), ex);
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(
-                    NbBundle.getMessage(ProjectOpener.class, "ProjectOpener.failed", file.getNameExt(), ex.getLocalizedMessage()),
-                    NotifyDescriptor.ERROR_MESSAGE));
+            showError(file.getNameExt(), ex);
         }
+        showReport();
+    }
+
+    public static void showError(String fileName, IOException ex) {
+        Logger.getLogger(ProjectOpener.class.getName()).log(Level.INFO, fileName, ex);
+        DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(
+                NbBundle.getMessage(ProjectOpener.class, "ProjectOpener.failed", fileName, ex.getLocalizedMessage()),
+                NotifyDescriptor.ERROR_MESSAGE));
+    }
+
+    /** Zeigt, was beim Lesen einer Datei nicht übernommen wurde. */
+    public static void showReport() {
         List<String> messages = LoadReport.drain();
         if (!messages.isEmpty()) {
             DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(

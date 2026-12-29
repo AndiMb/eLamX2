@@ -101,7 +101,7 @@ public class ProjectFileTest {
         return file;
     }
 
-    private static void setModified(boolean modified) throws Exception {
+    static void setModified(boolean modified) throws Exception {
         eLamXLookup.getDefault().setModified(modified);
         waitForSwing();
     }

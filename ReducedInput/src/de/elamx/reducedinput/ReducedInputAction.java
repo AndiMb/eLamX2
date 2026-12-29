@@ -25,24 +25,17 @@
  */
 package de.elamx.reducedinput;
 
-import de.elamx.laminate.failure.Criterion;
-import de.elamx.utilities.SecureXml;
+import de.elamx.filesupport.ProjectOpener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import javax.swing.filechooser.FileFilter;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParser;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionRegistration;
 import org.openide.filesystems.FileChooserBuilder;
 import org.openide.util.NbBundle;
-import org.xml.sax.SAXException;
 
 @ActionID(
         category = "File",
@@ -54,8 +47,6 @@ import org.xml.sax.SAXException;
 @ActionReference(path = "Menu/File", position = 110)
 public final class ReducedInputAction implements ActionListener {
     
-    HashMap<String, Criterion> criterionMap = new HashMap<>();
-
     @Override
     public void actionPerformed(ActionEvent e) {
         File basePath = new File(System.getProperty("user.home"));
@@ -83,12 +74,11 @@ public final class ReducedInputAction implements ActionListener {
 
         if (file != null && file.exists()) {
             try {
-                    SAXParser saxParser = SecureXml.newSAXParser();
-                    ReducedInputHandler handler = new ReducedInputHandler();
-                    saxParser.parse(file, handler);
-                } catch (ParserConfigurationException | SAXException | IOException ex) {
-                    Logger.getLogger(ReducedInputAction.class.getName()).log(Level.SEVERE, null, ex);
-                }
+                ReducedInputHandler.load(file);
+            } catch (IOException ex) {
+                ProjectOpener.showError(file.getName(), ex);
+            }
+            ProjectOpener.showReport();
         }
     }
 }
