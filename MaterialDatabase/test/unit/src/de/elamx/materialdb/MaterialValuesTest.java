@@ -26,6 +26,7 @@
 package de.elamx.materialdb;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -42,6 +43,25 @@ public class MaterialValuesTest {
         }
     }
 
+    /** Positiv definite Steifigkeit, Größenordnungen in MPa und t/mm³, bekannte Herkunft. */
+    @Test
+    public void valuesArePlausible() {
+        for (ExtendedDefaultMaterial m : MaterialDataBase.getMaterials()) {
+            String name = m.getProjectName();
+            assertTrue(name, m.getEpar() > 1e3 && m.getEpar() < 4e5);
+            assertTrue(name, m.getEnor() > 1e3 && m.getEnor() < 1e5);
+            assertTrue(name, m.getG() > 500.0 && m.getG() < 5e4);
+            assertTrue(name, 1.0 - m.getNue12() * m.getNue12() * m.getEnor() / m.getEpar() > 0.0);
+            assertTrue(name, m.getRho() == 0.0 || m.getRho() > 1e-9 && m.getRho() < 3e-9);
+            assertTrue(name, Math.abs(m.getAlphaTPar()) < 1e-4 && Math.abs(m.getAlphaTNor()) < 1e-4);
+            for (double strength : new double[]{m.getRParTen(), m.getRParCom(), m.getRNorTen(), m.getRNorCom(), m.getRShear()}) {
+                assertTrue(name, strength == 0.0 || strength > 10.0 && strength < 5000.0);
+            }
+            assertFalse(name, m.getSource().isEmpty());
+            assertFalse(name, m.getCondition().isEmpty());
+        }
+    }
+
     /** AGATE-WP3.3-033051-096 (Tomblin 2001), Tabelle 3.1.1, B-Werte bei Raumtemperatur in ksi. */
     @Test
     public void nct321MatchesItsSource() {
@@ -53,6 +73,7 @@ public class MaterialValuesTest {
                 assertEquals(5.95 * ksi, material.getRNorTen(), 0.5);
                 assertEquals(28.30 * ksi, material.getRNorCom(), 0.5);
                 assertEquals(19.76 * ksi, material.getRShear(), 0.5);
+                assertEquals(ExtendedDefaultMaterial.BASIS_B, material.getBasis());
                 return;
             }
         }

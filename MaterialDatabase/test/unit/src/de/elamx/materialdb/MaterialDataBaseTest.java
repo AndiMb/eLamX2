@@ -58,5 +58,33 @@ public class MaterialDataBaseTest {
         assertEquals("M1", first.getName());
         assertEquals("T300", first.getFibreName());
         assertEquals(60.0, first.getPhi(), 0.0);
+        // Dateien ohne Herkunft laden wie bisher
+        assertEquals("", first.getSource());
+        assertEquals("", first.getCondition());
+        assertEquals(ExtendedDefaultMaterial.BASIS_UNKNOWN, first.getBasis());
+        assertEquals("M1", first.getProjectName());
+    }
+
+    @Test
+    public void originIsReadAndKeptInTheProjectName() throws Exception {
+        File file = folder.newFile("werkstoffe.elamx");
+        String origin = "<source>Bericht 1, Tabelle 2</source><condition>70 °F, dry</condition><basis>%s</basis>";
+        Files.writeString(file.toPath(), "<elamx version=\"1\"><materials>"
+                + material("u1", origin.formatted("B")) + material("u2", origin.formatted("S-Wert")) + "</materials></elamx>");
+        ExtendedDefaultMaterial[] materials = MaterialDataBase.getMaterialsFromFile(file);
+        assertEquals("Bericht 1, Tabelle 2", materials[0].getSource());
+        assertEquals("70 °F, dry", materials[0].getCondition());
+        assertEquals(ExtendedDefaultMaterial.BASIS_B, materials[0].getBasis());
+        assertEquals("M [70 °F, dry, " + materials[0].getBasisDisplayName() + "]", materials[0].getProjectName());
+        // Unbekannte Angaben bleiben als Text sichtbar
+        assertEquals("S-Wert", materials[1].getBasisDisplayName());
+    }
+
+    private static String material(String uuid, String origin) {
+        return "<material class=\"de.elamx.laminate.DefaultMaterial\" name=\"M\" uuid=\"" + uuid + "\">"
+                + "<Epar>141000.0</Epar><Enor>9340.0</Enor><nue12>0.35</nue12><G>4500.0</G><rho>1.7E-9</rho>"
+                + "<alphaTPar>0</alphaTPar><alphaTNor>0</alphaTNor><betaPar>0</betaPar><betaNor>0</betaNor>"
+                + "<RParTen>1</RParTen><RParCom>2</RParCom><RNorTen>3</RNorTen><RNorCom>4</RNorCom><RShear>5</RShear>"
+                + origin + "</material>";
     }
 }

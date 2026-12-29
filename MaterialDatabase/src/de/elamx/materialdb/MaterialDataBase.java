@@ -74,6 +74,8 @@ public class MaterialDataBase {
         materials[0].setMatrixType("EP");
         materials[0].setMatrixName("-");
         materials[0].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[0].setSource("GerstleFP Composites in Encyclopedia of Polymer Science and Engineering (Materialdaten.xls, row 13)");
+        materials[0].setCondition("RT");
         materials[1] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[1].setEpar(138000.0);
         materials[1].setEnor(8960.0);
@@ -96,6 +98,8 @@ public class MaterialDataBase {
         materials[1].setMatrixType("EP");
         materials[1].setMatrixName("3501");
         materials[1].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[1].setSource("TabieiA Micromechanics Based Composite Material Model for Impact and Crashworthiness Explicit Finite Element Simulations (Materialdaten.xls, row 28)");
+        materials[1].setCondition("RT");
         materials[2] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[2].setEpar(142000.0);
         materials[2].setEnor(10300.0);
@@ -118,6 +122,8 @@ public class MaterialDataBase {
         materials[2].setMatrixType("EP");
         materials[2].setMatrixName("3501-6");
         materials[2].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[2].setSource("Dani1994 (Materialdaten.xls, row 34)");
+        materials[2].setCondition("RT");
         materials[3] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[3].setEpar(138000.0);
         materials[3].setEnor(8960.0);
@@ -140,6 +146,8 @@ public class MaterialDataBase {
         materials[3].setMatrixType("EP");
         materials[3].setMatrixName("-");
         materials[3].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[3].setSource("Tsai1988 (Materialdaten.xls, row 35)");
+        materials[3].setCondition("RT");
         materials[4] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[4].setEpar(294000.0);
         materials[4].setEnor(6400.0);
@@ -162,6 +170,8 @@ public class MaterialDataBase {
         materials[4].setMatrixType("EP");
         materials[4].setMatrixName("-");
         materials[4].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[4].setSource("Dani1994 (Materialdaten.xls, row 64)");
+        materials[4].setCondition("RT");
         materials[5] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[5].setEpar(138000.0);
         materials[5].setEnor(8500.0);
@@ -184,6 +194,8 @@ public class MaterialDataBase {
         materials[5].setMatrixType("EP");
         materials[5].setMatrixName("RTM6");
         materials[5].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[5].setSource("Unterlagen AFCIN - Pruefplattenfertigung ILK (Materialdaten.xls, row 81)");
+        materials[5].setCondition("RT");
         materials[6] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[6].setEpar(177000.0);
         materials[6].setEnor(10800.0);
@@ -206,6 +218,8 @@ public class MaterialDataBase {
         materials[6].setMatrixType("EP");
         materials[6].setMatrixName("SC1081");
         materials[6].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[6].setSource("Dani1994 (Materialdaten.xls, row 84)");
+        materials[6].setCondition("RT");
         materials[7] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[7].setEpar(203000.0);
         materials[7].setEnor(11200.0);
@@ -228,6 +242,8 @@ public class MaterialDataBase {
         materials[7].setMatrixType("EP");
         materials[7].setMatrixName("Generic");
         materials[7].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[7].setSource("Tsai1988 (Materialdaten.xls, row 85)");
+        materials[7].setCondition("RT");
         materials[8] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[8].setEpar(188000.0);
         materials[8].setEnor(7100.0);
@@ -250,6 +266,8 @@ public class MaterialDataBase {
         materials[8].setMatrixType("EP");
         materials[8].setMatrixName("ERLA4617");
         materials[8].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[8].setSource("ChamisCC Rim-Spoke Composite Flywheels stress and vibration analysis (Materialdaten.xls, row 105)");
+        materials[8].setCondition("RT");
         materials[9] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[9].setEpar(155000.0);
         materials[9].setEnor(7310.0);
@@ -272,6 +290,8 @@ public class MaterialDataBase {
         materials[9].setMatrixType("EP");
         materials[9].setMatrixName("LTM25");
         materials[9].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[9].setSource("Tomb2001 (Materialdaten.xls, row 106)");
+        materials[9].setCondition("RT");
         materials[10] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[10].setEpar(128500.0);
         materials[10].setEnor(8070.0);
@@ -295,6 +315,9 @@ public class MaterialDataBase {
         materials[10].setMatrixType("EP");
         materials[10].setMatrixName("NCT 321");
         materials[10].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[10].setSource("AGATE-WP3.3-033051-096 (Tomblin 2001), Table 3.1.1 (strengths); Tomb2001 (Materialdaten.xls, row 107)");
+        materials[10].setBasis(ExtendedDefaultMaterial.BASIS_B);
+        materials[10].setCondition("RT");
         materials[11] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[11].setEpar(125000.0);
         materials[11].setEnor(8000.0);
@@ -317,6 +340,8 @@ public class MaterialDataBase {
         materials[11].setMatrixType("EP");
         materials[11].setMatrixName("-");
         materials[11].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[11].setSource("http://www.structures.ethz.ch/education/master/mechanics/Uebungen/151-0353-Musterloesung3.pdf (Materialdaten.xls, row 110)");
+        materials[11].setCondition("RT");
         materials[12] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[12].setEpar(180000.0);
         materials[12].setEnor(10000.0);
@@ -339,6 +364,8 @@ public class MaterialDataBase {
         materials[12].setMatrixType("EP");
         materials[12].setMatrixName("5208");
         materials[12].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[12].setSource("ChamisCC Rim-Spoke Composite Flywheels stress and vibration analysis (Materialdaten.xls, row 117)");
+        materials[12].setCondition("RT");
         materials[13] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[13].setEpar(148000.0);
         materials[13].setEnor(9650.0);
@@ -361,6 +388,8 @@ public class MaterialDataBase {
         materials[13].setMatrixType("EP");
         materials[13].setMatrixName("-");
         materials[13].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[13].setSource("Tsai1988 (Materialdaten.xls, row 124)");
+        materials[13].setCondition("RT");
         materials[14] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[14].setEpar(181000.0);
         materials[14].setEnor(10300.0);
@@ -383,6 +412,8 @@ public class MaterialDataBase {
         materials[14].setMatrixType("EP");
         materials[14].setMatrixName("-");
         materials[14].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[14].setSource("Tsai1988 (Materialdaten.xls, row 126)");
+        materials[14].setCondition("RT");
         materials[15] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[15].setEpar(109000.0);
         materials[15].setEnor(7700.0);
@@ -405,6 +436,8 @@ public class MaterialDataBase {
         materials[15].setMatrixType("EP");
         materials[15].setMatrixName("-");
         materials[15].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[15].setSource("LasV Failure Prediction of Composite Materials (Materialdaten.xls, row 145)");
+        materials[15].setCondition("RT");
         materials[16] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[16].setEpar(129000.0);
         materials[16].setEnor(7380.0);
@@ -427,6 +460,8 @@ public class MaterialDataBase {
         materials[16].setMatrixType("EP");
         materials[16].setMatrixName("E765");
         materials[16].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[16].setSource("Tomb2004 (Materialdaten.xls, row 146)");
+        materials[16].setCondition("RT");
         materials[17] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[17].setEpar(123000.0);
         materials[17].setEnor(8300.0);
@@ -449,6 +484,8 @@ public class MaterialDataBase {
         materials[17].setMatrixType("EP");
         materials[17].setMatrixName("-");
         materials[17].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[17].setSource("WuL Fabrication and crushing behavior of low density carbon fiber composite pyramidal truss structures (Materialdaten.xls, row 148)");
+        materials[17].setCondition("RT");
         materials[18] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[18].setEpar(78000.0);
         materials[18].setEnor(78000.0);
@@ -471,6 +508,8 @@ public class MaterialDataBase {
         materials[18].setMatrixType("EP");
         materials[18].setMatrixName("AGP370-5H/3501-6S");
         materials[18].setType(ExtendedDefaultMaterial.TYPE_FABRIC);
+        materials[18].setSource("AbotFL Through-Thickness Mechanical Characterization of Woven Fabric Composites (Materialdaten.xls, row 197)");
+        materials[18].setCondition("RT");
         materials[19] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[19].setEpar(53600.0);
         materials[19].setEnor(55200.0);
@@ -493,6 +532,8 @@ public class MaterialDataBase {
         materials[19].setMatrixType("EP");
         materials[19].setMatrixName("LTM25");
         materials[19].setType(ExtendedDefaultMaterial.TYPE_FABRIC);
+        materials[19].setSource("Cruz1996 (Materialdaten.xls, row 200)");
+        materials[19].setCondition("RT");
         materials[20] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[20].setEpar(134000.0);
         materials[20].setEnor(8900.0);
@@ -515,6 +556,8 @@ public class MaterialDataBase {
         materials[20].setMatrixType("PEEK");
         materials[20].setMatrixName("APC2");
         materials[20].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[20].setSource("Tsai1988 (Materialdaten.xls, row 233)");
+        materials[20].setCondition("RT");
         materials[21] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[21].setEpar(131000.0);
         materials[21].setEnor(8700.0);
@@ -537,6 +580,8 @@ public class MaterialDataBase {
         materials[21].setMatrixType("PEEK");
         materials[21].setMatrixName("APC2");
         materials[21].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[21].setSource("Dani1994 (Materialdaten.xls, row 234)");
+        materials[21].setCondition("RT");
         materials[22] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[22].setEpar(216000.0);
         materials[22].setEnor(5000.0);
@@ -559,6 +604,8 @@ public class MaterialDataBase {
         materials[22].setMatrixType("PI");
         materials[22].setMatrixName("WRD9371");
         materials[22].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[22].setSource("Dani1994 (Materialdaten.xls, row 249)");
+        materials[22].setCondition("RT");
         materials[23] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[23].setEpar(215000.0);
         materials[23].setEnor(4900.0);
@@ -581,6 +628,8 @@ public class MaterialDataBase {
         materials[23].setMatrixType("PI");
         materials[23].setMatrixName("WRD9371");
         materials[23].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[23].setSource("ChamisCC Rim-Spoke Composite Flywheels stress and vibration analysis (Materialdaten.xls, row 250)");
+        materials[23].setCondition("RT");
         materials[24] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[24].setEpar(60000.0);
         materials[24].setEnor(25000.0);
@@ -603,6 +652,8 @@ public class MaterialDataBase {
         materials[24].setMatrixType("EP");
         materials[24].setMatrixName("1009-26-5901");
         materials[24].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[24].setSource("ChamisCC Rim-Spoke Composite Flywheels stress and vibration analysis (Materialdaten.xls, row 271)");
+        materials[24].setCondition("RT");
         materials[25] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[25].setEpar(39000.0);
         materials[25].setEnor(8600.0);
@@ -625,6 +676,8 @@ public class MaterialDataBase {
         materials[25].setMatrixType("EP");
         materials[25].setMatrixName("-");
         materials[25].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[25].setSource("Dani1994 (Materialdaten.xls, row 285)");
+        materials[25].setCondition("RT");
         materials[26] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[26].setEpar(43000.0);
         materials[26].setEnor(8900.0);
@@ -647,6 +700,8 @@ public class MaterialDataBase {
         materials[26].setMatrixType("EP");
         materials[26].setMatrixName("-");
         materials[26].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[26].setSource("Dani1994 (Materialdaten.xls, row 290)");
+        materials[26].setCondition("RT");
         materials[27] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[27].setEpar(29700.0);
         materials[27].setEnor(29700.0);
@@ -669,6 +724,8 @@ public class MaterialDataBase {
         materials[27].setMatrixType("EP");
         materials[27].setMatrixName("-");
         materials[27].setType(ExtendedDefaultMaterial.TYPE_FABRIC);
+        materials[27].setSource("Dani1994 (Materialdaten.xls, row 302)");
+        materials[27].setCondition("RT");
         materials[28] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[28].setEpar(4408.0);
         materials[28].setEnor(4408.0);
@@ -691,6 +748,8 @@ public class MaterialDataBase {
         materials[28].setMatrixType("PP");
         materials[28].setMatrixName("-");
         materials[28].setType(ExtendedDefaultMaterial.TYPE_UNKNOWN);
+        materials[28].setSource("Programm CoDA Standardwerte (Materialdaten.xls, row 322)");
+        materials[28].setCondition("RT");
         materials[29] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[29].setEpar(76000.0);
         materials[29].setEnor(5500.0);
@@ -713,6 +772,8 @@ public class MaterialDataBase {
         materials[29].setMatrixType("EP");
         materials[29].setMatrixName("-");
         materials[29].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[29].setSource("TabieiA Micromechanics Based Composite Material Model for Impact and Crashworthiness Explicit Finite Element Simulations (Materialdaten.xls, row 336)");
+        materials[29].setCondition("RT");
         materials[30] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[30].setEpar(84000.0);
         materials[30].setEnor(4800.0);
@@ -735,6 +796,8 @@ public class MaterialDataBase {
         materials[30].setMatrixType("EP");
         materials[30].setMatrixName("CE-3305");
         materials[30].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[30].setSource("ChamisCC Rim-Spoke Composite Flywheels stress and vibration analysis (Materialdaten.xls, row 341)");
+        materials[30].setCondition("RT");
         materials[31] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[31].setEpar(87000.0);
         materials[31].setEnor(5500.0);
@@ -757,6 +820,8 @@ public class MaterialDataBase {
         materials[31].setMatrixType("EP");
         materials[31].setMatrixName("Generic");
         materials[31].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[31].setSource("Dani1994 (Materialdaten.xls, row 342)");
+        materials[31].setCondition("RT");
         materials[32] = new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "New Material", 141000.0, 9340.0, 0.35, 4500.0, 1.7, false);
         materials[32].setEpar(204000.0);
         materials[32].setEnor(18500.0);
@@ -779,117 +844,134 @@ public class MaterialDataBase {
         materials[32].setMatrixType("EP");
         materials[32].setMatrixName("5505");
         materials[32].setType(ExtendedDefaultMaterial.TYPE_UD);
+        materials[32].setSource("TabieiA Micromechanics Based Composite Material Model for Impact and Crashworthiness Explicit Finite Element Simulations (Materialdaten.xls, row 362)");
+        materials[32].setCondition("RT");
         return materials;
     }
 
     private static final int ACTELAMXFILEVERSION = 1;
 
+    /**
+     * Liest eine Projektdatei als Datenbank. Je Werkstoff sind zusätzlich zu den
+     * Feldern des Projekts möglich: fibreType, fibreName, matrixType, matrixName,
+     * phi, type sowie source (Quelle), basis (mean, A, B oder freier Text) und
+     * condition (Prüfklima). Alle dürfen fehlen.
+     */
     public static ExtendedDefaultMaterial[] getMaterialsFromFile(File file) {
-
-        ExtendedDefaultMaterial[] edMaterials = null;
-
         if (file != null && file.exists()) {
             FileObject fo = FileUtil.toFileObject(file);
-            try {
-                Document doc;
-                try (InputStream is = fo.getInputStream()) {
-                    doc = SecureXml.parse(new InputSource(is));
-                }
-
-                //optional, but recommended
-                //read this - http://stackoverflow.com/questions/13786607/normalization-in-dom-parsing-with-java-how-does-it-work
-                doc.getDocumentElement().normalize();
-
-                //Find the car node:
-                org.w3c.dom.Node n1Node = doc.getElementsByTagName("elamx").item(0);
-                String versionString = ((Element) n1Node).getAttribute("version");
-                int version = 1;
-                if (!versionString.isEmpty()) {
-                    version = Integer.parseInt(versionString);
-                }
-                if (version <= ACTELAMXFILEVERSION) {
-                    if (n1Node.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                        Element eLamXElement = (Element) n1Node;
-                        ArrayList<DefaultMaterial> tempMatList = DefaultMaterialLoadSaveImpl.readDefaultMaterials(eLamXElement, false);
-
-                        HashMap<String, ExtendedDefaultMaterial> matMap = new HashMap<>(tempMatList.size());
-                        edMaterials = new ExtendedDefaultMaterial[tempMatList.size()];
-
-                        int index = 0;
-                        for (DefaultMaterial m : tempMatList) {
-                            // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
-                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
-                            matMap.put(m.getUUID(), edMaterials[index]);
-                            index++;
-                        }
-
-                        org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-                        if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                            Element materials = (Element) nNode;
-                            NodeList list = materials.getElementsByTagName("material");
-                            if (list.getLength() > 0) {
-                                for (int ii = 0; ii < list.getLength(); ii++) {
-                                    org.w3c.dom.Node materialNode = list.item(ii);
-                                    if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                                        Element materialElem = (Element) materialNode;
-                                        String uuid = materialElem.getAttribute("uuid");
-                                        String classname = materialElem.getAttribute("class");
-                                        if (classname.equals(DefaultMaterial.class.getName())) {
-                                            String fibreName = XmlValues.getText(materialElem, "fibreName");
-                                            String fibreType = XmlValues.getText(materialElem, "fibreType");
-                                            String matrixName = XmlValues.getText(materialElem, "matrixName");
-                                            String matrixType = XmlValues.getText(materialElem, "matrixType");
-                                            String phi = XmlValues.getText(materialElem, "phi");
-                                            String type = XmlValues.getText(materialElem, "type");
-                                            
-                                            if (fibreName != null){
-                                                matMap.get(uuid).setFibreName(fibreName);
-                                            }else{
-                                                matMap.get(uuid).setFibreName("");
-                                            }
-                                            if (fibreType != null){
-                                                matMap.get(uuid).setFibreType(fibreType);
-                                            }else{
-                                                matMap.get(uuid).setFibreType("");
-                                            }
-                                            if (matrixName != null){
-                                                matMap.get(uuid).setMatrixName(matrixName);
-                                            }else{
-                                                matMap.get(uuid).setMatrixName("");
-                                            }
-                                            if (matrixType != null){
-                                                matMap.get(uuid).setMatrixType(matrixType);
-                                            }else{
-                                                matMap.get(uuid).setMatrixType("");
-                                            }
-                                            if (phi != null){
-                                                matMap.get(uuid).setPhi(Double.parseDouble(phi));
-                                            }else{
-                                                matMap.get(uuid).setPhi(0.0);
-                                            }
-                                            if (type != null){
-                                                matMap.get(uuid).setType(Integer.parseInt(type));
-                                            }else{
-                                                matMap.get(uuid).setType(0);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    }
-                }
+            try (InputStream is = fo.getInputStream()) {
+                return readMaterials(is);
             } catch (IOException | SAXException | IllegalArgumentException ex) {
                 ProjectOpener.showError(file.getPath(), ex instanceof IOException io ? io : new IOException(ex.getLocalizedMessage(), ex));
             }
         }
+        return new ExtendedDefaultMaterial[0];
+    }
 
-        if (edMaterials == null) {
-            return new ExtendedDefaultMaterial[0];
+    private static ExtendedDefaultMaterial[] readMaterials(InputStream is) throws IOException, SAXException {
+        ExtendedDefaultMaterial[] edMaterials = null;
+
+        Document doc = SecureXml.parse(new InputSource(is));
+
+        //optional, but recommended
+        //read this - http://stackoverflow.com/questions/13786607/normalization-in-dom-parsing-with-java-how-does-it-work
+        doc.getDocumentElement().normalize();
+
+        //Find the car node:
+        org.w3c.dom.Node n1Node = doc.getElementsByTagName("elamx").item(0);
+        String versionString = ((Element) n1Node).getAttribute("version");
+        int version = 1;
+        if (!versionString.isEmpty()) {
+            version = Integer.parseInt(versionString);
+        }
+        if (version <= ACTELAMXFILEVERSION) {
+            if (n1Node.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                Element eLamXElement = (Element) n1Node;
+                ArrayList<DefaultMaterial> tempMatList = DefaultMaterialLoadSaveImpl.readDefaultMaterials(eLamXElement, false);
+
+                HashMap<String, ExtendedDefaultMaterial> matMap = new HashMap<>(tempMatList.size());
+                edMaterials = new ExtendedDefaultMaterial[tempMatList.size()];
+
+                int index = 0;
+                for (DefaultMaterial m : tempMatList) {
+                    // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
+                    edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
+                    matMap.put(m.getUUID(), edMaterials[index]);
+                    index++;
+                }
+
+                org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
+                if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                    Element materials = (Element) nNode;
+                    NodeList list = materials.getElementsByTagName("material");
+                    if (list.getLength() > 0) {
+                        for (int ii = 0; ii < list.getLength(); ii++) {
+                            org.w3c.dom.Node materialNode = list.item(ii);
+                            if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                                Element materialElem = (Element) materialNode;
+                                String uuid = materialElem.getAttribute("uuid");
+                                String classname = materialElem.getAttribute("class");
+                                if (classname.equals(DefaultMaterial.class.getName())) {
+                                    String fibreName = XmlValues.getText(materialElem, "fibreName");
+                                    String fibreType = XmlValues.getText(materialElem, "fibreType");
+                                    String matrixName = XmlValues.getText(materialElem, "matrixName");
+                                    String matrixType = XmlValues.getText(materialElem, "matrixType");
+                                    String phi = XmlValues.getText(materialElem, "phi");
+                                    String type = XmlValues.getText(materialElem, "type");
+                                    String source = XmlValues.getText(materialElem, "source");
+                                    String basis = XmlValues.getText(materialElem, "basis");
+                                    String condition = XmlValues.getText(materialElem, "condition");
+                                    
+                                    if (fibreName != null){
+                                        matMap.get(uuid).setFibreName(fibreName);
+                                    }else{
+                                        matMap.get(uuid).setFibreName("");
+                                    }
+                                    if (fibreType != null){
+                                        matMap.get(uuid).setFibreType(fibreType);
+                                    }else{
+                                        matMap.get(uuid).setFibreType("");
+                                    }
+                                    if (matrixName != null){
+                                        matMap.get(uuid).setMatrixName(matrixName);
+                                    }else{
+                                        matMap.get(uuid).setMatrixName("");
+                                    }
+                                    if (matrixType != null){
+                                        matMap.get(uuid).setMatrixType(matrixType);
+                                    }else{
+                                        matMap.get(uuid).setMatrixType("");
+                                    }
+                                    if (phi != null){
+                                        matMap.get(uuid).setPhi(Double.parseDouble(phi));
+                                    }else{
+                                        matMap.get(uuid).setPhi(0.0);
+                                    }
+                                    if (type != null){
+                                        matMap.get(uuid).setType(Integer.parseInt(type));
+                                    }else{
+                                        matMap.get(uuid).setType(0);
+                                    }
+                                    if (source != null){
+                                        matMap.get(uuid).setSource(source);
+                                    }
+                                    if (basis != null){
+                                        matMap.get(uuid).setBasis(basis);
+                                    }
+                                    if (condition != null){
+                                        matMap.get(uuid).setCondition(condition);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+            }
         }
 
-        return edMaterials;
+        return edMaterials == null ? new ExtendedDefaultMaterial[0] : edMaterials;
     }
 
 }

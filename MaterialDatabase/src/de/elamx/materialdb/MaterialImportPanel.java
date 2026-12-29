@@ -59,11 +59,16 @@ public class MaterialImportPanel extends javax.swing.JPanel implements ExplorerM
                 ExtendedDefaultMaterial.PROP_MATRIX_TYPE, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Matrixtype"),
                 ExtendedDefaultMaterial.PROP_MATRIX_NAME, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Matrixname"),
                 ExtendedDefaultMaterial.PROP_PHI, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Phi"),
-                ExtendedDefaultMaterial.PROP_TYPE, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Type"));
+                ExtendedDefaultMaterial.PROP_TYPE, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Type"),
+                ExtendedDefaultMaterial.PROP_CONDITION, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.condition"),
+                ExtendedDefaultMaterial.PROP_BASIS, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.basis"));
         ((DefaultOutlineModel) outlineView1.getOutline().getModel()).setNodesColumnLabel(NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.Name"));
         outlineView1.getOutline().setRootVisible(false);
         outlineView1.getOutline().getColumnModel().getColumn(0).setPreferredWidth(200);
         outlineView1.getOutline().getColumnModel().getColumn(0).setMinWidth(200);
+        // Klima und Basis unterscheiden gleichnamige Werkstoffe und müssen lesbar sein
+        outlineView1.getOutline().getColumnModel().getColumn(7).setPreferredWidth(170);
+        outlineView1.getOutline().getColumnModel().getColumn(8).setPreferredWidth(100);
         explorerManager.addPropertyChangeListener(this);
     }
     
@@ -101,9 +106,11 @@ public class MaterialImportPanel extends javax.swing.JPanel implements ExplorerM
 
         setLayout(new java.awt.BorderLayout());
 
-        jSplitPane1.setDividerLocation(500);
+        jSplitPane1.setDividerLocation(800);
         jSplitPane1.setDividerSize(6);
         jSplitPane1.setResizeWeight(1.0);
+
+        outlineView1.setPreferredSize(new java.awt.Dimension(800, 400));
         jSplitPane1.setLeftComponent(outlineView1);
 
         propertySheet1.setEnabled(false);

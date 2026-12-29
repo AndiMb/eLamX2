@@ -44,6 +44,7 @@ public class ExtendedDefaultMaterialNode extends DefaultMaterialNode {
 
     public ExtendedDefaultMaterialNode(ExtendedDefaultMaterial material) {
         super(material);
+        setShortDescription(material.getSource());
     }
 
     @Override
@@ -127,7 +128,35 @@ public class ExtendedDefaultMaterialNode extends DefaultMaterialNode {
         };
         typeProp.setValue("suppressCustomEditor", Boolean.TRUE);
         matProp.put(typeProp);
-        
+
+        PropertySupport.ReadOnly<String> conditionProp = new PropertySupport.ReadOnly<String>(ExtendedDefaultMaterial.PROP_CONDITION, String.class, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.condition"), NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.condition.short")) {
+            @Override
+            public String getValue() throws IllegalAccessException, InvocationTargetException {
+                return ExtendedDefaultMaterialNode.this.getLookup().lookup(ExtendedDefaultMaterial.class).getCondition();
+            }
+        };
+        conditionProp.setValue("suppressCustomEditor", Boolean.TRUE);
+        matProp.put(conditionProp);
+
+        PropertySupport.ReadOnly<String> basisProp = new PropertySupport.ReadOnly<String>(ExtendedDefaultMaterial.PROP_BASIS, String.class, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.basis"), NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.basis.short")) {
+            @Override
+            public String getValue() throws IllegalAccessException, InvocationTargetException {
+                return ExtendedDefaultMaterialNode.this.getLookup().lookup(ExtendedDefaultMaterial.class).getBasisDisplayName();
+            }
+        };
+        basisProp.setValue("suppressCustomEditor", Boolean.TRUE);
+        matProp.put(basisProp);
+
+        // Die Quelle ist länger als die Zelle: Das Beschreibungsfeld zeigt sie ganz
+        PropertySupport.ReadOnly<String> sourceProp = new PropertySupport.ReadOnly<String>(ExtendedDefaultMaterial.PROP_SOURCE, String.class, NbBundle.getMessage(ExtendedDefaultMaterialNode.class, "ExtendedDefaultMaterialNode.source"), this.getLookup().lookup(ExtendedDefaultMaterial.class).getSource()) {
+            @Override
+            public String getValue() throws IllegalAccessException, InvocationTargetException {
+                return ExtendedDefaultMaterialNode.this.getLookup().lookup(ExtendedDefaultMaterial.class).getSource();
+            }
+        };
+        sourceProp.setValue("suppressCustomEditor", Boolean.TRUE);
+        matProp.put(sourceProp);
+
         sheet.put(matProp);
 
         Sheet old = super.createSheet(); //To change body of generated methods, choose Tools | Templates.
