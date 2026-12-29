@@ -37,10 +37,12 @@ import de.elamx.filesupport.NewFileCreator;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.eLamXLookup;
+import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
@@ -122,11 +124,31 @@ public class eLamXOptionProcessor extends OptionProcessor {
             status auf false setzen. Aktuell muss eine Änderung des Inputs ein
             Fehler sein. Da die Datei nicht modifiziert werden sollte.
              */
-            eLamXLookup.getDefault().setModified(false);
+            clearModified();
         }
 
         // Beenden von eLamX
         LifecycleManager.getDefault().exit();
+    }
+
+    /**
+     * Die Kennzeichnung ändert sich nur im Swing-Thread. Ohne darauf zu warten,
+     * könnte das Projekt beim Beenden noch als geändert gelten. eLamX fragt dann
+     * nach und beendet sich im Batchlauf nie.
+     */
+    private static void clearModified() {
+        Runnable clear = () -> eLamXLookup.getDefault().setModified(false);
+        if (EventQueue.isDispatchThread()) {
+            clear.run();
+            return;
+        }
+        try {
+            EventQueue.invokeAndWait(clear);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (InvocationTargetException ex) {
+            Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.WARNING, null, ex);
+        }
     }
 
     /** Die Meldung schreibt NetBeans auf die Fehlerausgabe. */

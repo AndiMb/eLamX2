@@ -37,6 +37,8 @@
                 <attr name="enabled" boolvalue="true"/>
                 <attr name="instanceCreate" methodvalue="org.netbeans.modules.autoupdate.updateprovider.AutoupdateCatalogFactory.createUpdateProvider"/>
                 <attr name="instanceOf" stringvalue="org.netbeans.spi.autoupdate.UpdateProvider"/>
+                <!-- Pakete gelten als vertrauenswuerdig, wenn sie zur Pruefsumme im Katalog passen; der Katalog kommt per HTTPS von GitHub -->
+                <attr name="trusted" boolvalue="true"/>
                 <attr name="url" bundlevalue="de.elamx.core.Bundle#de_elamx_core_update_center"/>
             </file>
         </folder>
