@@ -25,12 +25,12 @@
  */
 package de.elamx.core;
 
-import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Image;
 import java.awt.RenderingHints;
+import javax.swing.Icon;
 import javax.swing.JRootPane;
+import javax.swing.UIManager;
 import org.openide.util.ImageUtilities;
 
 /**
@@ -39,8 +39,7 @@ import org.openide.util.ImageUtilities;
  */
 public class RootFrame extends javax.swing.JFrame {
 
-    private Image bgimage;
-    private Color backgroundColor_;
+    private Icon bgimage;
     private static int imageoffset_ = 0;
 
     /**
@@ -48,10 +47,6 @@ public class RootFrame extends javax.swing.JFrame {
      */
     @SuppressWarnings("this-escape")
     public RootFrame() {
-
-        bgimage = ImageUtilities.loadImage("de/elamx/core/resources/bg_logo.png");
-
-        backgroundColor_ = this.getBackground();
         setRootPane(new CustomRootPane());
         initComponents();
         setName("NbMainWindow");
@@ -90,9 +85,13 @@ public class RootFrame extends javax.swing.JFrame {
 
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g.setBackground(backgroundColor_);
+            // Erst hier laden: Das Fenster entsteht, bevor das helle oder dunkle Design feststeht.
+            if (bgimage == null) {
+                bgimage = ImageUtilities.loadIcon("de/elamx/core/resources/bg_logo.png");
+            }
+            g.setBackground(UIManager.getColor("Panel.background"));
             g.clearRect(0, 0, this.getSize().width, this.getSize().height);
-            g.drawImage(bgimage, this.getSize().width / 2 - bgimage.getWidth(this) / 2, this.getSize().height / 2 - bgimage.getHeight(this) / 2 + imageoffset_, this);
+            bgimage.paintIcon(this, g, this.getSize().width / 2 - bgimage.getIconWidth() / 2, this.getSize().height / 2 - bgimage.getIconHeight() / 2 + imageoffset_);
         }
     }
     static void init() {

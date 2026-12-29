@@ -234,7 +234,7 @@ public class I_StiffenerProperties extends StiffenerDefinitionService {
 
     @Override
     public ImageIcon getGeometryParameterImage() {
-        return new ImageIcon(getClass().getResource("/de/elamx/clt/plate/AdditionalStiffeners/resources/I-Stringer.gif")); // NOI18N
+        return ImageUtilities.loadImageIcon("de/elamx/clt/plate/AdditionalStiffeners/resources/I-Stringer.gif", false); // NOI18N
     }
 
     @Override
@@ -244,7 +244,7 @@ public class I_StiffenerProperties extends StiffenerDefinitionService {
 
     @Override
     public ImageIcon getImage() {
-        return new ImageIcon(getClass().getResource("/de/elamx/clt/plate/AdditionalStiffeners/resources/IVersteifung.png")); // NOI18N
+        return ImageUtilities.loadImageIcon("de/elamx/clt/plate/AdditionalStiffeners/resources/IVersteifung.png", false); // NOI18N
     }
 
     @Override

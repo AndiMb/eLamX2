@@ -274,11 +274,11 @@ public class DefaultStiffenerProperties extends StiffenerDefinitionService {
 
     @Override
     public ImageIcon getImage() {
-        return new ImageIcon(getClass().getResource("/de/elamx/clt/plateui/resources/FreieEingabeVersteifung.png")); // NOI18N
+        return ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/FreieEingabeVersteifung.png", false); // NOI18N
     }
 
     @Override
     public Image getNodeIcon() {
-        return ImageUtilities.loadImage("/de/elamx/clt/plateui/resources/FreieEingabeVersteifung16.png"); // NOI18N
+        return ImageUtilities.loadImage("de/elamx/clt/plateui/resources/FreieEingabeVersteifung16.png"); // NOI18N
     }
 }

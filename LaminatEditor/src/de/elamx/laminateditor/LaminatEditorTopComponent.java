@@ -348,7 +348,7 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
 
         editPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(org.openide.util.NbBundle.getMessage(LaminatEditorTopComponent.class, "LaminatEditorTopComponent.editPanel.title"))); // NOI18N
 
-        invertButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/laminateditor/resources/loop.png"))); // NOI18N
+        invertButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/laminateditor/resources/loop.png", false)); // NOI18N
         invertButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
         invertButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -356,7 +356,7 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
             }
         });
 
-        rotateButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/laminateditor/resources/rotate_16.png"))); // NOI18N
+        rotateButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/laminateditor/resources/rotate_16.png", false)); // NOI18N
         rotateButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
         rotateButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -364,7 +364,7 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
             }
         });
 
-        addStackButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/laminateditor/resources/bottom.png"))); // NOI18N
+        addStackButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/laminateditor/resources/bottom.png", false)); // NOI18N
         addStackButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
         addStackButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

@@ -429,8 +429,8 @@
               <SubComponents>
                 <Component class="javax.swing.JButton" name="invertButton">
                   <Properties>
-                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                      <Image iconType="3" name="/de/elamx/laminateditor/resources/loop.png"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                      <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/laminateditor/resources/loop.png&quot;, false)" type="code"/>
                     </Property>
                     <Property name="margin" type="java.awt.Insets" editor="org.netbeans.beaninfo.editors.InsetsEditor">
                       <Insets value="[0, 0, 0, 0]"/>
@@ -442,8 +442,8 @@
                 </Component>
                 <Component class="javax.swing.JButton" name="rotateButton">
                   <Properties>
-                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                      <Image iconType="3" name="/de/elamx/laminateditor/resources/rotate_16.png"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                      <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/laminateditor/resources/rotate_16.png&quot;, false)" type="code"/>
                     </Property>
                     <Property name="margin" type="java.awt.Insets" editor="org.netbeans.beaninfo.editors.InsetsEditor">
                       <Insets value="[0, 0, 0, 0]"/>
@@ -455,8 +455,8 @@
                 </Component>
                 <Component class="javax.swing.JButton" name="addStackButton">
                   <Properties>
-                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                      <Image iconType="3" name="/de/elamx/laminateditor/resources/bottom.png"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                      <Connection code="org.openide.util.ImageUtilities.loadImageIcon(&quot;de/elamx/laminateditor/resources/bottom.png&quot;, false)" type="code"/>
                     </Property>
                     <Property name="margin" type="java.awt.Insets" editor="org.netbeans.beaninfo.editors.InsetsEditor">
                       <Insets value="[0, 0, 0, 0]"/>

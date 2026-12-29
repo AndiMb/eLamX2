@@ -92,7 +92,7 @@ public class VTKImportPanel extends javax.swing.JPanel {
         filenameField.setHorizontalAlignment(javax.swing.JTextField.TRAILING);
         filenameField.setText(org.openide.util.NbBundle.getMessage(VTKImportPanel.class, "VTKImportPanel.filenameField.text")); // NOI18N
 
-        openButton.setIcon(new javax.swing.ImageIcon(getClass().getResource("/de/elamx/failureview3d/resources/fileopen.png"))); // NOI18N
+        openButton.setIcon(org.openide.util.ImageUtilities.loadImageIcon("de/elamx/failureview3d/resources/fileopen.png", false)); // NOI18N
         org.openide.awt.Mnemonics.setLocalizedText(openButton, org.openide.util.NbBundle.getMessage(VTKImportPanel.class, "VTKImportPanel.openButton.text")); // NOI18N
         openButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
         openButton.addActionListener(new java.awt.event.ActionListener() {
