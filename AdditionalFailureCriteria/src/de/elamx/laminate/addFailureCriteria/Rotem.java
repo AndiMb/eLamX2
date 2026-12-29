@@ -82,7 +82,7 @@ public class Rotem extends Criterion {
 
         } else {
 
-            RF_F = -material.getRParTen() / stresses[0];
+            RF_F = -material.getRParCom() / stresses[0];
 
             rf.setMinimalReserveFactor(RF_F);
             rf.setFailureName("FibreFailureCompression");
