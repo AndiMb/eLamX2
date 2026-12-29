@@ -147,6 +147,29 @@ public abstract class CutoutGeometry {
     }
     
     /**
+     * Gibt die Richtung der Normalen auf der Lochkontur für einen Winkel aus der 
+     * zeta-Ebene im Gradmaß wieder. Sie stimmt nur beim Kreis mit dem Winkel des
+     * Ortsvektors aus {@link #getAlpha(double)} überein.
+     * @param theta Winkel aus zeta-Ebene
+     * @return Winkel zwischen x-Achse und Normale im Gradmaß (-180° bis 180°)
+     */
+    public double getNormalAngle(double theta){
+        
+        double t = Math.toRadians(theta);
+        
+        // zeta*dz/dzeta
+        double re = Math.cos(t);
+        double im = Math.sin(t);
+        
+        for(int k = 1; k < constants.length; k++){
+            re -= k*constants[k]*Math.cos(k*t);
+            im += k*constants[k]*Math.sin(k*t);
+        }
+        
+        return Math.toDegrees(Math.atan2(im, re));
+    }
+    
+    /**
      * Gibt die x-Koordinate und die y-Koordinate der Lochkontur in der reellen 
      * Ebene für einen gegebenen Lochwinkel zurück.
      * 

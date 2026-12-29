@@ -84,7 +84,7 @@ public class Cutout {
         Complex[] p = hqm.getp();
         Complex[] q = hqm.getq();
         
-        double angle, alpha, sar, car;
+        double angle, normal, sar, car;
         double h      = laminat.getTges();
         double vald   = h*h*h/6.0;
         int    values = input.getValues();                                      // Anzahl Werte über 360°-Winkel
@@ -98,19 +98,20 @@ public class Cutout {
             phipsiN = funcN.calc(angle);
             phipsiM = funcM.calc(angle);
             
-            alpha = input.getCutoutGeometry().getAlpha(angle);
-            sar   = Math.sin(Math.toRadians(alpha));
-            car   = Math.cos(Math.toRadians(alpha));
+            // Richtung der Lochkante, nicht des Ortsvektors
+            normal = Math.toRadians(input.getCutoutGeometry().getNormalAngle(angle));
+            sar    = Math.sin(normal);
+            car    = Math.cos(normal);
             
-            NM[0][ii] = alpha;                                                                                                                              //Alpha
+            NM[0][ii] = input.getCutoutGeometry().getAlpha(angle);                                                                                          //Alpha
             NM[1][ii] = loads[0] + (2.0*Complex.addmultiple(Complex.pow(s[0],2).multiply(phipsiN[0]), Complex.pow(s[1],2).multiply(phipsiN[1])).getRe())*h; //Nx
             NM[2][ii] = loads[1] + (2.0*Complex.addmultiple(phipsiN[0], phipsiN[1]).getRe())*h;                                                             //Ny
             NM[3][ii] = loads[2] - (2.0*Complex.addmultiple(s[0].multiply(phipsiN[0]), s[1].multiply(phipsiN[1])).getRe())*h;                               //Nxy
             NM[4][ii] = loads[3] - (p[0].multiply(phipsiM[0]).add(q[0].multiply(phipsiM[1]))).getRe()*vald;                                                 //Mx
             NM[5][ii] = loads[4] - (p[1].multiply(phipsiM[0]).add(q[1].multiply(phipsiM[1]))).getRe()*vald;                                                 //My
             NM[6][ii] = loads[5] - (p[2].multiply(phipsiM[0]).add(q[2].multiply(phipsiM[1]))).getRe()*vald;                                                 //Mxy
-            NM[7][ii] = NM[1][ii]*sar*sar+NM[2][ii]*car*car-2.0*NM[3][ii]*sar*car;                                                                          //Ntheta (N in Richtung Alpha zum Vergleich)
-            NM[8][ii] = NM[4][ii]*sar*sar+NM[5][ii]*car*car-2.0*NM[6][ii]*sar*car;                                                                          //Mtheta (M in Richtung Alpha zum Vergleich)
+            NM[7][ii] = NM[1][ii]*sar*sar+NM[2][ii]*car*car-2.0*NM[3][ii]*sar*car;                                                                          //Ntheta (N längs der Lochkante)
+            NM[8][ii] = NM[4][ii]*sar*sar+NM[5][ii]*car*car-2.0*NM[6][ii]*sar*car;                                                                          //Mtheta (M längs der Lochkante)
         }
         
         return new CutoutResult(laminat, input, NM);
@@ -138,17 +139,18 @@ public class Cutout {
         int    values = input.getValues();                                      // Anzahl Werte über 360°-Winkel
         double deltaW = 360.0/(values-1);
         double[][] NM = new double[9][values];
-        double angle, alpha, sar, car;
+        double angle, normal, sar, car;
         
         //(16)
         for (int ii = 0; ii < values; ii++){
             angle = ii*deltaW;
             
-            alpha = input.getCutoutGeometry().getAlpha(angle);
-            sar   = Math.sin(Math.toRadians(alpha));
-            car   = Math.cos(Math.toRadians(alpha));
+            // Richtung der Lochkante, nicht des Ortsvektors
+            normal = Math.toRadians(input.getCutoutGeometry().getNormalAngle(angle));
+            sar    = Math.sin(normal);
+            car    = Math.cos(normal);
             
-            NM[0][ii] = alpha;
+            NM[0][ii] = input.getCutoutGeometry().getAlpha(angle);
             for (int jj = 0; jj < 4; jj++){
                 NM[1][ii] += hq.getc()[jj].multiply(pots.getPotential()[jj][ii]).getRe()*2.0;  //Nx
                 NM[2][ii] += hq.getd()[jj].multiply(pots.getPotential()[jj][ii]).getRe()*2.0;  //Ny
@@ -158,8 +160,8 @@ public class Cutout {
                 NM[6][ii] += hq.geth()[jj].multiply(pots.getPotential()[jj][ii]).getRe()*2.0;  //Mxy
             }
 
-            NM[7][ii] = NM[1][ii]*sar*sar + NM[2][ii]*car*car - 2*NM[3][ii]*sar*car;  //Ntheta (N in Richtung Alpha zum Vergleich)
-            NM[8][ii] = NM[4][ii]*sar*sar + NM[5][ii]*car*car - 2*NM[6][ii]*sar*car;  //Mtheta (M in Richtung Alpha zum Vergleich)
+            NM[7][ii] = NM[1][ii]*sar*sar + NM[2][ii]*car*car - 2*NM[3][ii]*sar*car;  //Ntheta (N längs der Lochkante)
+            NM[8][ii] = NM[4][ii]*sar*sar + NM[5][ii]*car*car - 2*NM[6][ii]*sar*car;  //Mtheta (M längs der Lochkante)
         }
         
         return new CutoutResult(laminat, input, NM);
