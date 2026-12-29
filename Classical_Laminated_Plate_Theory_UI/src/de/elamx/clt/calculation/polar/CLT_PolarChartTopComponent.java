@@ -47,9 +47,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
@@ -85,7 +83,6 @@ import org.openide.windows.TopComponent;
 )
 public final class CLT_PolarChartTopComponent extends TopComponent implements LookupListener, CLTRefreshListener, PropertyChangeListener {
 
-    public final static Set<Laminat> uniqueLaminates = new HashSet<Laminat>();
     private final Laminat laminat;
     private final CLT_Laminate clt_lam;
     private final Lookup.Result<Laminat> result;
@@ -162,7 +159,6 @@ public final class CLT_PolarChartTopComponent extends TopComponent implements Lo
     public void componentClosed() {
         laminat.removePropertyChangeListener(this);
         clt_lam.removeCLTRefreshListener(this);
-        uniqueLaminates.remove(laminat);
     }
 
     @Override
@@ -499,43 +495,41 @@ public final class CLT_PolarChartTopComponent extends TopComponent implements Lo
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }
     }
 
+    /** Schreibt die gewählten Verläufe tabulatorgetrennt, mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, boolean[] show, XYSeries[] series) throws IOException {
+        String ls = System.getProperty("line.separator");
+        fw.write("Angle");
+        for (int ii = 0; ii < show.length; ii++) {
+            if (show[ii]) {
+                fw.write("\t" + series[ii].getKey());
+            }
+        }
+        fw.write(ls);
+
+        int numRows = series[0].getItemCount();
+        for (int row = 0; row < numRows; row++) {
+            fw.write(String.valueOf(series[0].getX(row).doubleValue()));
+            for (int ii = 0; ii < show.length; ii++) {
+                if (show[ii]) {
+                    fw.write("\t" + series[ii].getY(row).doubleValue());
+                }
+            }
+            fw.write(ls);
+        }
+    }
+
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            try {
-                String ls = System.getProperty("line.separator");
-                String[] caption = new String[]{"A11", "A12", "A22", "A66", "B11", "B12", "B22", "B66", "D11", "D12", "D22", "D66"};
-                fw.write("Angle");
-                for (int ii = 0; ii < showATerm.length; ii++) {
-                    if (showATerm[ii]) {
-                        fw.write("\t" + caption[ii]);
-                    }
-                }
-                fw.write(ls);
-
-                DecimalFormat df_angle = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-                DecimalFormat df_stiff = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STIFFNESS);
-                int numRows = series[0].getItemCount();
-                for (int row = 0; row < numRows; row++) {
-                    fw.write(df_angle.format(series[0].getX(row)));
-                    for (int ii = 0; ii < showATerm.length; ii++) {
-                        if (showATerm[ii]) {
-                            fw.write("\t" + df_stiff.format(series[ii].getY(row)));
-                        }
-                    }
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, showATerm, series);
         }
 
         @Override
