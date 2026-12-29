@@ -28,9 +28,11 @@ package de.elamx.laminate;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.Puck;
 import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.util.Collection;
 import java.util.UUID;
 import org.openide.util.Lookup;
+import org.openide.util.WeakListeners;
 import org.openide.util.lookup.Lookups;
 
 /**
@@ -54,6 +56,8 @@ public class DataLayer extends Layer {
     // Flag, ob die Lage oberhalb und unterhalb noch weitere Lagen berührt
     // für Versagenskriterien wichtig!
     private boolean embedded;
+    // Schwacher Listener: Das Material bleibt bestehen, wenn die Lage gelöscht wird
+    private PropertyChangeListener materialListener;
 
     public DataLayer(String uid, String name, LayerMaterial material, double angle, double thickness) {
         this(uid, name, material, angle, thickness, null);
@@ -69,7 +73,7 @@ public class DataLayer extends Layer {
         super(uid, name);
         this.material = material;
         if (withListeners){
-            material.addPropertyChangeListener(this);
+            listenToMaterial();
         }
         this.angle = reduceAngle(angle);
         this.thickness = thickness;
@@ -103,6 +107,11 @@ public class DataLayer extends Layer {
     @Override
     public double getRadAngle() {
         return Math.toRadians(angle);
+    }
+
+    private void listenToMaterial() {
+        materialListener = WeakListeners.propertyChange(this, material);
+        material.addPropertyChangeListener(materialListener);
     }
 
     private static double reduceAngle(final double angle) {
@@ -145,9 +154,9 @@ public class DataLayer extends Layer {
      */
     public void setMaterial(LayerMaterial material) {
         LayerMaterial oldMaterial = this.material;
-        oldMaterial.removePropertyChangeListener(this);
+        oldMaterial.removePropertyChangeListener(materialListener);
         this.material = material;
-        this.material.addPropertyChangeListener(this);
+        listenToMaterial();
         firePropertyChange(PROP_MATERIAL, oldMaterial, this.material);
     }
 
