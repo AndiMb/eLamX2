@@ -27,13 +27,13 @@ package de.elamx.clt.plateui.actions;
 
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.buckling.CLT_BucklingTopComponent;
+import de.elamx.core.OpenWindows;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.windows.TopComponent;
 
 @ActionID(category = "Buckling",
 id = "de.elamx.clt.buckling.OpenBucklingAction")
@@ -52,16 +52,10 @@ public final class OpenBucklingAction implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent ev) {
-        if (CLT_BucklingTopComponent.uniqueBucklingData.add(context)) {
+        if (!OpenWindows.activate(CLT_BucklingTopComponent.class, BucklingModuleData.class, context)) {
             CLT_BucklingTopComponent letc = new CLT_BucklingTopComponent(context);
             letc.open();
             letc.requestActive();
-        } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
-                if (tc instanceof CLT_BucklingTopComponent && tc.getLookup().lookup(BucklingModuleData.class) == context){
-                    tc.requestActive();
-                }
-            }
         }
     }
 }

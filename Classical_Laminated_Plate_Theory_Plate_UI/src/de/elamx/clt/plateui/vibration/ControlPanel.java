@@ -27,18 +27,16 @@ package de.elamx.clt.plateui.vibration;
 
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_Layer;
+import de.elamx.clt.calculation.InputCheck;
+import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.plate.Vibration;
 import de.elamx.clt.plate.VibrationInput;
 import de.elamx.clt.plate.VibrationResult;
+import de.elamx.clt.plateui.PlateInputCheck;
 import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import de.view3d.View3D;
-import java.awt.EventQueue;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
 import org.openide.explorer.ExplorerManager;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 
 /**
  *
@@ -48,11 +46,13 @@ public class ControlPanel extends javax.swing.JPanel {
 
     private final VibrationModuleData data;
     private final View3D view3D;
+    private final LaminateCalculation<VibrationResult> calculation;
 
     @SuppressWarnings("this-escape")
     public ControlPanel() {
         this.data = null;
         this.view3D = null;
+        this.calculation = null;
         initComponents();
     }
 
@@ -64,6 +64,8 @@ public class ControlPanel extends javax.swing.JPanel {
         this.data = data;
         this.view3D = view3D;
         initComponents();
+        calculation = new LaminateCalculation<>(data.getLaminat(), jButton1, data::setResult);
+        data.getVibrationInput().addPropertyChangeListener(calculation);
     }
 
     /**
@@ -113,27 +115,9 @@ public class ControlPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        jButton1.setEnabled(false);
-        final CLT_Laminate laminat = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(ControlPanel.class, "Task.vibrationcalc"), null);
-        if (checkInput(data.getVibrationInput(), laminat)) {
-            RequestProcessor.getDefault().post(new Runnable() {
-                @Override
-                public void run() {
-                    ph.start();
-                    final VibrationResult result = Vibration.calc(laminat, data.getVibrationInput());
-                    EventQueue.invokeLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            data.setResult(result);
-                            jButton1.setEnabled(true);
-                            ph.finish();
-                        }
-                    });
-                }
-            });
-        } else {
-            jButton1.setEnabled(true);
+        if (checkDensity(calculation.getLaminate()) && PlateInputCheck.check(data.getVibrationInput(), calculation.getLaminate())) {
+            VibrationInput input = (VibrationInput) data.getVibrationInput().copy();
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.vibrationcalc"), laminate -> Vibration.calc(laminate, input));
         }
     }//GEN-LAST:event_jButton1ActionPerformed
 
@@ -146,39 +130,19 @@ public class ControlPanel extends javax.swing.JPanel {
     // End of variables declaration//GEN-END:variables
     public void cleanup() {
         resultPanel1.cleanup();
+        data.getVibrationInput().removePropertyChangeListener(calculation);
+        calculation.close();
     }
 
     public ExplorerManager getLocalExplorerManager() {
         return stiffenerPanel1.getExplorerManager();
     }
 
-    private boolean checkInput(VibrationInput input, CLT_Laminate laminat) {
-        if (laminat.getCLTLayers().length == 0) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.nolaminate"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (input.getBcx() == 3 && input.getBcy() == 3){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.ffff-boundaryconditions"), NotifyDescriptor.ERROR_MESSAGE));
-            return false;
-        }
-        if (!laminat.isSymmetric()) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.unsymmetriclaminate"), NotifyDescriptor.WARNING_MESSAGE));
-        }
-        boolean ret = true;
+    private static boolean checkDensity(CLT_Laminate laminat) {
         for (CLT_Layer l : laminat.getCLTLayers()) {
             if (0 >= l.getLayer().getMaterial().getRho()) {
-                DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.noDensityMaterial", l.getLayer().getMaterial().getName()), NotifyDescriptor.WARNING_MESSAGE));
-                ret = false;
-                break;
+                return InputCheck.reject(NbBundle.getMessage(ControlPanel.class, "Warning.noDensityMaterial", l.getLayer().getMaterial().getName()));
             }
-        }
-        if (!ret){
-            return false;
-        }
-        int m = input.getM();
-        double ratio = input.getLength() / input.getWidth();
-        if (ratio < 1 / (double) m || m < ratio) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.aspectratio"), NotifyDescriptor.WARNING_MESSAGE));
         }
         return true;
     }

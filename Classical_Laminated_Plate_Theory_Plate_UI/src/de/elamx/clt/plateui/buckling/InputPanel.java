@@ -25,34 +25,22 @@
  */
 package de.elamx.clt.plateui.buckling;
 
-import de.elamx.clt.CLT_Laminate;
-import de.elamx.clt.calculation.dmatrix.DMatrixPanel;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
+import de.elamx.clt.plateui.BoundaryConditionComboBox;
+import de.elamx.clt.plateui.DMatrixSelection;
+import de.elamx.core.DecimalSpinnerEditor;
 import de.elamx.core.GlobalProperties;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Image;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.text.DecimalFormat;
-import java.util.Collection;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.ListCellRenderer;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.text.NumberFormatter;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
-import org.openide.util.ImageUtilities;
-import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
 /**
@@ -61,10 +49,8 @@ import org.openide.util.NbBundle;
  */
 public class InputPanel extends javax.swing.JPanel implements ChangeListener, PropertyChangeListener, ItemListener {
 
-    private static final String[] boundary_cond = new String[]{"SS", "CC", "CF", "FF", "SC", "SF"};
     private static final DecimalFormat lengthFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
     private static final DecimalFormat forceFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-    private ImageIcon[] bc_icons;
     private final BucklingModuleData data;
     private final BucklingInput input;
 
@@ -77,15 +63,6 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
      */
     @SuppressWarnings("this-escape")
     public InputPanel(BucklingModuleData data) {
-        bc_icons = new ImageIcon[boundary_cond.length];
-        Image image;
-        for (int i = 0; i < boundary_cond.length; i++) {
-            image = ImageUtilities.loadImage("de/elamx/clt/plateui/resources/" + boundary_cond[i] + ".png");
-            if (image != null) {
-                bc_icons[i] = new ImageIcon(image);
-                bc_icons[i].setDescription(boundary_cond[i]);
-            }
-        }
         initComponents();
         this.data = data;
         this.input = data != null ? data.getBucklingInput() : null;
@@ -105,20 +82,15 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
             nyField.addPropertyChangeListener("value", this);
             nxyField.setValue(input.getNxy());
             nxyField.addPropertyChangeListener("value", this);
-            setDMatrixComboBox();
-            dMatrixComboBox.setSelectedItem(input.getDMatrixService());
+            DMatrixSelection.fill(dMatrixComboBox, input.getDMatrixService());
             dMatrixComboBox.addItemListener(this);
+            termsSpinnerX.setEditor(new DecimalSpinnerEditor(termsSpinnerX));
+            termsSpinnerY.setEditor(new DecimalSpinnerEditor(termsSpinnerY));
             termsSpinnerX.setValue(input.getM());
             termsSpinnerX.addChangeListener(this);
             termsSpinnerY.setValue(input.getN());
             termsSpinnerY.addChangeListener(this);
         }
-    }
-    
-    private void setDMatrixComboBox() {
-        Collection<? extends DMatrixService> dMatrixServices = Lookup.getDefault().lookupAll(DMatrixService.class);
-        DefaultComboBoxModel<DMatrixService> dMatModel = new DefaultComboBoxModel<>(dMatrixServices.toArray(DMatrixService[]::new));
-        dMatrixComboBox.setModel(dMatModel);
     }
 
     /**
@@ -139,14 +111,8 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         jLabel7 = new javax.swing.JLabel();
         jLabel8 = new javax.swing.JLabel();
         jLabel9 = new javax.swing.JLabel();
-        Integer[] intArray = new Integer[boundary_cond.length];
-        for (int i = 0; i < boundary_cond.length; i++) {
-            intArray[i] = i;
-        }
-        bcxComboBox = new ImageJComboBox(intArray);
-        bcxComboBox.setRenderer(new ComboBoxRenderer());
-        bcyComboBox = new ImageJComboBox(intArray);
-        bcyComboBox.setRenderer(new ComboBoxRenderer());
+        bcxComboBox = new de.elamx.clt.plateui.BoundaryConditionComboBox();
+        bcyComboBox = new de.elamx.clt.plateui.BoundaryConditionComboBox();
         termsSpinnerX = new javax.swing.JSpinner();
         termsSpinnerY = new javax.swing.JSpinner();
         lengthField = new javax.swing.JFormattedTextField();
@@ -321,18 +287,7 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
     }// </editor-fold>//GEN-END:initComponents
 
     private void showDMatrixButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showDMatrixButtonActionPerformed
-        DMatrixService dMatServ = dMatrixComboBox.getItemAt(dMatrixComboBox.getSelectedIndex());
-        
-        double [][] dmat = dMatServ.getDMatrix(data.getLaminat().getLookup().lookup(CLT_Laminate.class));
-        
-        NotifyDescriptor nd = new NotifyDescriptor(
-                new DMatrixPanel(dmat, dMatServ.getName(), dMatServ.getShortName()),
-                NbBundle.getBundle(InputPanel.class).getString("OpenDMatAction.Title"), 
-                NotifyDescriptor.DEFAULT_OPTION, 
-                NotifyDescriptor.PLAIN_MESSAGE, 
-                new Object[] { NotifyDescriptor.OK_OPTION }, 
-                NotifyDescriptor.OK_OPTION);
-        DialogDisplayer.getDefault().notify(nd);
+        DMatrixSelection.showSelected(dMatrixComboBox, data.getLaminat(), NbBundle.getMessage(InputPanel.class, "OpenDMatAction.Title"));
     }//GEN-LAST:event_showDMatrixButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -393,112 +348,7 @@ public class InputPanel extends javax.swing.JPanel implements ChangeListener, Pr
         input.setN(((Number) termsSpinnerY.getValue()).intValue());
     }
 
-    private static class ImageJComboBox extends JComboBox<Integer> {
-
-        private String type;
-        private boolean layingOut = false;
-        private int widestLengh = 150;
-
-        public ImageJComboBox(Integer[] objs) {
-            super(objs);
-        }
-
-        @Override
-        public Dimension getSize() {
-            Dimension dim = super.getSize();
-            if (!layingOut) {
-                dim.width = Math.max(widestLengh, dim.width);
-            }
-            return dim;
-        }
-
-        @Override
-        public void doLayout() {
-            try {
-                layingOut = true;
-                super.doLayout();
-            } finally {
-                layingOut = false;
-            }
-        }
-
-        public String getType() {
-            return type;
-        }
-
-        public void setType(String t) {
-            type = t;
-        }
-    }
-
-    class ComboBoxRenderer extends JLabel
-            implements ListCellRenderer<Integer> {
-
-        private Font uhOhFont;
-
-        public ComboBoxRenderer() {
-            setOpaque(true);
-            setHorizontalAlignment(CENTER);
-            setVerticalAlignment(CENTER);
-        }
-
-        /*
-         * This method finds the image and text corresponding
-         * to the selected value and returns the label, set up
-         * to display the text and image.
-         */
-        @Override
-        public Component getListCellRendererComponent(
-                JList<? extends Integer> list,
-                Integer value,
-                int index,
-                boolean isSelected,
-                boolean cellHasFocus) {
-            //Get the selected index. (The index param isn't
-            //always valid, so just use the value.)
-            int selectedIndex = value;
-
-            //Set the icon and text.  If icon was null, say so.
-            ImageIcon icon = bc_icons[selectedIndex];
-            String pet = boundary_cond[selectedIndex];
-
-
-            if (isSelected) {
-                setBackground(list.getSelectionBackground());
-                setForeground(list.getSelectionForeground());
-            } else {
-                setBackground(list.getBackground());
-                setForeground(list.getForeground());
-
-            }
-
-            setIcon(icon);
-            if (index == -1) {
-                setIcon(null);
-            }
-            if (icon != null) {
-                setText(pet);
-                setFont(list.getFont());
-            } else {
-                setUhOhText(pet + " (no image)",
-                        list.getFont());
-            }
-            this.setHorizontalAlignment(JLabel.LEFT);
-
-            return this;
-        }
-
-        //Set the font and text when no image was found.
-        protected void setUhOhText(String uhOhText, Font normalFont) {
-            if (uhOhFont == null) { //lazily create this font
-                uhOhFont = normalFont.deriveFont(Font.ITALIC);
-            }
-            setFont(uhOhFont);
-            setText(uhOhText);
-        }
-    }
-
     public static String getBoundaryConditionString(int bc){
-        return boundary_cond[bc];
+        return BoundaryConditionComboBox.getName(bc);
     }
 }

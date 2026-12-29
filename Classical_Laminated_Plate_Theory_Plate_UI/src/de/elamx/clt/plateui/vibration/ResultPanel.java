@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plateui.vibration;
 
+import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
 import de.elamx.clt.plate.VibrationInput;
@@ -41,7 +42,7 @@ import java.awt.image.BufferedImage;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -66,6 +67,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private final View3D view3D;
     private final static DecimalFormat df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FREQUENCY);
     private VibrationPlate plate;
+    private int eigenvector = 0;
     
     public ResultPanel() {
         this(null, null);
@@ -148,10 +150,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         jLabel5.setText(org.openide.util.NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel4.text")); // NOI18N
 
         zScaleSpinner.setModel(new javax.swing.SpinnerNumberModel(1.0d, 0.1d, 50.0d, 0.1d));
-        JSpinner.NumberEditor editor = new JSpinner.NumberEditor(zScaleSpinner);
-        DecimalFormat format = editor.getFormat();
-        format.setDecimalFormatSymbols(new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()));
-        zScaleSpinner.setEditor(editor);
+        zScaleSpinner.setEditor(new de.elamx.core.DecimalSpinnerEditor(zScaleSpinner));
         zScaleSpinner.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
                 zScaleSpinnerStateChanged(evt);
@@ -263,6 +262,11 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        if (!EventQueue.isDispatchThread()) {
+            // Die Einstellungen der 3D-Ansicht werden in einem anderen Thread übernommen
+            EventQueue.invokeLater(() -> propertyChange(evt));
+            return;
+        }
         // Die Hintergrundfarben übernimmt die 3D-Ansicht selbst
         if (View3DProperties.PROP_COLOR1.equals(evt.getPropertyName()) || View3DProperties.PROP_COLOR2.equals(evt.getPropertyName())) {
             return;
@@ -272,6 +276,12 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         }
         VibrationResult result = data.getResult();
         if (result == null) {
+            fLabel.setText(" ");
+            eigenvalueComboBox.setModel(new DefaultComboBoxModel<>());
+            plate = null;
+            // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
+            view3D.setShape3D(new ArrayList<>(), 1.0);
+            view3D.setHUDImage(null);
         } else {
             if (!evt.getPropertyName().equals(View3DProperties.PROP_NETQUALITY)) {
                 fLabel.setText(df.format(result.getf_crit()));
@@ -280,6 +290,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
                     cModel.addElement("" + (ii + 1) + ". " + df.format(eigenvalues[ii]));
                 }
+                cModel.setSelectedItem(cModel.getElementAt(Math.min(eigenvector, eigenvalues.length - 1)));
                 eigenvalueComboBox.setModel(cModel);
                 plate = new VibrationPlate((VibrationInput)data.getResult().getInput(), data.getResult());
             }
@@ -299,7 +310,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         if (plate == null || view3D == null || data == null || data.getResult() == null) {
             return;
         }
-        plate.setEigenvectorNumber(eigenvalueComboBox.getSelectedIndex());
+        eigenvector = eigenvalueComboBox.getSelectedIndex();
+        plate.setEigenvectorNumber(eigenvector);
         List<Mesh> shapes = plate.getShapes(reinit);
         view3D.setShape3D(shapes, 1.0);
         Node group = new Node();
@@ -309,13 +321,11 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         
         VibrationInput input = (VibrationInput)data.getResult().getInput();
         
-        String[] boundary_cond = new String[]{"SS", "CC", "CF", "FF", "SC", "SF"};
-        
         JLabel l = new JLabel("<html><b>" + NbBundle.getMessage(ResultPanel.class, "CTL_VibrationTopComponent") + "</b><br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel1.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getLength()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel2.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).format(input.getWidth()) + "<br>"
-                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcx()] + "<br>"
-                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + boundary_cond[input.getBcy()] + "<br>"
+                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcx()) + "<br>"
+                + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel4.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + BoundaryConditionComboBox.getName(input.getBcy()) + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>"
                 + NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel3.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + df.format(data.getResult().getFrequencies()[eigenvalueComboBox.getSelectedIndex()]) + "<br>"
                 + "</html>");

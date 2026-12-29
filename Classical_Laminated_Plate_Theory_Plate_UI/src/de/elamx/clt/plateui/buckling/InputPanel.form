@@ -197,9 +197,7 @@
         </Property>
       </Properties>
       <AuxValues>
-        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new ImageJComboBox(intArray);"/>
-        <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="bcxComboBox.setRenderer(new ComboBoxRenderer());"/>
-        <AuxValue name="JavaCodeGenerator_CreateCodePre" type="java.lang.String" value="Integer[] intArray = new Integer[boundary_cond.length];&#xa;for (int i = 0; i &lt; boundary_cond.length; i++) {&#xa;    intArray[i] = i;&#xa;}"/>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new de.elamx.clt.plateui.BoundaryConditionComboBox();"/>
         <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Integer&gt;"/>
       </AuxValues>
     </Component>
@@ -210,8 +208,7 @@
         </Property>
       </Properties>
       <AuxValues>
-        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new ImageJComboBox(intArray);"/>
-        <AuxValue name="JavaCodeGenerator_CreateCodePost" type="java.lang.String" value="bcyComboBox.setRenderer(new ComboBoxRenderer());"/>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new de.elamx.clt.plateui.BoundaryConditionComboBox();"/>
         <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Integer&gt;"/>
       </AuxValues>
     </Component>
