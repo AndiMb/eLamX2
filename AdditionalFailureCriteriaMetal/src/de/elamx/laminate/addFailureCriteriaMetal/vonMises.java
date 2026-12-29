@@ -52,7 +52,6 @@ public class vonMises extends IsotropCriterion {
 
     @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
-        checkMaterial(material);
         double[] stresses = sss.getStress();
         
         ReserveFactor rf = new ReserveFactor();
@@ -63,7 +62,7 @@ public class vonMises extends IsotropCriterion {
         rf.setFailureName("Failure");
         rf.setFailureType(ReserveFactor.GENERAL_MATERIAL_FAILURE);
         
-        rf.setFailureName(NbBundle.getMessage(vonMises.class, "vonMises." + rf.getFailureName()));
+        rf.setFailureName(getFailureName(material, NbBundle.getMessage(vonMises.class, "vonMises." + rf.getFailureName())));
         
         return rf;
     }
