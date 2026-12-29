@@ -25,8 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
-import ch.systemsx.cisd.hdf5.HDF5CompoundType;
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.Buckling;
 import de.elamx.clt.plate.BucklingResult;
@@ -36,7 +35,9 @@ import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -47,10 +48,9 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service=BatchRunService.class)
 public class BucklingBatchRunServiceImpl implements BatchRunService{
     
-    private static HDF5CompoundType<List<?>> HDF5minEVType = null;
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, IHDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
         Collection<? extends BucklingModuleData> col = laminate.getLookup().lookupAll(BucklingModuleData.class);
         if (col.isEmpty()){
             return;
@@ -87,21 +87,14 @@ public class BucklingBatchRunServiceImpl implements BatchRunService{
         }
 
         if ((hdf5writer != null) && (minEV != Double.MAX_VALUE)) {
-            ArrayList<Object> minEVValuesArrayList = new ArrayList<>();
-            ArrayList<String> minEVNamesArrayList = new ArrayList<>();
+            Map<String, Object> minEVRow = new LinkedHashMap<>();
 
-            minEVValuesArrayList.add(minEV);
-            minEVNamesArrayList.add("eigenvalue");
+            minEVRow.put("eigenvalue", minEV);
 
-            minEVValuesArrayList.add(minEV_calculation);
-            minEVNamesArrayList.add("buckling");
+            minEVRow.put("buckling", minEV_calculation);
 
-            if (HDF5minEVType == null) {
-                HDF5minEVType = hdf5writer.compound().getInferredType("Minimum positive eigenvalue", minEVNamesArrayList, minEVValuesArrayList);
-            }
-
-            String calculationGroup = "laminates/".concat(laminate.getName().concat("/buckling"));
-            hdf5writer.compound().write(calculationGroup.concat("/min pos eigenvalue"), HDF5minEVType, minEVValuesArrayList);
+            String calculationGroup = hdf5writer.getGroup(laminate).concat("/buckling");
+            hdf5writer.writeCompound(calculationGroup.concat("/min pos eigenvalue"), minEVRow);
         }
     }
 }

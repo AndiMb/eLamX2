@@ -25,15 +25,14 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
-import ch.systemsx.cisd.hdf5.HDF5CompoundType;
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.buckling.InputPanel;
 import de.elamx.laminate.Laminat;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.openide.util.lookup.ServiceProvider;
 
 /**
@@ -43,90 +42,62 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = HDF5BucklingOutputWriterService.class, position = 1)
 public class HDF5BucklingOutputWriterServiceImpl implements HDF5BucklingOutputWriterService {
 
-    private static HDF5CompoundType<List<?>> HDF5criticalLoadsType = null;
-    private static HDF5CompoundType<List<?>> HDF5plateGeometryType = null;
-    private static HDF5CompoundType<List<?>> HDF5termNumberType = null;
 
     @Override
-    public void writeResults(IHDF5Writer hdf5writer, BucklingModuleData data, Laminat laminate, BucklingResult result) {
-        String bucklingGroup = "laminates/".concat(data.getLaminat().getName().concat("/buckling/"));
-        if (!hdf5writer.object().exists(bucklingGroup)) {
-            hdf5writer.object().createGroup(bucklingGroup);
+    public void writeResults(HDF5Writer hdf5writer, BucklingModuleData data, Laminat laminate, BucklingResult result) {
+        String bucklingGroup = hdf5writer.getGroup(data.getLaminat()).concat("/buckling/");
+        if (!hdf5writer.exists(bucklingGroup)) {
+            hdf5writer.createGroup(bucklingGroup);
         }
-        String groupName = bucklingGroup.concat(data.getName());
-        hdf5writer.object().createGroup(groupName);
+        String groupName = hdf5writer.createUniqueGroup(bucklingGroup.concat(data.getName()));
         
         String inputGroup = groupName.concat("/input data/");
 
-        hdf5writer.object().createGroup(inputGroup);
+        hdf5writer.createGroup(inputGroup);
 
-        ArrayList<Double> plateGeometryValuesArrayList = new ArrayList<>();
-        ArrayList<String> plateGeometryNamesArrayList = new ArrayList<>();
+        Map<String, Object> plateGeometry = new LinkedHashMap<>();
 
-        plateGeometryValuesArrayList.add(data.getBucklingInput().getLength());
-        plateGeometryNamesArrayList.add("length");
+        plateGeometry.put("length", data.getBucklingInput().getLength());
 
-        plateGeometryValuesArrayList.add(data.getBucklingInput().getWidth());
-        plateGeometryNamesArrayList.add("width");
-
-        if (HDF5plateGeometryType == null) {
-            HDF5plateGeometryType = hdf5writer.compound().getInferredType("Plate geometry", plateGeometryNamesArrayList, plateGeometryValuesArrayList);
-        }
+        plateGeometry.put("width", data.getBucklingInput().getWidth());
         
-        hdf5writer.compound().write(inputGroup.concat("/plate geometry"), HDF5plateGeometryType, plateGeometryValuesArrayList);
+        hdf5writer.writeCompound(inputGroup.concat("/plate geometry"), plateGeometry);
 
-        hdf5writer.string().write(inputGroup.concat("/BCx"), InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcx()));
-        hdf5writer.string().write(inputGroup.concat("/BCy"), InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcy()));
+        hdf5writer.write(inputGroup.concat("/BCx"), InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcx()));
+        hdf5writer.write(inputGroup.concat("/BCy"), InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcy()));
 
-        ArrayList<Integer> termNumberValuesArrayList = new ArrayList<>();
-        ArrayList<String> termNumberNamesArrayList = new ArrayList<>();
+        Map<String, Object> termNumber = new LinkedHashMap<>();
 
-        termNumberValuesArrayList.add(data.getBucklingInput().getM());
-        termNumberNamesArrayList.add("m (x)");
+        termNumber.put("m (x)", data.getBucklingInput().getM());
 
-        termNumberValuesArrayList.add(data.getBucklingInput().getN());
-        termNumberNamesArrayList.add("n (y)");
-
-        if (HDF5termNumberType == null) {
-            HDF5termNumberType = hdf5writer.compound().getInferredType("Term number", termNumberNamesArrayList, termNumberValuesArrayList);
-        }
+        termNumber.put("n (y)", data.getBucklingInput().getN());
         
-        hdf5writer.compound().write(inputGroup.concat("/term number"), HDF5termNumberType, termNumberValuesArrayList);        
+        hdf5writer.writeCompound(inputGroup.concat("/term number"), termNumber);        
 
         double[][] dmat = data.getBucklingInput().getDMatrixService().getDMatrix(data.getLaminat().getLookup().lookup(CLT_Laminate.class));
         String dMatrixOption = data.getBucklingInput().getDMatrixService().getBatchRunOutput();
 
-        hdf5writer.float64().createMatrix(groupName.concat("/D matrix used"), 3, 3);
-        hdf5writer.float64().writeMatrix(groupName.concat("/D matrix used"), dmat);
-        hdf5writer.string().setAttr(groupName.concat("/D matrix used"), "D matrix option", dMatrixOption);
+        hdf5writer.write(groupName.concat("/D matrix used"), dmat);
+        hdf5writer.setAttribute(groupName.concat("/D matrix used"), "D matrix option", dMatrixOption);
 
         if (data.getAlphaBar() != null) {
-            hdf5writer.float64().write(groupName.concat("/effective aspect ratio"), data.getAlphaBar());
+            hdf5writer.write(groupName.concat("/effective aspect ratio"), data.getAlphaBar());
         }
 
         double[] ncrit = result.getN_crit();
-        ArrayList<Double> criticalLoadValuesArrayList = new ArrayList<>();
-        ArrayList<String> criticalLoadNamesArrayList = new ArrayList<>();
+        Map<String, Object> criticalLoad = new LinkedHashMap<>();
 
-        criticalLoadValuesArrayList.add(ncrit[0]);
-        criticalLoadNamesArrayList.add("nx_crit");
+        criticalLoad.put("nx_crit", ncrit[0]);
 
-        criticalLoadValuesArrayList.add(ncrit[1]);
-        criticalLoadNamesArrayList.add("ny_crit");
+        criticalLoad.put("ny_crit", ncrit[1]);
 
-        criticalLoadValuesArrayList.add(ncrit[2]);
-        criticalLoadNamesArrayList.add("nxy_crit");
+        criticalLoad.put("nxy_crit", ncrit[2]);
 
-        if (HDF5criticalLoadsType == null) {
-            HDF5criticalLoadsType = hdf5writer.compound().getInferredType("Critical loads", criticalLoadNamesArrayList, criticalLoadValuesArrayList);
-        }
-
-        hdf5writer.compound().write(groupName.concat("/critical load"), HDF5criticalLoadsType, criticalLoadValuesArrayList);
+        hdf5writer.writeCompound(groupName.concat("/critical load"), criticalLoad);
 
         double[] eigenvalues = result.getEigenvalues_();
         int numberOfEigenvalues = eigenvalues.length;
-        hdf5writer.float64().createArray(groupName.concat("/eigenvalues"), numberOfEigenvalues);
-        hdf5writer.float64().writeArray(groupName.concat("/eigenvalues"), eigenvalues);
-        hdf5writer.int32().setAttr(groupName.concat("/eigenvalues"), "number of eigenvalues", numberOfEigenvalues);
+        hdf5writer.write(groupName.concat("/eigenvalues"), eigenvalues);
+        hdf5writer.setAttribute(groupName.concat("/eigenvalues"), "number of eigenvalues", numberOfEigenvalues);
     }
 }

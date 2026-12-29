@@ -25,7 +25,7 @@
  */
 package de.elamx.clt.plateui.buckling.batchrun;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.laminate.Laminat;
@@ -35,5 +35,5 @@ import de.elamx.laminate.Laminat;
  * @author Florian Dexl
  */
 public interface HDF5BucklingOutputWriterService {
-    public void writeResults(IHDF5Writer hdf5writer, BucklingModuleData data, Laminat laminate, BucklingResult result);
+    public void writeResults(HDF5Writer hdf5writer, BucklingModuleData data, Laminat laminate, BucklingResult result);
 }

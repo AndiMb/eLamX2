@@ -25,8 +25,7 @@
  */
 package de.elamx.batchrun;
 
-import ch.systemsx.cisd.hdf5.HDF5Factory;
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.reducedinput.ReducedInputHandler;
 import de.elamx.core.BatchRunService;
 import de.elamx.core.GeneralOutputWriterService;
@@ -40,12 +39,13 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.math.BigInteger;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,7 +53,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
-import org.apache.commons.io.FileUtils;
 import org.netbeans.api.sendopts.CommandException;
 import org.netbeans.spi.sendopts.Env;
 import org.netbeans.spi.sendopts.Option;
@@ -154,15 +153,19 @@ public class eLamXOptionProcessor extends OptionProcessor {
         Wenn eine hdf5-Ausgabedatei mit der Option "-h" definiert wurde, dann
         Öffnen des hdf5-Writers
          */
-        IHDF5Writer hdf5out = null;
+        HDF5Writer hdf5out = null;
         if (maps.containsKey(hdf5OutputOption)) {
             String hdf5FileName = maps.get(hdf5OutputOption)[0];
-            hdf5out = HDF5Factory.configure(hdf5FileName).overwrite().writer();
+            try {
+                hdf5out = new HDF5Writer(new File(hdf5FileName));
+            } catch (IOException ex) {
+                throw (CommandException) new CommandException(1, "HDF5-Datei kann nicht angelegt werden: " + hdf5FileName).initCause(ex);
+            }
         }
 
         int hdf5OutputType = 0;
         List<HDF5OutputWriterService> hdf5WriterServices = new ArrayList<>(Lookup.getDefault().lookupAll(HDF5OutputWriterService.class));
-        HDF5OutputWriterService hdf5WriterService = hdf5WriterServices.get(Math.min(Math.max(hdf5OutputType, 0), writerServices.size() - 1));
+        HDF5OutputWriterService hdf5WriterService = hdf5WriterServices.get(Math.min(Math.max(hdf5OutputType, 0), hdf5WriterServices.size() - 1));
 
         // Schreiben des Headers
         Date date = new Date();
@@ -171,9 +174,9 @@ public class eLamXOptionProcessor extends OptionProcessor {
         if (inputFile != null) {
             byte[] data = null;
             try {
-                data = FileUtils.readFileToByteArray(inputFile);
+                data = Files.readAllBytes(inputFile.toPath());
             } catch (IOException ex) {
-                Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
+                throw (CommandException) new CommandException(1, "Eingabedatei kann nicht gelesen werden: " + inputFile).initCause(ex);
             }
             byte[] hash = null;
             try {
@@ -181,7 +184,7 @@ public class eLamXOptionProcessor extends OptionProcessor {
             } catch (NoSuchAlgorithmException ex) {
                 Logger.getLogger(eLamXOptionProcessor.class.getName()).log(Level.SEVERE, null, ex);
             }
-            md5checksum = new BigInteger(1, hash).toString(16);            
+            md5checksum = HexFormat.of().formatHex(hash);            
         }
         
         writerService.writeHeader(out, inputFile, md5checksum, date);

@@ -25,8 +25,7 @@
  */
 package de.elamx.clt.calculation.batchrun;
 
-import ch.systemsx.cisd.hdf5.HDF5CompoundType;
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
@@ -36,7 +35,9 @@ import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
 
@@ -47,10 +48,9 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = BatchRunService.class)
 public class CalculationBatchRunServiceImpl implements BatchRunService {
 
-    private static HDF5CompoundType<List<?>> HDF5minRFType = null;
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, IHDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
         Collection<? extends CalculationModuleData> col = laminate.getLookup().lookupAll(CalculationModuleData.class);
         if (col.isEmpty()) {
             return;
@@ -72,7 +72,6 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
 
         double minRF = Double.MAX_VALUE;
         String minRF_calculation = "";
-        double minRF_temp;
         int minRF_layer = -1;
         String minRF_position = "";
         for (CalculationModuleData data : col) {
@@ -83,49 +82,37 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
             if (hdf5OutputWriter != null) {
                 hdf5OutputWriter.writeResults(hdf5writer, data, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
 
-                minRF_temp = Double.MAX_VALUE;
                 for (int lay = 0; lay < layerResults.length; lay++) {
-                    if (layerResults[lay].getRr_lower().getMinimalReserveFactor() < minRF_temp) {
-                        minRF_temp = layerResults[lay].getRr_lower().getMinimalReserveFactor();
+                    if (layerResults[lay].getRr_lower().getMinimalReserveFactor() < minRF) {
+                        minRF = layerResults[lay].getRr_lower().getMinimalReserveFactor();
+                        minRF_calculation = data.getName();
                         minRF_layer = lay + 1;
                         minRF_position = "lower";
                     }
 
-                    if (layerResults[lay].getRr_upper().getMinimalReserveFactor() < minRF_temp) {
-                        minRF_temp = layerResults[lay].getRr_upper().getMinimalReserveFactor();
+                    if (layerResults[lay].getRr_upper().getMinimalReserveFactor() < minRF) {
+                        minRF = layerResults[lay].getRr_upper().getMinimalReserveFactor();
+                        minRF_calculation = data.getName();
                         minRF_layer = lay + 1;
                         minRF_position = "upper";
                     }
-                }
-                if (minRF_temp < minRF) {
-                    minRF = minRF_temp;
-                    minRF_calculation = data.getName();
                 }
             }
         }
 
         if ((hdf5writer != null) && (minRF != Double.MAX_VALUE)) {
-            ArrayList<Object> minRFValuesArrayList = new ArrayList<>();
-            ArrayList<String> minRFNamesArrayList = new ArrayList<>();
+            Map<String, Object> minRFRow = new LinkedHashMap<>();
 
-            minRFValuesArrayList.add(minRF);
-            minRFNamesArrayList.add("RF");
+            minRFRow.put("RF", minRF);
 
-            minRFValuesArrayList.add(minRF_calculation);
-            minRFNamesArrayList.add("calculation");
+            minRFRow.put("calculation", minRF_calculation);
 
-            minRFValuesArrayList.add(minRF_layer);
-            minRFNamesArrayList.add("layer");
+            minRFRow.put("layer", minRF_layer);
 
-            minRFValuesArrayList.add(minRF_position);
-            minRFNamesArrayList.add("position");
+            minRFRow.put("position", minRF_position);
 
-            if (HDF5minRFType == null) {
-                HDF5minRFType = hdf5writer.compound().getInferredType("Minimum RF", minRFNamesArrayList, minRFValuesArrayList);
-            }
-
-            String calculationGroup = "laminates/".concat(laminate.getName().concat("/calculation"));
-            hdf5writer.compound().write(calculationGroup.concat("/min RF"), HDF5minRFType, minRFValuesArrayList);
+            String calculationGroup = hdf5writer.getGroup(laminate).concat("/calculation");
+            hdf5writer.writeCompound(calculationGroup.concat("/min RF"), minRFRow);
         }
     }
 }

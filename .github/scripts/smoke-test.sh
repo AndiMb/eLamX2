@@ -23,12 +23,17 @@ if command -v cygpath > /dev/null; then
   input="$(cygpath -m "$input")"
 fi
 "$launcher" --userdir "$work/userdir" --nosplash --nogui -J-Djava.awt.headless=true \
-  "-i$input" "-o$work/result.txt" < /dev/null
+  "-i$input" "-o$work/result.txt" "-h$work/result.h5" < /dev/null
 
 grep -F "eLamX $version " "$work/result.txt" || { echo "::error::Version $version fehlt in der Ausgabe"; head -n 5 "$work/result.txt"; exit 1; }
 lines="$(wc -l < "$work/result.txt")"
 if [ "$lines" -lt 1000 ]; then
   echo "::error::Unvollständiges Ergebnis ($lines Zeilen)"
+  exit 1
+fi
+# Eine vollständige HDF5-Datei beginnt mit ihrer Kennung
+if [ "$(head -c 4 "$work/result.h5" | tail -c 3)" != "HDF" ]; then
+  echo "::error::HDF5-Ausgabe fehlt oder ist unvollständig"
   exit 1
 fi
 echo "Start und Berechnung in Ordnung ($lines Zeilen)"

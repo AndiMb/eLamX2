@@ -25,7 +25,7 @@
  */
 package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_LastPlyFailureResult;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 
@@ -34,5 +34,5 @@ import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
  * @author Florian Dexl
  */
 public interface HDF5LastPlyFailureOutputWriterService {
-    public void writeResults(IHDF5Writer hdf5writer, LastPlyFailureModuleData data, CLT_LastPlyFailureResult results);
+    public void writeResults(HDF5Writer hdf5writer, LastPlyFailureModuleData data, CLT_LastPlyFailureResult results);
 }

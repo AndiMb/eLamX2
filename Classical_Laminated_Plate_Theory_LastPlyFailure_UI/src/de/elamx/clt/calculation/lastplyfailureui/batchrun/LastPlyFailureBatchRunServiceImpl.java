@@ -25,7 +25,7 @@
  */
 package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 
-import ch.systemsx.cisd.hdf5.IHDF5Writer;
+import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LastPlyFailureResult;
@@ -47,7 +47,7 @@ import org.openide.util.lookup.ServiceProvider;
 public class LastPlyFailureBatchRunServiceImpl implements BatchRunService {
 
     @Override
-    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, IHDF5Writer hdf5writer, int outputType) {
+    public void performBatchTasksAndOutput(Laminat laminate, PrintStream ps, HDF5Writer hdf5writer, int outputType) {
         Collection<? extends LastPlyFailureModuleData> col = laminate.getLookup().lookupAll(LastPlyFailureModuleData.class);
         if (col.isEmpty()) {
             return;
