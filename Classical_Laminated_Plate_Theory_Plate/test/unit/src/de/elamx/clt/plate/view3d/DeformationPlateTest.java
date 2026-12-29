@@ -33,6 +33,7 @@ import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.TestLaminates;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
+import de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import org.junit.Test;
 
@@ -66,6 +67,42 @@ public class DeformationPlateTest {
 
         // Drillung: Nahe der Ecke (0, 0) ist w,xy > 0 und damit kappa_xy < 0.
         assertEquals(-1.0, Math.signum(plate.getValues(DeformationPlate.LOCAL_STRAIN_XY)[0][0]), 0.0);
+    }
+
+    /**
+     * D tilde setzt verschwindende Schnittkräfte voraus. Die Spannungen müssen das erfüllen und
+     * dasselbe Moment ergeben wie D tilde mal Krümmung.
+     */
+    @Test
+    public void unsymmetricLaminateHasNoMembraneForces() {
+        CLT_Laminate laminate = TestLaminates.carbon(false, 1.0, 0.0, 90.0);
+        DMatrixService service = new DtildeDMatrixServiceImpl();
+        DeformationPlate plate = plate(laminate, service, 0.01);
+
+        // Spannungen in x-Richtung: längs in der oberen Lage (z = 0 bis 1), quer in der unteren
+        double[] top = stress(plate, 0, DeformationPlate.LOCAL_STRESS_X);
+        double[] bottom = stress(plate, 1, DeformationPlate.LOCAL_STRESS_Y);
+        assertEquals(0.0, (top[0] + top[1] + bottom[0] + bottom[1]) / 2.0, 1e-9 * Math.abs(top[0]));
+
+        double[] kappa = new double[2];
+        int[] layers = {0, 1};
+        for (int layer : layers) {
+            // Krümmungen aus den Dehnungen an den Lagenrändern, x ist längs in Lage 0 und quer in Lage 1
+            double[] strain = stress(plate, layer, DeformationPlate.LOCAL_STRAIN_X);
+            kappa[layer] = strain[1] - strain[0];
+        }
+        double[][] d = service.getDMatrix(laminate);
+        double moment = (bottom[0] * -2.0 - bottom[1]) / 6.0 + (top[0] + 2.0 * top[1]) / 6.0;
+        assertEquals(d[0][0] * kappa[0] + d[0][1] * kappa[1], moment, 1e-9 * Math.abs(moment));
+    }
+
+    /** @return Werte in Plattenmitte am unteren und am oberen Rand der Lage */
+    private static double[] stress(DeformationPlate plate, int layer, int type) {
+        plate.setLayerNumber(layer);
+        plate.setPosition(DeformationPlate.LOWER);
+        double lower = center(plate, type);
+        plate.setPosition(DeformationPlate.UPPER);
+        return new double[]{lower, center(plate, type)};
     }
 
     private static DeformationPlate plate(CLT_Laminate laminate, DMatrixService service, double p) {
