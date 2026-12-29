@@ -43,7 +43,7 @@ import org.openide.util.NbBundle;
 
 @ActionID(
         category = "TransverseLoad",
-        id = "de.elamx.clt.bucklingui.actions.EditStiffenerDefinition")
+        id = "de.elamx.clt.plateui.actions.EditPointLoad")
 @ActionRegistration(
         iconBase = "de/elamx/clt/plateui/resources/buckling.png",
         displayName = "#CTL_EditTransverseLoad")
