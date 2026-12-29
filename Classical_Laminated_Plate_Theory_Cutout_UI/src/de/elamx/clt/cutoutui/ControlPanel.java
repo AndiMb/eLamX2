@@ -26,16 +26,14 @@
 package de.elamx.clt.cutoutui;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.InputCheck;
+import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.cutout.Cutout;
 import de.elamx.clt.cutout.CutoutGeometry;
+import de.elamx.clt.cutout.CutoutInput;
 import de.elamx.clt.cutout.CutoutResult;
-import java.awt.EventQueue;
 import org.jfree.chart.JFreeChart;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 
 /**
  *
@@ -45,6 +43,7 @@ public class ControlPanel extends javax.swing.JPanel {
     
     private final CutoutModuleData data;
     private JFreeChart chart;
+    private final LaminateCalculation<CutoutResult> calculation;
     
     /**
      * Creates new customizer ControlPanel
@@ -58,6 +57,13 @@ public class ControlPanel extends javax.swing.JPanel {
         this.data  = data;
         this.chart = chart;
         initComponents();
+
+        if (data != null) {
+            calculation = new LaminateCalculation<>(data.getLaminat(), calcButton, data::setResult);
+            data.getCutoutInput().addPropertyChangeListener(calculation);
+        } else {
+            calculation = null;
+        }
     }
 
     /**
@@ -99,28 +105,10 @@ public class ControlPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void calcButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_calcButtonActionPerformed
-        calcButton.setEnabled(false);
-        resultPanel.initListeners();
-        final CLT_Laminate laminat = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(ControlPanel.class, "Task.cutoutcalc"), null);
-        if (checkInput(laminat)){
-            RequestProcessor.getDefault().post(new Runnable() {
-                @Override
-                public void run() {
-                    ph.start();
-                    final CutoutResult result = Cutout.calc(laminat, data.getCutoutInput());
-                    EventQueue.invokeLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            data.setResult(result);
-                            calcButton.setEnabled(true);
-                            ph.finish();
-                        }
-                    });
-                }
-            });
-        }else{
-            calcButton.setEnabled(true);
+        CutoutGeometry cg = data.getCutoutInput().getCutoutGeometry();
+        if (checkInput(calculation.getLaminate(), cg)) {
+            CutoutInput input = data.getCutoutInput().copy();
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.cutoutcalc"), laminate -> Cutout.calc(laminate, input));
         }
     }//GEN-LAST:event_calcButtonActionPerformed
 
@@ -133,18 +121,18 @@ public class ControlPanel extends javax.swing.JPanel {
 
     public void cleanup(){
         resultPanel.cleanup();
+        data.getCutoutInput().removePropertyChangeListener(calculation);
+        calculation.close();
     }
     
-    private boolean checkInput(CLT_Laminate laminat) {
-        if (laminat.getCLTLayers().length == 0){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.nolaminate"), NotifyDescriptor.WARNING_MESSAGE));
+    private static boolean checkInput(CLT_Laminate laminat, CutoutGeometry cg) {
+        if (!InputCheck.checkLaminate(laminat, false)) {
             return false;
         }
         
-        CutoutGeometry cg = data.getCutoutInput().getCutoutGeometry();
         double ratio = cg.getA()/cg.getB();
         if (ratio < 1.0/cg.getMaximumAspectRatio() || cg.getMaximumAspectRatio() < ratio){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.aspectratio"), NotifyDescriptor.WARNING_MESSAGE));
+            InputCheck.warn(NbBundle.getMessage(ControlPanel.class, "Warning.aspectratio"));
         }
         return true;
     }

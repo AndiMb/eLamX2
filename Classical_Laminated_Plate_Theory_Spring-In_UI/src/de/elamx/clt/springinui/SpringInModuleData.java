@@ -26,6 +26,7 @@
 package de.elamx.clt.springinui;
 
 import de.elamx.clt.springin.SpringInInput;
+import de.elamx.clt.springin.SpringInModel;
 import de.elamx.clt.springin.SpringInResult;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
@@ -42,9 +43,13 @@ import org.openide.util.WeakListeners;
 public class SpringInModuleData extends eLamXModuleData implements PropertyChangeListener {
 
     public static final String PROP_RESULT = "PROP_RESULT";
+    /** Ein Parameter des gewählten Modells hat sich geändert, die Eingabe meldet nur den Wechsel des Modells. */
+    public static final String PROP_MODEL_PARAMETERS = "PROP_MODEL_PARAMETERS";
 
     private final SpringInInput input;
     private SpringInResult result = null;
+    private SpringInModel model;
+    private PropertyChangeListener modelListener;
 
     public SpringInModuleData(Laminat laminat) {
         this(laminat, new SpringInInput());
@@ -55,6 +60,16 @@ public class SpringInModuleData extends eLamXModuleData implements PropertyChang
         super(laminat, NbBundle.getMessage(SpringInModuleData.class, "SpringInModule.name"));
         this.input = input;
         this.input.addPropertyChangeListener(WeakListeners.propertyChange(this, this.input));
+        listenToModel();
+    }
+
+    private void listenToModel() {
+        if (model != null) {
+            model.removePropertyChangeListener(modelListener);
+        }
+        model = input.getModel();
+        modelListener = WeakListeners.propertyChange(this, model);
+        model.addPropertyChangeListener(modelListener);
     }
 
     public SpringInInput getSpringInInput() {
@@ -79,12 +94,28 @@ public class SpringInModuleData extends eLamXModuleData implements PropertyChang
 
     @Override
     public eLamXModuleData copy(Laminat laminate) {
-        return new SpringInModuleData(laminate, input.copy());
+        SpringInModuleData copy = new SpringInModuleData(laminate, copyInput());
+        copy.setName(getName());
+        return copy;
+    }
+
+    /**
+     * @return Kopie der Eingaben mit eigenem Modell
+     */
+    SpringInInput copyInput() {
+        SpringInInput copy = input.copy();
+        copy.setModel(input.getModel().getCopy());
+        return copy;
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent pce) {
         eLamXLookup.getDefault().setModified(true);
+        if (pce.getSource() == model) {
+            firePropertyChange(PROP_MODEL_PARAMETERS, null, model);
+        } else if (SpringInInput.PROP_MODEL.equals(pce.getPropertyName())) {
+            listenToModel();
+        }
     }
 
 }

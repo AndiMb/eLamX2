@@ -26,15 +26,12 @@
 package de.elamx.clt.springinui;
 
 import de.elamx.clt.CLT_Laminate;
-import de.elamx.clt.springin.SpringInModel;
+import de.elamx.clt.calculation.InputCheck;
+import de.elamx.clt.calculation.LaminateCalculation;
+import de.elamx.clt.springin.SpringInInput;
 import de.elamx.clt.springin.SpringInResult;
-import java.awt.EventQueue;
 import org.jfree.chart.JFreeChart;
-import org.netbeans.api.progress.ProgressHandle;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 
 /**
  *
@@ -44,6 +41,7 @@ public class ControlPanel extends javax.swing.JPanel {
     
     private final SpringInModuleData data;
     private JFreeChart chart;
+    private final LaminateCalculation<SpringInResult> calculation;
     
     public ControlPanel(){
         this(null, null);
@@ -58,6 +56,14 @@ public class ControlPanel extends javax.swing.JPanel {
         this.chart = chart;
         
         initComponents();
+
+        if (data != null) {
+            calculation = new LaminateCalculation<>(data.getLaminat(), calculationButton, data::setResult);
+            data.getSpringInInput().addPropertyChangeListener(calculation);
+            data.addPropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
+        } else {
+            calculation = null;
+        }
     }
 
     /**
@@ -104,51 +110,31 @@ public class ControlPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void calculationButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_calculationButtonActionPerformed
-        calculationButton.setEnabled(false);
-        //resultPanel.initListeners();
-        final CLT_Laminate laminat = data.getLaminat().getLookup().lookup(CLT_Laminate.class);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(ControlPanel.class, "Task.springincalc"), null);
-        if (checkInput(laminat)){
-            RequestProcessor.getDefault().post(new Runnable() {
-                @Override
-                public void run() {
-                    ph.start();
-                    SpringInModel model = data.getSpringInInput().getModel();
-                    final SpringInResult result = model.getResult(laminat, data.getSpringInInput());
-                    EventQueue.invokeLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            data.setResult(result);
-                            calculationButton.setEnabled(true);
-                            ph.finish();
-                        }
-                    });
-                }
-            });
-        }else{
-            calculationButton.setEnabled(true);
+        if (checkInput(calculation.getLaminate())) {
+            SpringInInput input = data.copyInput();
+            calculation.start(NbBundle.getMessage(ControlPanel.class, "Task.springincalc"), laminate -> input.getModel().getResult(laminate, input));
         }
     }//GEN-LAST:event_calculationButtonActionPerformed
 
     private boolean checkInput(CLT_Laminate laminat) {
-        if (laminat.getCLTLayers().length == 0){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.nolaminate"), NotifyDescriptor.WARNING_MESSAGE));
+        if (!InputCheck.checkLaminate(laminat, false)) {
             return false;
         }
         String errorText = data.getSpringInInput().getModel().checkInput(laminat);
         if (errorText != null) {
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(errorText, NotifyDescriptor.WARNING_MESSAGE));
-            return false;
+            return InputCheck.reject(errorText);
         }
         if (laminat.getTges()/2.0 > data.getSpringInInput().getRadius()){
-            DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(ControlPanel.class, "Warning.radiustoosmall"), NotifyDescriptor.WARNING_MESSAGE));
-            return false;
+            return InputCheck.reject(NbBundle.getMessage(ControlPanel.class, "Warning.radiustoosmall"));
         }
         return true;
     }
     
     public void cleanup(){
         resultPanel.cleanup();
+        data.getSpringInInput().removePropertyChangeListener(calculation);
+        data.removePropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
+        calculation.close();
     }
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton calculationButton;
