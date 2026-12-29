@@ -30,6 +30,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import java.util.Random;
+import java.util.concurrent.CancellationException;
 import org.junit.Test;
 
 public class MatrixToolsTest {
@@ -84,6 +85,79 @@ public class MatrixToolsTest {
         }
         String message = assertThrows(ArithmeticException.class, () -> MatrixTools.getInverse(indefinite)).getMessage();
         assertEquals(message, true, message.contains("2"));
+    }
+
+    /** K*x = -lambda*Kg*x mit K = E: Die Eigenwerte von Kg sind -3 und -1. */
+    @Test
+    public void eigenvalues() {
+        double[][][] vectors = new double[2][2][1];
+        double[] values = MatrixTools.getEigenValues(new double[][]{{-2.0, -1.0}, {-1.0, -2.0}}, new double[][]{{1.0, 0.0}, {0.0, 1.0}}, 2, 2, 1, vectors);
+        assertArrayEquals(new double[]{1.0 / 3.0, 1.0}, values, 1e-15);
+        assertEquals(1.0, vectors[0][0][0] / vectors[0][1][0], 1e-14);
+        assertEquals(-1.0, vectors[1][0][0] / vectors[1][1][0], 1e-14);
+    }
+
+    /** Die Einheiten dürfen das Ergebnis nicht ändern: Kg*s ergibt lambda/s und dieselben Eigenvektoren. */
+    @Test
+    public void eigenvaluesDoNotDependOnUnits() {
+        double[][][] vectors = new double[36][6][6];
+        double[] values = eigenvalues(6, 1.0, vectors);
+        for (double scale : new double[]{1e-12, 1e-6, 1e6, 1e12}) {
+            double[][][] scaledVectors = new double[36][6][6];
+            double[] scaledValues = eigenvalues(6, scale, scaledVectors);
+            for (int i = 0; i < values.length; i++) {
+                assertEquals(values[i], scaledValues[i] * scale, 1e-9 * Math.abs(values[i]));
+                for (int m = 0; m < 6; m++) {
+                    assertArrayEquals(vectors[i][m], scaledVectors[i][m], 1e-8);
+                }
+            }
+        }
+    }
+
+    /** Diese Größe braucht mehr als 100000 Drehungen. Die Paare müssen trotzdem die Gleichung erfüllen. */
+    @Test
+    public void largeProblemConverges() {
+        int size = 18;
+        double[][][] vectors = new double[size * size][size][size];
+        double[] values = eigenvalues(size, 1.0, vectors);
+        double[][] k = randomPositiveDefinite(size * size, 2);
+        double[][] kg = randomPositiveDefinite(size * size, 3);
+        for (int i = 0; i < values.length; i++) {
+            double[] x = new double[size * size];
+            for (int m = 0; m < size; m++) {
+                System.arraycopy(vectors[i][m], 0, x, m * size, size);
+            }
+            double[] left = MatrixTools.MatVecMult(k, x);
+            double[] right = MatrixTools.multiply(MatrixTools.MatVecMult(kg, x), -values[i]);
+            assertArrayEquals("Eigenwert " + i, left, right, 1e-9 * size * size);
+        }
+    }
+
+    @Test
+    public void invalidLoadsAreReported() {
+        double[][] kg = {{Double.NaN, 0.0}, {0.0, 1.0}};
+        assertThrows(ArithmeticException.class, () -> MatrixTools.getEigenValues(kg, new double[][]{{1.0, 0.0}, {0.0, 1.0}}, 2, 2, 1, new double[2][2][1]));
+    }
+
+    @Test
+    public void eigenvaluesCanBeCancelled() {
+        Thread.currentThread().interrupt();
+        try {
+            assertThrows(CancellationException.class, () -> eigenvalues(3, 1.0, new double[9][3][3]));
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    private static double[] eigenvalues(int terms, double scale, double[][][] vectors) {
+        int size = terms * terms;
+        double[][] kg = randomPositiveDefinite(size, 3);
+        for (double[] row : kg) {
+            for (int i = 0; i < size; i++) {
+                row[i] *= scale;
+            }
+        }
+        return MatrixTools.getEigenValues(kg, randomPositiveDefinite(size, 2), size, terms, terms, vectors);
     }
 
     static double[][] randomPositiveDefinite(int size, long seed) {
