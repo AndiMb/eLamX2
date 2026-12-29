@@ -35,7 +35,11 @@ import de.elamx.clt.plate.TestLaminates;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
 import de.elamx.clt.plate.dmatrix.DtildeDMatrixServiceImpl;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
+import de.elamx.laminate.DataLayer;
+import de.elamx.laminate.failure.Puck;
 import org.junit.Test;
+import org.openide.filesystems.FileObject;
+import org.openide.filesystems.FileUtil;
 
 public class DeformationPlateTest {
 
@@ -94,6 +98,23 @@ public class DeformationPlateTest {
         double[][] d = service.getDMatrix(laminate);
         double moment = (bottom[0] * -2.0 - bottom[1]) / 6.0 + (top[0] + 2.0 * top[1]) / 6.0;
         assertEquals(d[0][0] * kappa[0] + d[0][1] * kappa[1], moment, 1e-9 * Math.abs(moment));
+    }
+
+    /** Grün heißt sicher: Ohne die Festigkeiten darf die Platte nicht so aussehen. */
+    @Test
+    public void missingStrengthsAreNotDrawnAsSafe() throws Exception {
+        CLT_Laminate laminate = TestLaminates.isotropic(70000.0, 0.3, 2.0, 0.0);
+        FileObject file = FileUtil.createMemoryFileSystem().getRoot().createData("puck");
+        for (String name : new String[]{"displayName", "description", "color.r", "color.g", "color.b"}) {
+            file.setAttribute(name, "0");
+        }
+        ((DataLayer) laminate.getCLTLayers()[0].getLayer()).setCriterion(new Puck(file));
+        DeformationPlate plate = plate(laminate, new StandardDMatrixServiceImpl(), 0.01);
+        plate.setResultType(DeformationPlate.MIN_RESERVE_FACTOR);
+        float[] colors = plate.getShapes(true).get(0).getColors();
+        for (int i = 0; i < 3; i++) {
+            assertEquals(0.5f, colors[i], 0.01f);
+        }
     }
 
     /** @return Werte in Plattenmitte am unteren und am oberen Rand der Lage */

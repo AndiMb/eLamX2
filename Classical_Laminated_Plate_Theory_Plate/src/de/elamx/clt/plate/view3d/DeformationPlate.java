@@ -39,6 +39,7 @@ import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.StressStrainState;
+import de.elamx.laminate.Layer;
 import de.elamx.mathtools.MatrixTools;
 import de.view3d.Arrow;
 import de.view3d.ArrowData;
@@ -238,11 +239,14 @@ public class DeformationPlate extends Plate<DeformationInput> {
             minVal = 0;
             maxVal = 2;
             scale = maxVal - minVal;
+            Layer layer = result.getLaminate().getCLTLayers()[layerNumber].getLayer();
+            // Ohne die nötigen Festigkeiten bleibt es bei NaN, die Fläche wird grau
+            double undefined = layer.getCriterion().getInputError(layer.getMaterial()) == null ? 1 : Double.NaN;
             for (double[] value1 : values) {
                 for (int jj = 0; jj < values[0].length; jj++) {
                     // Achtung: Das könnte ins Auge gehen. Wenn NaN wird hier davon ausgegangen, dass die 
                     // Spannungen zu klein waren und demnacht der ReserveFaktor groß. Das könnte aber schiefgehen.
-                    value1[jj] = value1[jj] >= 1.0 || Double.isNaN(value1[jj]) ? 1 : 2;
+                    value1[jj] = Double.isNaN(value1[jj]) ? undefined : value1[jj] >= 1.0 ? 1 : 2;
                 }
             }
         }
@@ -257,28 +261,28 @@ public class DeformationPlate extends Plate<DeformationInput> {
                 yTemp = (yTemp - deltay) / maxsize;
                 zTemp = zScale * dZ[ii][jj];
                 vertices[(ii + jj * enum_x) * 4] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii][jj] - minVal) / scale);
+                farbe = getColor(values[ii][jj], minVal, scale);
                 colors[(ii + jj * enum_x) * 4] = farbe;
 
                 xTemp = elemsize_x * (ii + 1);
                 xTemp = (xTemp - deltax) / maxsize;
                 zTemp = zScale * dZ[ii + 1][jj];
                 vertices[(ii + jj * enum_x) * 4 + 1] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii + 1][jj] - minVal) / scale);
+                farbe = getColor(values[ii + 1][jj], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 1] = farbe;
 
                 yTemp = elemsize_y * (jj + 1);
                 yTemp = (yTemp - deltay) / maxsize;
                 zTemp = zScale * dZ[ii + 1][jj + 1];
                 vertices[(ii + jj * enum_x) * 4 + 2] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii + 1][jj + 1] - minVal) / scale);
+                farbe = getColor(values[ii + 1][jj + 1], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 2] = farbe;
 
                 xTemp = elemsize_x * ii;
                 xTemp = (xTemp - deltax) / maxsize;
                 zTemp = zScale * dZ[ii][jj + 1];
                 vertices[(ii + jj * enum_x) * 4 + 3] = new Vector3((float) xTemp, (float) yTemp, (float) (zTemp));
-                farbe = getRainbowColor(1.0 - (values[ii][jj + 1] - minVal) / scale);
+                farbe = getColor(values[ii][jj + 1], minVal, scale);
                 colors[(ii + jj * enum_x) * 4 + 3] = farbe;
             }
         }
@@ -304,6 +308,11 @@ public class DeformationPlate extends Plate<DeformationInput> {
         }
 
         return shapes;
+    }
+
+    /** @return Farbe zum Wert, Grau für einen nicht bestimmbaren */
+    private ColorRGBA getColor(double value, double minVal, double scale) {
+        return Double.isNaN(value) ? new ColorRGBA(0.5f, 0.5f, 0.5f, 1.0f) : getRainbowColor(1.0 - (value - minVal) / scale);
     }
 
     private double[][] getStressStrain(int type, double[][][] kappa) {

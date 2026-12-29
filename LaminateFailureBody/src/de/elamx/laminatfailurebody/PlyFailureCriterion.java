@@ -213,6 +213,9 @@ public class PlyFailureCriterion{
         } catch (InterruptedException ex) {
             throw new CancellationException();
         } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof ArithmeticException) {
+                throw (ArithmeticException) ex.getCause();
+            }
             throw new IllegalStateException(ex.getCause());
         } finally {
             executor.shutdownNow();
@@ -417,7 +420,15 @@ public class PlyFailureCriterion{
             }
         }
 
-        return new Stiffness(MatrixTools.getInverse(ABD), ABD_ok);
+        try {
+            return new Stiffness(MatrixTools.getInverse(ABD), ABD_ok);
+        } catch (ArithmeticException ex) {
+            if (ZFB.isEmpty()) {
+                throw ex;
+            }
+            // Die verbliebenen Lagen haben keine ausreichende Steifigkeit mehr, die Suche endet
+            return new Stiffness(null, false);
+        }
     }
     
     private static DefaultMaterial getAsDefaultMaterial(LayerMaterial material){
