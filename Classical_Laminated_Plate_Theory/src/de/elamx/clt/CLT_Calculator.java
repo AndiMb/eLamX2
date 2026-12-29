@@ -362,6 +362,9 @@ public class CLT_Calculator {
                         mat.setEnor(matReductionFactor * mat.getEnor());
                         mat.setG(matReductionFactor * mat.getG());
                         zfw_fail[minLayerIndex] = true;
+                    } else {
+                        // Hält nue21 konstant. Sonst wird 1 - nue12*nue21 und damit die Steifigkeit negativ.
+                        mat.setNue12(matReductionFactor * mat.getNue12());
                     }
                 } else {
                     lastIteration = true;

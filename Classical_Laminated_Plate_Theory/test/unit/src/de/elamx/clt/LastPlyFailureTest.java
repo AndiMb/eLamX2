@@ -96,6 +96,23 @@ public class LastPlyFailureTest {
         checkFirstIteration(laminat(0.0, 90.0, 45.0));
     }
 
+    /** Nach Faserbruch trägt die Lage quer weiter, wenn nur die Längssteifigkeit reduziert wird. */
+    @Test
+    public void transverseStiffnessRemainsAfterFibreFailure() {
+        material.setRNorTen(1.0e6);
+        material.setRNorCom(1.0e6);
+        material.setRShear(1.0e6);
+        loads.setN_x(100.0);
+        for (double factor : new double[]{5.0e-3, 6.0e-3, 1.0e-6}) {
+            CLT_LastPlyFailureResult result = calc(laminat(0.0, 90.0), factor, false);
+            assertTrue(result.getFb_fail()[0][0]);
+            assertFalse(result.getZfw_fail()[0][0]);
+            double[][] q = result.getLayerResult()[0][0].getClt_layer().getQMatLocal();
+            assertEquals("Faktor " + factor, E_PAR * factor, q[0][0], 0.01 * E_PAR * factor);
+            assertEquals("Faktor " + factor, E_NOR, q[1][1], 0.01 * E_NOR);
+        }
+    }
+
     // Hilfen
     private Laminat laminat(double... angles) {
         return TestLaminates.laminat(material, angles);
