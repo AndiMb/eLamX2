@@ -130,7 +130,7 @@ public class HDF5LastPlyFailureOutputWriterServiceImpl implements HDF5LastPlyFai
         hdf5writer.setAttribute(iterationGroupName, "max. iteration number", maxIterationNumber);
 
         String iterationNumGroupName, localLayerResultGroupName;
-        for (int iter = 0; iter < maxIterationNumber; iter++) {
+        for (int iter = 0; iter <= maxIterationNumber; iter++) {
             iterationNumGroupName = iterationGroupName.concat("/iteration " + iter);
             hdf5writer.createGroup(iterationNumGroupName);
 

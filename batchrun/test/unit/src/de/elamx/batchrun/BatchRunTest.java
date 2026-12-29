@@ -30,6 +30,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.CLT_Calculator;
+import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
+import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
+import de.elamx.laminate.Laminat;
+import de.elamx.laminate.eLamXLookup;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -89,6 +95,22 @@ public class BatchRunTest {
         byte[] hdf5 = Files.readAllBytes(folder.getRoot().toPath().resolve("aus.h5"));
         assertEquals("\u0089HDF\r\n", new String(hdf5, 0, 6, StandardCharsets.ISO_8859_1));
         assertEquals("", errors.toString());
+    }
+
+    @Test
+    public void lastPlyFailureShowsAllIterations() throws Exception {
+        String text = runExample("batchexample1.elamx", "-haus.h5");
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        int iterations = 0;
+        for (Laminat laminate : eLamXLookup.getDefault().lookupAll(Laminat.class)) {
+            for (LastPlyFailureModuleData data : laminate.getLookup().lookupAll(LastPlyFailureModuleData.class)) {
+                LastPlyFailureInput input = data.getLastPlyFailureInput();
+                iterations += CLT_Calculator.determineValuesLastPlyFailure(new CLT_Laminate(laminate), input.getLoad(), input.getStrain(), input.isUseStrains(),
+                        input.getDegradationFactor(), input.getEpsilon_crit(), input.getJ_a(), input.isDegradeAllOnFibreFailure()).getLayerResult().length;
+            }
+        }
+        assertEquals(iterations, count(text, "*Iteration "));
+        assertEquals(iterations, count(hdf5, "iteration result"));
     }
 
     @Test

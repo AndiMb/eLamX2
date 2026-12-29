@@ -101,7 +101,7 @@ public class LastPlyFailureOutputWriterServiceImpl implements LastPlyFailureOutp
         out.println();
         out.printf(lo, "  FLAG_FF_before_IFF   = %5s%n", result.isFf_before_iff());
         
-        for (int iter = 0; iter < maxIterationNumber; iter++) {
+        for (int iter = 0; iter <= maxIterationNumber; iter++) {
 
             CLT_LayerResult[] results = result.getLayerResult()[iter];
 
