@@ -174,6 +174,7 @@ jobs:
           test -x smoke/elamx/jre/bin/java
           file smoke/elamx/jre/bin/java | tee /dev/stderr | grep -q 'Mach-O 64-bit arm64'
           test -f smoke/elamx/elamx/modules/lib/macos-arm64/libelamx_sandwich.dylib
+          .github/scripts/check-licenses.sh smoke/elamx smoke/elamx/jre
 
       - name: ZIP starten
         if: matrix.name != 'macos'
@@ -187,14 +188,16 @@ jobs:
             launcher=smoke/elamx/bin/elamx
           fi
           .github/scripts/smoke-test.sh "$launcher" smoke/elamx/jre/release
+          .github/scripts/check-licenses.sh smoke/elamx smoke/elamx/jre
 
       - name: AppImage starten
         if: matrix.name == 'linux'
         timeout-minutes: 5
         run: |
           chmod +x dist/eLamX-x86_64.AppImage
-          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/dist/eLamX-x86_64.AppImage" --appimage-extract usr/lib/jre/release > /dev/null)
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/dist/eLamX-x86_64.AppImage" --appimage-extract > /dev/null)
           .github/scripts/smoke-test.sh dist/eLamX-x86_64.AppImage "$RUNNER_TEMP/squashfs-root/usr/lib/jre/release"
+          .github/scripts/check-licenses.sh "$RUNNER_TEMP/squashfs-root/usr/lib/elamx" "$RUNNER_TEMP/squashfs-root/usr/lib/jre"
 
       - name: Installer ausführen und starten
         if: runner.os == 'Windows'
@@ -204,6 +207,7 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' dist/eLamX.*.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$target"
           installed="$(cygpath -u "$target")"
           .github/scripts/smoke-test.sh "$installed/bin/elamx64.exe" "$installed/jre/release"
+          .github/scripts/check-licenses.sh "$installed" "$installed/jre"
 
       # Module (NBM) für das Update-Center im Programm, siehe README
       - name: Update-Pakete bauen

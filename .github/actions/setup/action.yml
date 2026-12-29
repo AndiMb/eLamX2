@@ -40,10 +40,10 @@ runs:
         if command -v sha512sum > /dev/null; then sha512sum -c netbeans.zip.sha512; else shasum -a 512 -c netbeans.zip.sha512; fi
         # Nur Platform und Build-Harness werden gebraucht, nicht die ganze IDE
         if [ "$RUNNER_OS" = Windows ]; then
-          7z x -y -bso0 netbeans.zip 'netbeans/platform' 'netbeans/harness'
+          7z x -y -bso0 netbeans.zip 'netbeans/platform' 'netbeans/harness' 'netbeans/licenses' 'netbeans/LICENSE' 'netbeans/NOTICE'
           NB="$(cygpath -m "$PWD/netbeans")"
         else
-          unzip -q netbeans.zip 'netbeans/platform/*' 'netbeans/harness/*'
+          unzip -q netbeans.zip 'netbeans/platform/*' 'netbeans/harness/*' 'netbeans/licenses/*' 'netbeans/LICENSE' 'netbeans/NOTICE'
           NB="$PWD/netbeans"
         fi
         echo "ANT_ARGS=-noinput -Dnbplatform.default.netbeans.dest.dir=$NB -Dnbplatform.default.harness.dir=$NB/harness" >> "$GITHUB_ENV"

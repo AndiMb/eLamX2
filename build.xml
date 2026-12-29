@@ -290,6 +290,14 @@
                 <exclude name="${elamxjdk.dir}/bin/*"/>
             </zipfileset>
 
+            <!-- Lizenztexte, die JRE bringt ihre im Ordner legal selbst mit -->
+            <zipfileset file="LICENSE" fullpath="${app.name}/LICENSE.txt"/>
+            <zipfileset dir="licenses" prefix="${app.name}/licenses"/>
+            <zipfileset file="WelcomeScreen/src/de/elamx/welcome/resources/NotoSans-OFL.txt" fullpath="${app.name}/licenses/NotoSans-OFL.txt"/>
+            <zipfileset file="${nbplatform.active.dir}/LICENSE" fullpath="${app.name}/licenses/netbeans/LICENSE.txt"/>
+            <zipfileset file="${nbplatform.active.dir}/NOTICE" fullpath="${app.name}/licenses/netbeans/NOTICE.txt"/>
+            <zipfileset dir="${nbplatform.active.dir}/licenses" prefix="${app.name}/licenses/netbeans/licenses"/>
+
             <!-- Yes, the doubled app.name is a bit ugly, but better than the alternative; cf. #66441: -->
             <zipfileset dir="${cluster}" prefix="${app.name}/${app.name}">
                 <exclude name="config/Modules/*.xml_hidden"/>
