@@ -25,6 +25,7 @@
  */
 package de.elamx.failureview3d;
 
+import de.elamx.core.FileDialogBuilder;
 import de.elamx.core.GlobalProperties;
 import java.io.File;
 import java.text.DecimalFormat;
@@ -139,7 +140,7 @@ public class VTKImportPanel extends javax.swing.JPanel {
     private void openButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_openButtonActionPerformed
 
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("vtkImport-dir").setTitle(NbBundle.getMessage(VTKImportPanel.class, "OpenFileDialog.Title")).
+        File file = new FileDialogBuilder("vtkImport-dir").setTitle(NbBundle.getMessage(VTKImportPanel.class, "OpenFileDialog.Title")).
                 setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
             @Override
             public boolean accept(File f) {

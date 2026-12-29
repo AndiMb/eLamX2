@@ -71,15 +71,15 @@ public class HSB3710202 extends MicroMechModel{
     }
 
     private double getValue(double valF, double valM, double phi) {
-        double val1 = (1.0 - 2.0 * Math.sqrt(phi/Math.PI));
-        double val2 = Math.PI / (2.0 * (1.0 - valM/valF));
-        double val3 = 2.0 / ((1.0 - valM/valF) * Math.sqrt(1.0 - 4.0 * phi / Math.PI * (1.0 - valM/valF) * (1.0 - valM/valF)));
-        double val4 = Math.atan(Math.sqrt(
-                (1.0 + 2.0 * Math.sqrt(phi / Math.PI) * (1.0 - valM/valF)) /
-                (1.0 - 2.0 * Math.sqrt(phi / Math.PI) * (1.0 - valM/valF))));
-        
-        double returnVal = valM * (val1 - val2 + val3 * val4);
-        
+        double k = 1.0 - valM / valF;
+        /*
+        Bei (fast) gleichen Werten von Faser und Matrix teilt die Formel durch
+        null. Der Grenzwert ist valM * (1 + phi * k).
+        */
+        if (Math.abs(k) < 1.0e-6) {
+            return valM * (1.0 + phi * k);
+        }
+        double s = 2.0 * Math.sqrt(phi / Math.PI);
         /*
         Es kann passieren, dass der Bruch im arcTan bzw. der Wurzel negativ wird.
         Dann erhält man NaN als Lösung, was hiermit verhindert wird und der Wert
@@ -87,14 +87,21 @@ public class HSB3710202 extends MicroMechModel{
         Je nach Verhältnis zwischen Faser- und Matrixwert ändert sich auch der
         Faservolumengehalt, bei dem NaN die Lösung ist.
         */
-        if ((1.0 - 2.0 * Math.sqrt(phi / Math.PI) * (1.0 - valM/valF)) < 0.0){
-            returnVal =  valF;
+        if (Math.abs(s * k) >= 1.0) {
+            return valF;
         }
-        
+        double val1 = 1.0 - s;
+        double val2 = Math.PI / (2.0 * k);
+        double val3 = 2.0 / (k * Math.sqrt(1.0 - s * k * s * k));
+        double val4 = Math.atan(Math.sqrt((1.0 + s * k) / (1.0 - s * k)));
+
+        double returnVal = valM * (val1 - val2 + val3 * val4);
+
         /*
         Um keinen Sprung in der Funktion zu haben, werden die Werte ab dem 
-        Faserwert abgeschnitten.
+        Faserwert abgeschnitten. Ist die Matrix steifer als die Faser, liegt der
+        Faserwert unten.
         */
-        return Math.min(valF, returnVal);
-    }    
+        return valF > valM ? Math.min(valF, returnVal) : Math.max(valF, returnVal);
+    }
 }

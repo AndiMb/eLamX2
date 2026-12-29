@@ -25,6 +25,7 @@
  */
 package de.elamx.filesupport;
 
+import de.elamx.core.FileIconView;
 import de.elamx.laminate.eLamXLookup;
 import java.awt.event.ActionEvent;
 import java.beans.PropertyVetoException;
@@ -142,6 +143,7 @@ public final class SaveAsAction extends AbstractAction {
         }
 
         JFileChooser chooser = new JFileChooser();
+        FileIconView.install(chooser);
         chooser.setDialogTitle(NbBundle.getMessage(DataObject.class, "LBL_SaveAsTitle")); //NOI18N
         chooser.setMultiSelectionEnabled(false);
         if (null != newFile) {

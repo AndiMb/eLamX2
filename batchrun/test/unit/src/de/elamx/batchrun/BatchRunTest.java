@@ -98,6 +98,16 @@ public class BatchRunTest {
     }
 
     @Test
+    public void outputNamesVersionAndBothDirections() throws Exception {
+        String text = runExample("batchexample1.elamx");
+        String version = text.lines().filter(line -> line.startsWith("Version: ")).findFirst().orElseThrow();
+        assertFalse(version, version.contains("{"));
+        Matcher matcher = Pattern.compile("Boundary conditions:\\R  x +: \\S+\\R  (\\w) +: ").matcher(text);
+        assertTrue(matcher.find());
+        assertEquals("y", matcher.group(1));
+    }
+
+    @Test
     public void writesTextAndHdf5() throws Exception {
         String text = runExample("batchexample1.elamx", "-haus.h5");
         assertEquals(2, count(text, "LAMINATE INFORMATION"));

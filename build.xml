@@ -24,6 +24,7 @@
             <format property="builddate" pattern="yyyyMMdd"/>
         </tstamp>
         <delete file="build/launcher/bin/${app.name}.exe"/>
+        <copy file="Resource/elamx-batch.cmd" todir="build/launcher/bin"/>
         <exec executable="Resource/rcedit-x64.exe" resolveexecutable="true">
             <arg line='build/launcher/bin/${app.name}64.exe --set-icon "Resource/${app.name}.ico" --set-file-version "1.0.0" --set-product-version "${elamxversion} - ${builddate}" --set-version-string "ProductName" "${app.name}" --set-version-string "LegalCopyright" "GPL - 2025 Technische Universität Dresden - Andreas Hauffe"'/>
         </exec>

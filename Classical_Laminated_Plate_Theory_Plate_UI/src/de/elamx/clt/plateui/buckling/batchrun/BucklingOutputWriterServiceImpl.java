@@ -73,7 +73,7 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         out.println();
         out.println("Boundary conditions:");
         out.printf(lo,"  x          : %s%n", InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcx()));
-        out.printf(lo,"  x          : %s%n", InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcy()));
+        out.printf(lo,"  y          : %s%n", InputPanel.getBoundaryConditionString(data.getBucklingInput().getBcy()));
         out.println();
         out.println("Number of terms:");
         out.printf(lo,"  n_x        = %3d%n"  , data.getBucklingInput().getM());

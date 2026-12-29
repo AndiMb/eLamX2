@@ -25,6 +25,7 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileDialogBuilder;
 import de.elamx.core.FileOutput;
 import de.elamx.core.RawDataExportService;
 import java.awt.event.ActionEvent;
@@ -40,7 +41,6 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.filesystems.FileChooserBuilder;
 import org.openide.util.NbBundle;
 
 @ActionID(
@@ -65,7 +65,7 @@ public final class RawDataExportAction implements ActionListener {
     public void actionPerformed(ActionEvent ev) {
         final String fileExtension = "." + context.getFileExtension();
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("rawdata-dir").setTitle(NbBundle.getMessage(SnapshotAction.class, "RawDataExportAction.Title"))
+        File file = new FileDialogBuilder("rawdata-dir").setTitle(NbBundle.getMessage(SnapshotAction.class, "RawDataExportAction.Title"))
                 .setDefaultWorkingDirectory(basePath)
                 .setFileFilter(new FileFilter() {
             @Override

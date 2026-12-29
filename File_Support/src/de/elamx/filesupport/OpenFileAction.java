@@ -25,6 +25,7 @@
  */
 package de.elamx.filesupport;
 
+import de.elamx.core.FileDialogBuilder;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
@@ -51,7 +52,7 @@ public final class OpenFileAction implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("database-dir").setTitle(NbBundle.getMessage(OpenFileAction.class, "OpenFileAction.Title")).setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
+        File file = new FileDialogBuilder("database-dir").setTitle(NbBundle.getMessage(OpenFileAction.class, "OpenFileAction.Title")).setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
             @Override
             public boolean accept(File f) {
                 String name = f.getName().toLowerCase();

@@ -25,6 +25,7 @@
  */
 package de.elamx.materialdb;
 
+import de.elamx.core.FileDialogBuilder;
 import java.io.File;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -109,7 +110,7 @@ final class MaterialsDBOptionsPanel extends javax.swing.JPanel implements Docume
 
     private void openFileButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_openFileButtonActionPerformed
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("materialdb-dir").setTitle(NbBundle.getMessage(MaterialsDBOptionsPanel.class, "OpenFileDialog.Title")).
+        File file = new FileDialogBuilder("materialdb-dir").setTitle(NbBundle.getMessage(MaterialsDBOptionsPanel.class, "OpenFileDialog.Title")).
                 setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
             @Override
             public boolean accept(File f) {

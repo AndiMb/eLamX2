@@ -25,6 +25,7 @@
  */
 package de.elamx.batchrun;
 
+import de.elamx.core.ProgramVersion;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.core.GeneralOutputWriterService;
 import de.elamx.laminate.Laminat;
@@ -36,7 +37,6 @@ import java.io.PrintStream;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import org.openide.util.NbBundle;
 import org.openide.util.lookup.ServiceProvider;
 
 /**
@@ -58,7 +58,7 @@ public class GeneralOutputWriterServiceImpl implements GeneralOutputWriterServic
     public void writeHeader(PrintStream out, File inputFile, String inputFileMD5, Date date) {
         out.println("eLamX 2 - Module Calculation");
         out.println("");
-        out.println("Version: " + NbBundle.getBundle("org.netbeans.core.startup.Bundle").getString("currentVersion"));
+        out.println("Version: " + ProgramVersion.get());
         out.println("");
         out.println("Technische Universitaet Dresden");
         out.println("Professur fuer Luftfahrzeugtechnik");

@@ -27,7 +27,11 @@ package de.elamx.clt.plateui;
 
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.calculation.InputCheck;
+import de.elamx.clt.plate.DeformationInput;
 import de.elamx.clt.plate.Input;
+import de.elamx.clt.plate.Mechanical.PointLoad;
+import de.elamx.clt.plate.Mechanical.TransverseLoad;
+import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import org.openide.util.NbBundle;
 
 /** Gemeinsame Prüfung vor allen Plattenrechnungen. */
@@ -48,11 +52,37 @@ public final class PlateInputCheck {
         if (!InputCheck.checkLaminate(laminate, input.getDMatrixService().needsSymmetricLaminate())) {
             return false;
         }
-        int m = input.getM();
+        // Auf der längeren Seite entstehen mehr Halbwellen, dort zählen die Terme
         double ratio = input.getLength() / input.getWidth();
-        if (ratio < 1 / (double) m || m < ratio) {
+        if (ratio > input.getM() || 1.0 / ratio > input.getN()) {
             InputCheck.warn(NbBundle.getMessage(PlateInputCheck.class, "Warning.aspectratio"));
         }
+        if (hasPartsOutside(input)) {
+            InputCheck.warn(NbBundle.getMessage(PlateInputCheck.class, "Warning.outside"));
+        }
         return true;
+    }
+
+    /** Die Lage von Steifen und Einzelkräften zählt von der Plattenmitte. */
+    private static boolean hasPartsOutside(Input input) {
+        for (StiffenerProperties stiffener : input.getStiffenerProperties()) {
+            boolean alongX = stiffener.getDirection() == StiffenerProperties.X_DIRECTION;
+            if (isOutside(stiffener.getPosition(), alongX ? input.getWidth() : input.getLength())) {
+                return true;
+            }
+        }
+        if (input instanceof DeformationInput deformation) {
+            for (TransverseLoad load : deformation.getLoads()) {
+                if (load instanceof PointLoad point
+                        && (isOutside(point.getX(), input.getLength()) || isOutside(point.getY(), input.getWidth()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isOutside(double position, double size) {
+        return Math.abs(position) > size / 2.0 * (1.0 + 1.0e-9);
     }
 }

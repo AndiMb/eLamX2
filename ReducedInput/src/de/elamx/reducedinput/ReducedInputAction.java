@@ -25,6 +25,7 @@
  */
 package de.elamx.reducedinput;
 
+import de.elamx.core.FileDialogBuilder;
 import de.elamx.filesupport.ProjectOpener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -50,7 +51,7 @@ public final class ReducedInputAction implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("import-dir").setTitle(NbBundle.getMessage(ReducedInputAction.class, "ReducedImportAction.Title")).setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
+        File file = new FileDialogBuilder("import-dir").setTitle(NbBundle.getMessage(ReducedInputAction.class, "ReducedImportAction.Title")).setDefaultWorkingDirectory(basePath).setFileFilter(new FileFilter() {
             @Override
             public boolean accept(File f) {
                 String name = f.getName().toLowerCase();
