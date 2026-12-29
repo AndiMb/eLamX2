@@ -72,6 +72,45 @@ public abstract class HoleQuantities {
     
     protected abstract void calc();
     
+    /**
+     * Sprung der Durchbiegung w beim Umlauf um den Ausschnitt (bis auf einen 
+     * konstanten Faktor), wenn die Ableitungen der Potentiale der zweiten Stufe
+     * alpha/zeta + beta*Summe(m_k/zeta^k) sind.
+     * 
+     * Die Bedingungen für die Momente am freien Rand liefern integriert auf der
+     * rechten Seite zusätzlich c*x und -c*y. Die reelle Konstante c ist so zu
+     * bestimmen, dass dieser Sprung verschwindet (Lekhnitskii: Anisotropic 
+     * Plates). [1] und [2] lassen sie weg.
+     */
+    static double getDeflectionJump(Complex[] alpha, Complex[] beta, Complex[] a, Complex[] b, double[] m){
+        double m1 = m.length > 1 ? m[1] : 0.0;
+        double sumsq = 0.0;
+        for (int k = 1; k < m.length; k++){sumsq += k*m[k]*m[k];}
+        
+        //Residuum von alpha/zeta + ... mal Ableitung der Abbildung nach zeta
+        Complex sum = new Complex();
+        for (int j = 0; j < alpha.length; j++){
+            sum = Complex.addmultiple(sum, 
+                    alpha[j].multiply(b[j].add(a[j].multiply(m1))),
+                    beta[j].multiply(b[j].multiply(m1).add(a[j].multiply(sumsq))));
+        }
+        return sum.getIm();
+    }
+    
+    /**
+     * Zieht eine doppelte Wurzel (z.B. bei isotropem Verhalten) auseinander, 
+     * da die Gleichungssysteme sonst singulär sind. Der Mittelwert der Wurzeln
+     * bleibt gleich, der Fehler im Ergebnis ist daher von der Ordnung &delta;².
+     */
+    protected static void separateDoubleRoot(Complex[] roots){
+        double delta = 1.0E-4*roots[0].getBetrag();
+        if (roots[0].subtract(roots[1]).getBetrag() < 2.0*delta){
+            Complex mean = roots[0].add(roots[1]).multiply(0.5);
+            roots[0] = mean.add(new Complex(0.0,  delta));
+            roots[1] = mean.add(new Complex(0.0, -delta));
+        }
+    }
+    
     protected void calcab(int maxidx){
         //[1](7) bzw. [2](26)
         for (int i = 0; i < maxidx; i++){      

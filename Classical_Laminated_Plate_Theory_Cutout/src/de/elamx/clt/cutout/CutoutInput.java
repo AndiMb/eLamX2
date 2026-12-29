@@ -190,7 +190,7 @@ public class CutoutInput implements PropertyChangeListener {
     public void setValues(int val) {
         int oldval = values;
         values = val;
-        firePropertyChange(PROP_MXY, oldval, values);
+        firePropertyChange(PROP_VALUES, oldval, values);
     }
 
     /**
@@ -237,9 +237,7 @@ public class CutoutInput implements PropertyChangeListener {
      * @param listener
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        if (notify) {
-            propertyChangeSupport.removePropertyChangeListener(listener);
-        }
+        propertyChangeSupport.removePropertyChangeListener(listener);
     }
 
     protected void firePropertyChange(String propertyName, Object oldValue, Object newValue) {

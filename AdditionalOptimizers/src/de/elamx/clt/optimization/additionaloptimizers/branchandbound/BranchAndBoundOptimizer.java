@@ -28,11 +28,11 @@ package de.elamx.clt.optimization.additionaloptimizers.branchandbound;
 import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.Optimizer;
 import de.elamx.clt.optimization.additionaloptimizers.DummyBundle;
+import de.elamx.clt.optimization.sda.SequentialDecisionApproach;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.UUID;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.ServiceProvider;
@@ -44,6 +44,11 @@ import org.openide.util.lookup.ServiceProvider;
 @ServiceProvider(service = Optimizer.class)
 public class BranchAndBoundOptimizer extends Optimizer{
 
+    private Laminat bestLam;
+    private double bestReserveFactor;
+    private int numberOfCheckedLaminates;
+    private int numberOfConstraintEvals;
+
     public BranchAndBoundOptimizer() {
         this(null);
     }
@@ -54,7 +59,6 @@ public class BranchAndBoundOptimizer extends Optimizer{
 
     @Override
     public Laminat internalOptimize() {
-        double[] angles = input.getAngles();
         ArrayList<MinimalReserveFactorCalculator> calculators = input.getCalculators();
 
         DataLayer baseLayer = new DataLayer("", NbBundle.getMessage(DummyBundle.class, "Optimized_Layer") + " " + atomicLayerCounter.incrementAndGet(), input.getMaterial(), 0.0, input.getThickness(), input.getCriterion());
@@ -72,59 +76,25 @@ public class BranchAndBoundOptimizer extends Optimizer{
 
         laminat.setSymmetric(isSymmetricLaminateNeeded || input.isSymmetricLaminat());
 
-        double maxReserveFactor = -Double.MAX_VALUE;
-
         result.setBestLaminate(laminat.getCopyWithoutListener(false));
-        result.setMinReserveFactor(maxReserveFactor);
+        result.setMinReserveFactor(-Double.MAX_VALUE);
         result.setNumberOfCheckedLaminates(0);
         result.setNumberOfContraintEvaluations(0);
 
-        int numberOfCheckedLaminates = 0;
-        int numberOfConstraintEvals = 0;
-        
-        ArrayList<Laminat> oldLaminates = new ArrayList<>();
-        oldLaminates.add(laminat);
-        ArrayList<Laminat> newLaminates;
-        Laminat bestLam = laminat;
-        
-        while(maxReserveFactor < 1.0){
-            
-            newLaminates = new ArrayList<>(oldLaminates.size());
-            System.gc();
-            
-            for (Laminat lam : oldLaminates) {
-                newLaminates.addAll(Arrays.asList(createSubLaminates(lam, baseLayer, angles)));
-            }
-            
-            for (Laminat lam : newLaminates) {
+        // Der Sequential Decision Approach liefert schnell eine zulässige 
+        // Lagenzahl. Findet er keine, würde auch diese Suche nie enden.
+        SequentialDecisionApproach sda = new SequentialDecisionApproach(input);
+        sda.internalOptimize();
+        atomicLaminateCounter.decrementAndGet();
 
-                double minResFac = Double.MAX_VALUE;
-                for (MinimalReserveFactorCalculator calcs : calculators) {
-                    minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(lam));
-                    numberOfConstraintEvals++;
-                }
-
-                if (minResFac > maxReserveFactor) {
-                    maxReserveFactor = minResFac;
-                    bestLam          = lam;
-                }
-                numberOfCheckedLaminates++;
-                
-                if (numberOfCheckedLaminates % 100 == 0){
-                    result.setBestLaminate(bestLam.getCopyWithoutListener(false));
-                    result.setMinReserveFactor(maxReserveFactor);
-                    result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-                    result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
-                }
-                
-            }
-            
-            result.setBestLaminate(bestLam.getCopyWithoutListener(false));
-            result.setMinReserveFactor(maxReserveFactor);
-            result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
-            result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
-            
-            oldLaminates = newLaminates;
+        numberOfCheckedLaminates = sda.getResult().getNumberOfCheckedLaminates();
+        numberOfConstraintEvals = sda.getResult().getNumberOfContraintEvaluations();
+        
+        bestLam = laminat;
+        bestReserveFactor = -Double.MAX_VALUE;
+        for (int numberOfLayers = 1; bestReserveFactor < 1.0; numberOfLayers++) {
+            search(laminat, new double[numberOfLayers], 0, baseLayer);
+            updateResult();
         }
 
         result.setFinished(true);
@@ -132,14 +102,42 @@ public class BranchAndBoundOptimizer extends Optimizer{
         return bestLam;
     }
     
-    private Laminat[] createSubLaminates(Laminat laminate, DataLayer baseLayer, double[] angles){
-        Laminat[] newLaminates = new Laminat[angles.length];
-        for(int ii = 0; ii < angles.length; ii++){
-            newLaminates[ii] = laminate.getCopyWithoutListener(false);
-            DataLayer newLayer = baseLayer.getCopyWithoutListeners(angles[ii]);
-            newLaminates[ii].addLayer(newLayer);
+    /**
+     * Tiefensuche über alle Laminate einer Lagenzahl. Gespeichert wird nur der
+     * aktuelle Pfad; mit allen Laminaten einer Stufe wächst der Speicher wie
+     * Winkelanzahl^Lagenzahl.
+     */
+    private void search(Laminat empty, double[] path, int position, DataLayer baseLayer){
+        if (position == path.length) {
+            Laminat lam = empty.getCopyWithoutListener(false);
+            for (double angle : path) {
+                lam.addLayer(baseLayer.getCopyWithoutListeners(angle));
+            }
+            
+            double minResFac = getMinimalReserveFactor(lam);
+            numberOfConstraintEvals += input.getCalculators().size();
+            numberOfCheckedLaminates++;
+            
+            if (minResFac > bestReserveFactor) {
+                bestReserveFactor = minResFac;
+                bestLam           = lam;
+            }
+            if (numberOfCheckedLaminates % 100 == 0){
+                updateResult();
+            }
+            return;
         }
-        return newLaminates;
+        for (double angle : input.getAngles()) {
+            path[position] = angle;
+            search(empty, path, position + 1, baseLayer);
+        }
+    }
+    
+    private void updateResult(){
+        result.setBestLaminate(bestLam.getCopyWithoutListener(false));
+        result.setMinReserveFactor(bestReserveFactor);
+        result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
+        result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
     }
 
     @Override

@@ -132,9 +132,7 @@ public class PressureVesselInput {
      * @param listener
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        if (notify) {
-            propertyChangeSupport.removePropertyChangeListener(listener);
-        }
+        propertyChangeSupport.removePropertyChangeListener(listener);
     }
     
     private void firePropertyChange(String propertyName, Object oldValue, Object newValue){

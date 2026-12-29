@@ -42,8 +42,10 @@ public class UnsymPotentials {
     private final HoleQuantities q;
     private final CutoutGeometry h;
     private final double[]       l;
+    private final int            values;
     
     private Complex[][] pot;
+    private QuadraticComplexMatrix boundaryInverse;                             // Inverse der linken Seite von (56)
     
     /**
      * Konstruktor des First Stage Potential aus folgenderder Theorie:
@@ -52,11 +54,13 @@ public class UnsymPotentials {
      * @param q
      * @param hole
      * @param load
+     * @param values Anzahl Werte über den Lochwinkel von 0° bis 360° (beide eingeschlossen)
      */
-    public UnsymPotentials(HoleQuantities q, CutoutGeometry hole, double[] load){
+    public UnsymPotentials(HoleQuantities q, CutoutGeometry hole, double[] load, int values){
         this.q = q;
         this.h = hole;
         this.l = load;
+        this.values = values;
         calc();
     }
     
@@ -151,18 +155,43 @@ public class UnsymPotentials {
             bunsym[i] = Complex.addmultiple(K[i*2+1], K[i*2  ].getConjugate()).multiply(0.5);
         }
         
+        //(56)
+        //Koeffizienten der linken Seite der Gleichungen als Matrix
+        QuadraticComplexMatrix c = new QuadraticComplexMatrix(4);
+        for (int ii = 0; ii < c.getRows(); ii++){
+            c.setValueAt(q.gete()[ii], 0, ii);                                 //1.Zeile
+            c.setValueAt(q.getd()[ii], 1, ii);                                 //2.Zeile
+            c.setValueAt(q.getg()[ii], 2, ii);                                 //3.Zeile
+            c.setValueAt(Complex.addmultiple(q.geth()[ii].multiply(2.0), q.gets()[ii].multiply(q.getg()[ii])), 3, ii);    //4.Zeile
+        }
+        boundaryInverse = c.getInverse();
+        
+        //Konstante, bei der die Durchbiegung einwertig ist
+        Complex[] da = new Complex[]{new Complex(), new Complex(), new Complex(0.0,  0.5), new Complex(0.5)};
+        Complex[] db = new Complex[]{new Complex(), new Complex(), new Complex(0.0, -0.5), new Complex(0.5)};
+        double constant = -getDeflectionJump(aunsym, bunsym)/getDeflectionJump(da, db);
+        for (int i = 0; i < 4; i++){
+            aunsym[i] = aunsym[i].add(da[i].multiply(constant));
+            bunsym[i] = bunsym[i].add(db[i].multiply(constant));
+        }
+        
         //8. Potential
-        double deltaW = 360.0/(double)Cutout.getNumWerte();
-        pot = new Complex[4][Cutout.getNumWerte()];
+        double deltaW = 360.0/(values-1);
+        pot = new Complex[4][values];
         Complex[] ssptmp;
         
         //(60)
-        for (int j = 0; j <= Cutout.getNumWerte() - 1; j++){
+        for (int j = 0; j < values; j++){
             ssptmp = get2ndStagePotential(Math.toRadians(j*deltaW));
             for (int i = 0; i < 4; i++){
                 pot[i][j] = fsp[i].subtract(ssptmp[i]);
             }
         }
+    }
+    
+    private double getDeflectionJump(Complex[] ra, Complex[] rb){
+        return HoleQuantities.getDeflectionJump(boundaryInverse.multiplyComplexVektor(ra), 
+                boundaryInverse.multiplyComplexVektor(rb), q.geta(), q.getb(), h.getConstants());
     }
     
     /**
@@ -187,17 +216,6 @@ public class UnsymPotentials {
     }
     
     private Complex[] getPhij2(Complex zeta){
-        Complex[] phij2;
-
-        //(56)
-        //Koeffizienten der linken Seite der Gleichungen als Matrix
-        QuadraticComplexMatrix c = new QuadraticComplexMatrix(4);
-        for (int ii = 0; ii < c.getRows(); ii++){
-            c.setValueAt(q.gete()[ii], 0, ii);                                 //1.Zeile
-            c.setValueAt(q.getd()[ii], 1, ii);                                 //2.Zeile
-            c.setValueAt(q.getg()[ii], 2, ii);                                 //3.Zeile
-            c.setValueAt(Complex.addmultiple(q.geth()[ii].multiply(2.0), q.gets()[ii].multiply(q.getg()[ii])), 3, ii);    //4.Zeile
-        }
         
         //rechte Seite der Gleichung als Vektor
         Complex[] v = new Complex[4];
@@ -215,9 +233,7 @@ public class UnsymPotentials {
         }
         
         //Gleichung lösen
-        phij2 = c.getInverse().multiplyComplexVektor(v);
-        
-        return phij2;
+        return boundaryInverse.multiplyComplexVektor(v);
     }
     
     private Complex[] getWj(Complex zeta){

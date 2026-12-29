@@ -627,27 +627,13 @@ public class CLT_Laminate extends CLT_Object{
     public double[][] getNormalizedOffAxisFlexuralModuli(){
         
         double[][] Dnorm = new double[3][3];
-        
-        //(B.1)
-        int n = layers.length;
-        int nt = n*n*n;
-        int halb = (int)Math.floor(n/2) + n%2;
-        double ht, htmo;
+        double inertia = tges*tges*tges/12.0;
         
         for (int i = 0; i < 3; i++){
-            for (int j = i; j < 3; j++){
-                for (int t = 0; t < halb; t++){
-                    ht = halb-t;
-                    htmo = ht-1.0;
-                    Dnorm[i][j] += layers[t].getQMatGlobal()[i][j]*(ht*ht*ht-htmo*htmo*htmo);
-                }
-                Dnorm[i][j] = 8.0*Dnorm[i][j]/nt;
+            for (int j = 0; j < 3; j++){
+                Dnorm[i][j] = D[i][j]/inertia;
             }
         }
-        
-        Dnorm[1][0] = Dnorm[0][1];
-        Dnorm[2][0] = Dnorm[0][2];
-        Dnorm[2][1] = Dnorm[1][2];
         
         return Dnorm;
     }

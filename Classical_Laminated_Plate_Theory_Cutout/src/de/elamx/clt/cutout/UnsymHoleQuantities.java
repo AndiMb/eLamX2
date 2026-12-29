@@ -37,12 +37,55 @@ import de.elamx.mathtools.QuadraticComplexMatrix;
  */
 public class UnsymHoleQuantities extends HoleQuantities{
     
+    private static final double MIN_ROOT_DISTANCE = 1.0E-3;                     // relativer Abstand, unter dem zwei Wurzeln als gleich gelten
+    
+    private final double disturbance;
+    private boolean multipleRoot = false;
+    
     public UnsymHoleQuantities(CLT_Laminate lam){
+        this(lam, 0.0);
+    }
+    
+    /**
+     * @param lam Laminat
+     * @param disturbance relative Änderung von A11 (und -2-fach von D11), mit der 
+     * zusammenfallende Wurzeln getrennt werden
+     */
+    private UnsymHoleQuantities(CLT_Laminate lam, double disturbance){
         super(lam,null);
+        
+        this.disturbance = disturbance;
         
         s = new Complex[4];
         p = new Complex[4];
         q = new Complex[4];
+    }
+    
+    /**
+     * Berechnet die Konstanten für das Laminat. Fallen Wurzeln zusammen (z.B. 
+     * [0/45/-45/90]), ist der Ansatz singulär. Dann werden zwei Sätze für leicht
+     * nach oben und nach unten geänderte Steifigkeiten geliefert. Im Mittel der
+     * beiden Ergebnisse bleibt nur ein Fehler von der Ordnung der Änderung².
+     * @param lam Laminat
+     * @return ein oder zwei Sätze Konstanten, deren Ergebnisse zu mitteln sind
+     */
+    public static UnsymHoleQuantities[] create(CLT_Laminate lam){
+        UnsymHoleQuantities hq = new UnsymHoleQuantities(lam);
+        hq.calc();
+        if (!hq.multipleRoot){
+            return new UnsymHoleQuantities[]{hq};
+        }
+        
+        UnsymHoleQuantities[] hqs = null;
+        for (double disturbance = 1.0E-3; disturbance < 1.0E-2; disturbance *= 2.0){
+            hqs = new UnsymHoleQuantities[]{new UnsymHoleQuantities(lam, disturbance), new UnsymHoleQuantities(lam, -disturbance)};
+            hqs[0].calc();
+            hqs[1].calc();
+            if (!hqs[0].multipleRoot && !hqs[1].multipleRoot){
+                break;
+            }
+        }
+        return hqs;
     }
     
     /**
@@ -54,9 +97,20 @@ public class UnsymHoleQuantities extends HoleQuantities{
     @Override
     protected void calc(){
         
-        double[][] A = lam.getAMatrix();
+        double[][] ABD = new double[6][];
+        for (int i = 0; i < 6; i++){ABD[i] = lam.getABDMatrix()[i].clone();}
+        ABD[0][0] *= 1.0 +     disturbance;
+        ABD[3][3] *= 1.0 - 2.0*disturbance;
+        
+        double[][] A = new double[3][3];
         double[][] B = lam.getBMatrix();
-        double[][] D = lam.getDMatrix();
+        double[][] D = new double[3][3];
+        for (int i = 0; i < 3; i++){
+            for (int j = 0; j < 3; j++){
+                A[i][j] = ABD[i][j];
+                D[i][j] = ABD[i+3][j+3];
+            }
+        }
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // RSTQ
@@ -127,22 +181,22 @@ public class UnsymHoleQuantities extends HoleQuantities{
         // Werte s
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
-        //tmp1 zum finden des größten Q
-        double[] arr9 = new double[9];
-        System.arraycopy(Q, 0, arr9, 0, 9);
-        java.util.Arrays.sort(arr9);
-        
-        //tmp2 zum anpassen von Q, damit Koeffizienten des Polynoms nicht zu groß
-        double[] tmp2 = new double[9];
-        for (int i = 0; i < 9; i++){tmp2[i]= Q[i]/arr9[0];}
-        
         //(A.1)
-        Polynom poly = new Polynom(tmp2);
+        Polynom poly = new Polynom(Q);
         poly.calcRoots();
         Complex[] roots = poly.getRoots();
         
         //tmp3 ohne konjugiert Komplexe
         for (int i = 0; i < 4; i++){s[i] = roots[i*2];}
+        
+        for (int i = 0; i < 4; i++){
+            for (int j = i+1; j < 4; j++){
+                if (s[i].subtract(s[j]).getBetrag() < MIN_ROOT_DISTANCE*s[i].getBetrag()){
+                    multipleRoot = true;
+                }
+            }
+        }
+        if (multipleRoot && disturbance == 0.0){return;}
         
         //damit letztes s möglichst keinen Realteil besitzt
         java.util.Arrays.sort(s);
@@ -180,7 +234,7 @@ public class UnsymHoleQuantities extends HoleQuantities{
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
         //(17)
-        QuadraticComplexMatrix m = new QuadraticComplexMatrix(lam.getABDMatrix());   //ABD-Matrix
+        QuadraticComplexMatrix m = new QuadraticComplexMatrix(ABD);   //ABD-Matrix
         Complex[] v = new Complex[6];                                           //rechter Vektor der Gleichung
         Complex[] cde;
         

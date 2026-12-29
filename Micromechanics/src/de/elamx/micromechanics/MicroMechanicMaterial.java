@@ -676,6 +676,8 @@ public class MicroMechanicMaterial extends LayerMaterial implements PropertyChan
         mat.setEnor(Enor);
         mat.setNue12(nue12);
         mat.setG(G);
+        mat.setG13(G13);
+        mat.setG23(G23);
         mat.setRho(rho);
         mat.setAlphaTPar(alphaTPar);
         mat.setAlphaTNor(alphaTNor);
