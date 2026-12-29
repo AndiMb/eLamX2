@@ -32,7 +32,11 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.cutout.CircularCutoutGeometry;
+import de.elamx.clt.cutout.Cutout;
+import de.elamx.clt.cutout.CutoutInput;
+import de.elamx.clt.cutout.CutoutResult;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
@@ -44,6 +48,7 @@ import java.awt.EventQueue;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -178,6 +183,32 @@ public class CutoutWindowTest {
             laminat.getOriginalLayers().get(0).setThickness(0.6);
             assertNull(data.getResult());
         });
+    }
+
+    @Test
+    public void rawDataHasFullPrecisionAndTheCalculatedContour() throws Exception {
+        CutoutInput input = data.getCutoutInput().copy();
+        CutoutResult result = Cutout.calc(new CLT_Laminate(laminat), input);
+        StringWriter out = new StringWriter();
+        CLT_CutoutTopComponent.writeRawData(out, result);
+        String[] lines = out.toString().split("\\R");
+        double[][] contour = result.getInput().getCutoutGeometry().getScaledComplexGeometry();
+        assertArrayEquals(contour[1], numbers(lines[3]), 0.0);
+
+        int header = 2 + contour.length + 3;
+        assertEquals("alpha\tnxx\tnyy\tnxy\tnalpha\tmxx\tmyy\tmxy\tmalpha", lines[header]);
+        assertEquals(result.getAlpha().length, lines.length - header - 1);
+        assertArrayEquals(new double[]{result.getAlpha()[7], result.getNxx()[7], result.getNyy()[7], result.getNxy()[7], result.getNAlpha()[7],
+            result.getMxx()[7], result.getMyy()[7], result.getMxy()[7], result.getMAlpha()[7]}, numbers(lines[header + 8]), 0.0);
+    }
+
+    private static double[] numbers(String line) {
+        String[] columns = line.split("\t");
+        double[] numbers = new double[columns.length];
+        for (int i = 0; i < columns.length; i++) {
+            numbers[i] = Double.parseDouble(columns[i]);
+        }
+        return numbers;
     }
 
     @Test

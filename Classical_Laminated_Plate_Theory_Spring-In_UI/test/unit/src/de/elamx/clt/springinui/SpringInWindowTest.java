@@ -45,6 +45,7 @@ import java.awt.EventQueue;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -160,6 +161,19 @@ public class SpringInWindowTest {
         SpringInModuleData copy = (SpringInModuleData) data.copy(laminat);
         assertEquals("Mein Name", copy.getName());
         assertNotSame(data.getSpringInInput().getModel(), copy.getSpringInInput().getModel());
+    }
+
+    @Test
+    public void rawDataHasFullPrecision() throws Exception {
+        calculate();
+        StringWriter out = new StringWriter();
+        CLT_SpringInTopComponent.writeRawData(out, data.getResult(), laminat);
+        String[] lines = out.toString().split("\\R");
+        assertEquals(data.getResult().getDeltaAngle(), Double.parseDouble(lines[1]), 0.0);
+        assertEquals(90.0 + data.getResult().getDeltaAngle(), Double.parseDouble(lines[3]), 0.0);
+        assertEquals("x\ty", lines[6]);
+        double[][] points = GlobalSpringInProperties.getInstance().getGeoCalc().getUndeformedGeometry(data.getResult(), laminat);
+        assertEquals(points[1][0] + "\t" + points[1][1], lines[8]);
     }
 
     @Test

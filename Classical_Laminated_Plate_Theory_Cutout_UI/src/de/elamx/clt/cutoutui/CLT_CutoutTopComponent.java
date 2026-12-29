@@ -27,14 +27,12 @@ package de.elamx.clt.cutoutui;
 
 import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.cutout.CutoutResult;
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import java.awt.BorderLayout;
 import java.io.File;
 import java.io.Writer;
 import java.io.IOException;
-import java.text.DecimalFormat;
 import org.jfree.XYPlotI;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartTheme;
@@ -210,12 +208,8 @@ public class CLT_CutoutTopComponent extends TopComponent {
         }
     }
 
-    /** Schreibt das Ergebnis im Zahlenformat der Anzeige. */
+    /** Schreibt das Ergebnis unabhängig von den Anzeigeeinstellungen mit Punkt und voller Genauigkeit. */
     static void writeRawData(Writer fw, CutoutResult res) throws IOException {
-        DecimalFormat df_coord = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
-        DecimalFormat df_phi   = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-        DecimalFormat df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-
         String ls = System.getProperty("line.separator");
 
         // write cutoutgeometry
@@ -224,7 +218,7 @@ public class CLT_CutoutTopComponent extends TopComponent {
         fw.write("x" + "\t" + "y");
         fw.write(ls);
         for (double[] geo1 : res.getInput().getCutoutGeometry().getScaledComplexGeometry()) {
-            fw.write(df_coord.format(geo1[0]) + "\t" + df_coord.format(geo1[1]));
+            fw.write(geo1[0] + "\t" + geo1[1]);
             fw.write(ls);
         }
 
@@ -242,19 +236,19 @@ public class CLT_CutoutTopComponent extends TopComponent {
                  + "\t" + ResultPanel.MXX_KEY
                  + "\t" + ResultPanel.MYY_KEY
                  + "\t" + ResultPanel.MXY_KEY
-                 + "\t" + "nalpha");//ResultPanel.MALPHA_KEY);
+                 + "\t" + "malpha");//ResultPanel.MALPHA_KEY);
         fw.write(ls);
 
         for (int ii = 0; ii < res.getAlpha().length; ii++) {
-            fw.write(       df_phi.format(res.getAlpha()[ii])
-                    + "\t" + df_value.format(res.getNxx()[ii])
-                    + "\t" + df_value.format(res.getNyy()[ii])
-                    + "\t" + df_value.format(res.getNxy()[ii])
-                    + "\t" + df_value.format(res.getNAlpha()[ii])
-                    + "\t" + df_value.format(res.getMxx()[ii])
-                    + "\t" + df_value.format(res.getMyy()[ii])
-                    + "\t" + df_value.format(res.getMxy()[ii])
-                    + "\t" + df_value.format(res.getMAlpha()[ii]));
+            fw.write(       res.getAlpha()[ii]
+                    + "\t" + res.getNxx()[ii]
+                    + "\t" + res.getNyy()[ii]
+                    + "\t" + res.getNxy()[ii]
+                    + "\t" + res.getNAlpha()[ii]
+                    + "\t" + res.getMxx()[ii]
+                    + "\t" + res.getMyy()[ii]
+                    + "\t" + res.getMxy()[ii]
+                    + "\t" + res.getMAlpha()[ii]);
             fw.write(ls);
         }
     }

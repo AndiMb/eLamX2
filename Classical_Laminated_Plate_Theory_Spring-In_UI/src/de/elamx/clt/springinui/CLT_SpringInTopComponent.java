@@ -27,7 +27,6 @@ package de.elamx.clt.springinui;
 
 import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.springin.SpringInResult;
-import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.Laminat;
@@ -35,7 +34,6 @@ import java.awt.BorderLayout;
 import java.io.File;
 import java.io.Writer;
 import java.io.IOException;
-import java.text.DecimalFormat;
 import org.jfree.XYPlotI;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.ChartTheme;
@@ -241,18 +239,17 @@ public final class CLT_SpringInTopComponent extends TopComponent {
         }
     }
 
-    /** Schreibt das Ergebnis im Zahlenformat der Anzeige. */
+    /** Schreibt das Ergebnis unabhängig von den Anzeigeeinstellungen mit Punkt und voller Genauigkeit. */
     static void writeRawData(Writer fw, SpringInResult result, Laminat laminat) throws IOException {
-        DecimalFormat df_angle = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
         String ls = System.getProperty("line.separator");
 
         fw.write("delta Angle:");
         fw.write(ls);
-        fw.write(df_angle.format(result.getDeltaAngle()));
+        fw.write("" + result.getDeltaAngle());
         fw.write(ls);
         fw.write("new Angle:");
         fw.write(ls);
-        fw.write(df_angle.format(result.getInput().getAngle() + result.getDeltaAngle()));
+        fw.write("" + (result.getInput().getAngle() + result.getDeltaAngle()));
         fw.write(ls);
         fw.write(ls);
 
@@ -273,12 +270,11 @@ public final class CLT_SpringInTopComponent extends TopComponent {
     }
 
     private static void writePoints(Writer fw, double[][] points) throws IOException {
-        DecimalFormat df_coord = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
         String ls = System.getProperty("line.separator");
         fw.write("x" + "\t" + "y");
         fw.write(ls);
         for (double[] point : points) {
-            fw.write(df_coord.format(point[0]) + "\t" + df_coord.format(point[1]));
+            fw.write(point[0] + "\t" + point[1]);
             fw.write(ls);
         }
     }
