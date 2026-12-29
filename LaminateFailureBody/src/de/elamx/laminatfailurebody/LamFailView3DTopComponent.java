@@ -26,6 +26,7 @@
 package de.elamx.laminatfailurebody;
 
 import de.view3d.scene.Mesh;
+import de.elamx.core.Calculation;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
@@ -51,12 +52,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.netbeans.api.progress.ProgressHandle;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.util.Exceptions;
 import org.openide.util.NbBundle;
-import org.openide.util.RequestProcessor;
 import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
@@ -339,6 +338,9 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
 
     @Override
     public void componentClosed() {
+        if (calculation != null) {
+            calculation.cancel();
+        }
         eLamXLookup.getDefault().removePropertyChangeListener(this);
         laminate.removePropertyChangeListener(this);
         View3DProperties.getDefault().removePropertyChangeListener(this);
@@ -364,55 +366,53 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
 
     private List<Mesh> shapes;
     private double scalFac = -1.0;
+    private Calculation calculation;
 
     private void updateView() {
         if (!checkLaminate()) {
             return;
         }
+        if (calculation != null) {
+            calculation.cancel();
+        }
         drawButton.setEnabled(false);
-        final ProgressHandle ph = ProgressHandle.createSystemHandle(NbBundle.getMessage(LamFailView3DTopComponent.class, "Task.drawFailureBody"), null);
-        RequestProcessor.getDefault().post(new Runnable() {
-            @Override
-            public void run() {
-                ph.start();
-                final ArrayList<Color> layerColor = new ArrayList<>();
-                double layerNum = laminate.getNumberofLayers();
-                for (int ii = 0; ii < layerNum; ii++) {
-                    layerColor.add(getRainbowColor(ii / layerNum));
-                }
-                int numOfElements = (int) (View3DProperties.getDefault().getNetQuality() * 200);
-                PlyFailureCriterion pfc = new PlyFailureCriterion(laminate, 
-                        layerColor, 
-                        firstPlyRButton.isSelected() ? PlyFailureCriterion.FIRST_PLY_FAILURE : PlyFailureCriterion.FINAL_FAILURE, 
-                        numOfElements);
-                PlyFailureCriterion.FailureSurfaceResult result = pfc.getCriterion();
-                Mesh shape = result.getFailureBody();
-                if (shape != null){
-                    final ArrayList<Mesh> shapes = new ArrayList<>(1);
-                    LamFailView3DTopComponent.this.shapes = shapes;
-                    shapes.add(shape);
-                    scalFac = result.getScaleFactor();
-                }else{
-                    LamFailView3DTopComponent.this.shapes = null;
-                    scalFac = -1.0;
-                }
-                EventQueue.invokeLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        view3D.setShape3D(shapes, 1.0/scalFac);
-                        model.setLaminate(laminate, layerColor);
-                        nxpResultLabel.setText(forceFormat.format(result.axisIntersections[0]));
-                        nxmResultLabel.setText(forceFormat.format(result.axisIntersections[1]));
-                        nypResultLabel.setText(forceFormat.format(result.axisIntersections[2]));
-                        nymResultLabel.setText(forceFormat.format(result.axisIntersections[3]));
-                        nxypResultLabel.setText(forceFormat.format(result.axisIntersections[4]));
-                        nxymResultLabel.setText(forceFormat.format(result.axisIntersections[5]));
-                        drawButton.setEnabled(true);
-                        ph.finish();
-                    }
+        ArrayList<Color> layerColor = new ArrayList<>();
+        double layerNum = laminate.getNumberofLayers();
+        for (int ii = 0; ii < layerNum; ii++) {
+            layerColor.add(getRainbowColor(ii / layerNum));
+        }
+        int numOfElements = (int) (View3DProperties.getDefault().getNetQuality() * 200);
+        PlyFailureCriterion pfc = new PlyFailureCriterion(laminate,
+                layerColor,
+                firstPlyRButton.isSelected() ? PlyFailureCriterion.FIRST_PLY_FAILURE : PlyFailureCriterion.FINAL_FAILURE,
+                numOfElements);
+        calculation = Calculation.start(NbBundle.getMessage(LamFailView3DTopComponent.class, "Task.drawFailureBody"),
+                pfc::getCriterion,
+                result -> showResult(result, layerColor),
+                () -> {
+                    calculation = null;
+                    drawButton.setEnabled(true);
                 });
-            }
-        });
+    }
+
+    private void showResult(PlyFailureCriterion.FailureSurfaceResult result, ArrayList<Color> layerColor) {
+        Mesh shape = result.getFailureBody();
+        if (shape != null) {
+            shapes = new ArrayList<>(1);
+            shapes.add(shape);
+            scalFac = result.getScaleFactor();
+        } else {
+            shapes = null;
+            scalFac = -1.0;
+        }
+        view3D.setShape3D(shapes, 1.0/scalFac);
+        model.setLaminate(laminate, layerColor);
+        nxpResultLabel.setText(forceFormat.format(result.axisIntersections[0]));
+        nxmResultLabel.setText(forceFormat.format(result.axisIntersections[1]));
+        nypResultLabel.setText(forceFormat.format(result.axisIntersections[2]));
+        nymResultLabel.setText(forceFormat.format(result.axisIntersections[3]));
+        nxypResultLabel.setText(forceFormat.format(result.axisIntersections[4]));
+        nxymResultLabel.setText(forceFormat.format(result.axisIntersections[5]));
     }
 
     private boolean checkLaminate() {
@@ -422,13 +422,10 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
         }
         for (Layer l : laminate.getLayers()) {
             Material m = l.getMaterial();
-            if (!(m.getRParTen() > 0.0
-                    && m.getRParCom() > 0.0
-                    && m.getRNorTen() > 0.0
-                    && m.getRNorCom() > 0.0
-                    && m.getRShear() > 0.0)) {
+            String error = l.getCriterion().getInputError(m);
+            if (error != null) {
                 if (showMessages) {
-                    DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(LamFailView3DTopComponent.class, "Warning.zeroStrengthMaterial", m.getName()), NotifyDescriptor.ERROR_MESSAGE));
+                    DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(LamFailView3DTopComponent.class, "Warning.incompleteMaterial", m.getName(), error), NotifyDescriptor.ERROR_MESSAGE));
                 }
                 return false;
             }
@@ -491,12 +488,8 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
     
     private class VTKExport implements RawDataExportService {
         @Override
-        public void export(Writer fw) {
-            try {
-                view3D.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            view3D.exportQuadArrays(fw);
         }
 
         @Override

@@ -36,8 +36,11 @@ import de.elamx.laminate.Laminat;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.concurrent.CancellationException;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import org.junit.Test;
 
 public class PlyFailureCriterionTest {
@@ -65,6 +68,50 @@ public class PlyFailureCriterionTest {
                 axisIntersections("Puck", FINAL, angles), 1e-8);
         assertArrayEquals(new double[]{541.5631897975966, -370.4459842930396, 361.94103117927597, -268.8470310783927, 92.09665396939619, -92.09665396939619},
                 axisIntersections("MaxStress", FINAL, angles), 1e-8);
+    }
+
+    /** Fibre failure kennt keine Grenze für die Querspannung; die Fläche bleibt dort offen. */
+    @Test
+    public void unboundedDirectionsLeaveTheSurfaceOpen() {
+        for (int type : new int[]{FIRST, FINAL}) {
+            PlyFailureCriterion.FailureSurfaceResult result = calculate("FibreFailure", type, 0.0);
+            double[] axes = result.getAxisIntersections();
+            assertEquals(2080.0 * 0.125, axes[0], 1e-6);
+            assertEquals(-1250.0 * 0.125, axes[1], 1e-6);
+            for (int ii = 2; ii < 6; ii++) {
+                assertEquals(ii % 2 == 0 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY, axes[ii], 0.0);
+            }
+            assertTrue(Double.isFinite(result.getScaleFactor()));
+            for (float v : result.getFailureBody().getVertices()) {
+                assertTrue(Float.isFinite(v));
+            }
+        }
+    }
+
+    /** Die Oberfläche übergibt die Eingaben auf dem EDT, danach darf sich das Laminat ändern. */
+    @Test
+    public void inputIsCopied() {
+        Laminat lam = laminate("Puck", 0.0, 90.0);
+        double[] expected = new PlyFailureCriterion(lam, colors(2), FINAL, 40).getCriterion().getAxisIntersections();
+        PlyFailureCriterion pfc = new PlyFailureCriterion(lam, colors(2), FINAL, 40);
+        ((DefaultMaterial) lam.getLayers().get(0).getMaterial()).setRParTen(1.0);
+        ((DataLayer) lam.getLayers().get(0)).setAngle(30.0);
+        lam.addLayer(new DataLayer("3", "3", Criteria.cfrp(), 45.0, 1.0, Criteria.get("Hashin")));
+        assertArrayEquals(expected, pfc.getCriterion().getAxisIntersections(), 0.0);
+    }
+
+    @Test(timeout = 60000)
+    public void interruptCancelsTheCalculation() {
+        PlyFailureCriterion pfc = new PlyFailureCriterion(laminate("LSDYNADaimlerPinho", 0.0, 90.0, 45.0, -45.0), colors(4), FINAL, 4000);
+        Thread.currentThread().interrupt();
+        try {
+            pfc.getCriterion();
+            fail();
+        } catch (CancellationException ex) {
+            // erwartet
+        } finally {
+            Thread.interrupted();
+        }
     }
 
     /** Der erste Versagenspunkt auf den Achsen ist der kleinste Reservefaktor der CLT, auch für eingebettete Lagen (Sun). */
