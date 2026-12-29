@@ -64,7 +64,7 @@ import org.openide.windows.TopComponent;
 /** Rechnet in den Fenstern und prüft, wann Ergebnisse verworfen werden. */
 public class PlateWindowsTest {
 
-    private static final List<Integer> MESSAGES = new ArrayList<>();
+    static final List<Integer> MESSAGES = new ArrayList<>();
 
     public static class Displayer extends DialogDisplayer {
 

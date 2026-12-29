@@ -101,6 +101,6 @@ public class Stiffenery extends Stiffener {
 
     @Override
     public Stiffener getCopy() {
-        return new Stiffenerx(this.getProperties().getCopy(), this.getPosition());
+        return new Stiffenery(this.getProperties().getCopy(), this.getPosition());
     }
 }
