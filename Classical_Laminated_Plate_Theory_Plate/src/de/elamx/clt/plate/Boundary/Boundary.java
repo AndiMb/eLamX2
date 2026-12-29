@@ -56,9 +56,9 @@ public abstract class Boundary {
     // Integrale des Verschiebungsansatzes
     protected double[][] IXX_, IXdX_, IXdX2_, IdXdX_, IdXdX2_, IdX2dX2_;
 
-    // Zwei temporäre double Variablen, um sie nicht bei jedem Methodenaufruf neu anlegen zu müssen.
-    private double temp;
-    private double cva;
+    // c3*sinh(t) + c4*cosh(t) = ca*exp(t-cv) + cb*exp(-t). Bei CC, CF und FF löschen sich
+    // sinh und cosh für große t fast aus, die Summe wäre dort nur noch Rundungsfehler.
+    private final double[] ca_, cb_;
 
     /**
      * Dieser Konstruktor muss beim Generieren einen neues Boundary-Objekts aufgerufen werden.
@@ -73,6 +73,25 @@ public abstract class Boundary {
     public Boundary (double length, int m){
         a_ = length;
         initArrays();
+        ca_ = new double[cv_.length];
+        cb_ = new double[cv_.length];
+        for (int i = 0; i < cv_.length; i++){
+            cb_[i] = (c4_[i] - c3_[i])/2.0;
+            ca_[i] = calcCa(i);
+        }
+    }
+
+    /**
+     * Beiwert ca des Anteils, der bei x = a am größten ist. Wo sich c3 und c4
+     * fast aufheben, reichen ihre 16 Stellen dafür nicht. Dann wird er aus dem
+     * Integral IX bestimmt, das mit höherer Genauigkeit berechnet wurde.
+     */
+    private double calcCa(int i){
+        double cv = cv_[i];
+        if (c3_[i]*c4_[i] >= 0.0){
+            return (c3_[i] + c4_[i])/2.0*Math.exp(cv);
+        }
+        return ((IX_[i] - c5_[i])*cv - c1_[i]*(1.0 - Math.cos(cv)) - c2_[i]*Math.sin(cv))/(1.0 - Math.exp(-cv)) - cb_[i];
     }
 
     public double getA(){return a_;}
@@ -87,11 +106,11 @@ public abstract class Boundary {
      * @return Verschiebung an der Stelle x
      */
     public double wx(int i,double x){
-        temp = cv_[i]*x/a_;
-        return   c1_[i]* Math.sin(temp)
-               + c3_[i]*Math.sinh(temp)
-               + c2_[i]* Math.cos(temp)
-               + c4_[i]*Math.cosh(temp)
+        double temp = cv_[i]*x/a_;
+        return   c1_[i]*Math.sin(temp)
+               + c2_[i]*Math.cos(temp)
+               + ca_[i]*Math.exp(temp - cv_[i])
+               + cb_[i]*Math.exp(-temp)
                + c5_[i];
     }
     /**
@@ -102,12 +121,12 @@ public abstract class Boundary {
      * @return erste Ableitung der Verschiebung an der Stelle x
      */
     public double wdx(int i,double x){
-        cva = cv_[i]/a_;
-        temp = cva*x;
-        return  (c1_[i]* Math.cos(temp)
-               + c3_[i]*Math.cosh(temp)
-               - c2_[i]* Math.sin(temp)
-               + c4_[i]*Math.sinh(temp))*cva;
+        double cva = cv_[i]/a_;
+        double temp = cva*x;
+        return  (c1_[i]*Math.cos(temp)
+               - c2_[i]*Math.sin(temp)
+               + ca_[i]*Math.exp(temp - cv_[i])
+               - cb_[i]*Math.exp(-temp))*cva;
     }
     /**
      * Grundansatzfunktion | zweite Ableitung
@@ -117,12 +136,12 @@ public abstract class Boundary {
      * @return zweite Ableitung der Verschiebung an der Stelle x
      */
     public double wdx2(int i,double x){
-        cva = cv_[i]/a_;
-        temp = cva*x;
-        return (- c1_[i]* Math.sin(temp)
-                + c3_[i]*Math.sinh(temp)
-                - c2_[i]* Math.cos(temp)
-                + c4_[i]*Math.cosh(temp))*cva*cva;
+        double cva = cv_[i]/a_;
+        double temp = cva*x;
+        return (- c1_[i]*Math.sin(temp)
+                - c2_[i]*Math.cos(temp)
+                + ca_[i]*Math.exp(temp - cv_[i])
+                + cb_[i]*Math.exp(-temp))*cva*cva;
     }
     /**
      * Grundansatzfunktion | dritte Ableitung
@@ -132,12 +151,12 @@ public abstract class Boundary {
      * @return zweite Ableitung der Verschiebung an der Stelle x
      */
     public double wdx3(int i,double x){
-        cva = cv_[i]/a_;
-        temp = cva*x;
-        return (- c1_[i]* Math.cos(temp)
-                + c3_[i]*Math.cosh(temp)
-                + c2_[i]* Math.sin(temp)
-                + c4_[i]*Math.sinh(temp))*cva*cva*cva;
+        double cva = cv_[i]/a_;
+        double temp = cva*x;
+        return (- c1_[i]*Math.cos(temp)
+                + c2_[i]*Math.sin(temp)
+                + ca_[i]*Math.exp(temp - cv_[i])
+                - cb_[i]*Math.exp(-temp))*cva*cva*cva;
     }
 
     /**
@@ -160,10 +179,12 @@ public abstract class Boundary {
         return IX_[i]*(x2-x1);
     }*/
     public double IX(int i, double x2, double x1){
-        return  ((c1_[i] * (- Math.cos(cv_[i]*x2/a_) +  Math.cos(cv_[i]*x1/a_))
-                + c3_[i] * ( Math.cosh(cv_[i]*x2/a_) - Math.cosh(cv_[i]*x1/a_))
-                + c2_[i] * (  Math.sin(cv_[i]*x2/a_) -  Math.sin(cv_[i]*x1/a_))
-                + c4_[i] * ( Math.sinh(cv_[i]*x2/a_) - Math.sinh(cv_[i]*x1/a_)))*(a_/(cv_[i]))
+        double t1 = cv_[i]*x1/a_;
+        double t2 = cv_[i]*x2/a_;
+        return  ((c1_[i] * (- Math.cos(t2) + Math.cos(t1))
+                + c2_[i] * (  Math.sin(t2) - Math.sin(t1))
+                + ca_[i] * (  Math.exp(t2 - cv_[i]) - Math.exp(t1 - cv_[i]))
+                - cb_[i] * (  Math.exp(-t2) - Math.exp(-t1)))*(a_/(cv_[i]))
                 + c5_[i] * (x2-x1));
     }
 
