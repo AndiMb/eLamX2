@@ -26,6 +26,7 @@
 package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
+import de.elamx.filesupport.ProjectOpener;
 import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.utilities.SecureXml;
@@ -37,7 +38,6 @@ import java.util.HashMap;
 import java.util.UUID;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
-import org.openide.util.Exceptions;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -880,7 +880,7 @@ public class MaterialDataBase {
                     }
                 }
             } catch (IOException | SAXException | IllegalArgumentException ex) {
-                Exceptions.printStackTrace(ex);
+                ProjectOpener.showError(file.getPath(), ex instanceof IOException io ? io : new IOException(ex.getLocalizedMessage(), ex));
             }
         }
 
