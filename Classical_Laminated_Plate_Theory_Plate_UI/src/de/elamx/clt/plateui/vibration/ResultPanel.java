@@ -263,6 +263,10 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        // Die Hintergrundfarben übernimmt die 3D-Ansicht selbst
+        if (View3DProperties.PROP_COLOR1.equals(evt.getPropertyName()) || View3DProperties.PROP_COLOR2.equals(evt.getPropertyName())) {
+            return;
+        }
         if (data == null) {
             return;
         }
