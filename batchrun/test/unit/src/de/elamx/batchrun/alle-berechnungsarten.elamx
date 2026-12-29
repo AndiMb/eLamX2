@@ -935,7 +935,7 @@
             <G>666.75</G>
             <G13>668.0</G13>
             <G23>669.25</G23>
-            <rho>694.0</rho>
+            <rho>670.5</rho>
             <alphaTPar>671.75</alphaTPar>
             <alphaTNor>673.0</alphaTNor>
             <betaPar>674.25</betaPar>
@@ -949,6 +949,7 @@
             <Enor_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Enor_micromechmodel>
             <Nue12_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Nue12_micromechmodel>
             <G_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</G_micromechmodel>
+            <Rho_micromechmodel>de.elamx.micromechanics.models.ManualInputDummyModel</Rho_micromechmodel>
         </material>
     </materials>
     <fibres>

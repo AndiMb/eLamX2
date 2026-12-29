@@ -101,6 +101,7 @@ public class MicroMechanicMaterialLoadSaveImpl {
         mat.setENorModel(SavedClass.read(materialElem, "Enor_micromechmodel", models, Mischungsregel_m.class));
         mat.setNue12Model(SavedClass.read(materialElem, "Nue12_micromechmodel", models, Mischungsregel_m.class));
         mat.setGModel(SavedClass.read(materialElem, "G_micromechmodel", models, Mischungsregel_m.class));
+        mat.setRhoModel(SavedClass.read(materialElem, "Rho_micromechmodel", models, Mischungsregel_m.class));
         for (String key : mat.getAdditionalValueKeySet()) {
             if (XmlValues.getText(materialElem, key) != null) {
                 mat.putAdditionalValue(key, XmlValues.getDouble(materialElem, key));
@@ -167,6 +168,7 @@ public class MicroMechanicMaterialLoadSaveImpl {
             XmlValues.set(doc, materialElem, "Enor_micromechmodel", mmm.getENorModel().getClass().getName());
             XmlValues.set(doc, materialElem, "Nue12_micromechmodel", mmm.getNue12Model().getClass().getName());
             XmlValues.set(doc, materialElem, "G_micromechmodel", mmm.getGModel().getClass().getName());
+            XmlValues.set(doc, materialElem, "Rho_micromechmodel", mmm.getRhoModel().getClass().getName());
             for (String key : mmm.getAdditionalValueKeySet()) {
                 XmlValues.set(doc, materialElem, key, mmm.getAdditionalValue(key));
             }
