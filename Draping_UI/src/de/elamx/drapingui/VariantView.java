@@ -25,6 +25,7 @@
  */
 package de.elamx.drapingui;
 
+import de.elamx.clt.plateui.View3DLegend;
 import de.elamx.draping.Body;
 import de.elamx.draping.DrapedNet;
 import de.elamx.draping.DrapingInput;
@@ -33,7 +34,6 @@ import de.elamx.draping.Surface;
 import de.view3d.View3D;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -45,7 +45,6 @@ import javax.swing.SwingConstants;
 final class VariantView extends JPanel {
 
     private final String letter;
-    private final JLabel title = new JLabel();
     private final View3D view3D = new View3D();
     private final PatternView pattern;
     private final JLabel spotLabel = new JLabel(" ");
@@ -65,8 +64,6 @@ final class VariantView extends JPanel {
         pattern = new PatternView(onSpot, onStart);
         pattern.setName("pattern" + letter);
         pattern.setToolTipText(Texts.get("PatternView.tip"));
-        title.setFont(title.getFont().deriveFont(Font.BOLD));
-        title.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         spotLabel.setName("spot" + letter);
         spotLabel.setToolTipText(Texts.get("VariantView.spot.tip"));
         spotLabel.setBorder(BorderFactory.createEmptyBorder(3, 8, 5, 8));
@@ -77,8 +74,8 @@ final class VariantView extends JPanel {
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, view3D, lower);
         split.setResizeWeight(0.62);
         split.setBorder(BorderFactory.createEmptyBorder());
-        add(title, BorderLayout.NORTH);
         add(split, BorderLayout.CENTER);
+        View3DLegend.addButton(view3D, "Draping.legendButton.selected");
         // Beide Ansichten sollen sich den Platz gleichmäßig teilen
         view3D.setPreferredSize(new Dimension(320, 320));
         view3D.setMinimumSize(new Dimension(120, 120));
@@ -100,7 +97,7 @@ final class VariantView extends JPanel {
             view3D.fitView();
         }
         double[] p = getPatternSize();
-        title.setText(Texts.get("VariantView.title", letter, Variant.getName(body), Texts.number(p[0], "0"), Texts.number(p[1], "0")));
+        View3DLegend.show(view3D, letter + ": " + Variant.getName(body), Texts.get("VariantView.pattern", Texts.number(p[0], "0"), Texts.number(p[1], "0")));
     }
 
     DrapedNet getNet() {

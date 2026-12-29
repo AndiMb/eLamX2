@@ -25,25 +25,25 @@
  */
 package de.elamx.drapingui;
 
+import de.elamx.core.FormPanel;
 import de.elamx.draping.Body;
 import de.elamx.draping.DrapingInput;
 import de.elamx.draping.Fabric;
 import de.elamx.draping.StartLine;
 import java.awt.Component;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.GroupLayout;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.LayoutStyle;
 
 /** Eingabe einer Variante: Körper, Halbzeug und Startlinien */
 final class VariantPanel extends JPanel {
@@ -53,7 +53,8 @@ final class VariantPanel extends JPanel {
     private final JComboBox<Body> body;
     private final JComboBox<Fabric> fabric;
     private final JComboBox<StartLine> startLine;
-    private final JPanel dimensions = new JPanel(new GridBagLayout());
+    private final FormPanel bodyPanel = titled("VariantPanel.body");
+    private Body shownBody;
     private final List<SliderRow> dimensionRows = new ArrayList<>();
     private final SliderRow startU;
     private final SliderRow startV;
@@ -64,7 +65,6 @@ final class VariantPanel extends JPanel {
 
     /** @param onChange läuft nach jeder Änderung durch den Nutzer */
     VariantPanel(Variant variant, Runnable onChange) {
-        super(new GridBagLayout());
         this.variant = variant;
         this.onChange = onChange;
 
@@ -79,56 +79,52 @@ final class VariantPanel extends JPanel {
         });
         startLine = comboBox("startLine", StartLine.values(), "StartLine.", s -> variant.startLine = s);
 
-        JPanel bodyPanel = titled("VariantPanel.body");
-        addWide(bodyPanel, 0, body);
-        addWide(bodyPanel, 1, dimensions);
+        FormPanel fabricPanel = titled("VariantPanel.fabric");
+        fabricPanel.addWideRow(label("fabricType", fabric), fabric);
+        weave = row(fabricPanel, "weaveAngle", DrapingInput.MIN_WEAVE_ANGLE, DrapingInput.MAX_WEAVE_ANGLE, 1.0, v -> variant.weaveAngle = v);
+        spacing = row(fabricPanel, "spacing", 0.1, 1000.0, 0.5, variant::setSpacing);
+        fabricPanel.arrange();
 
-        JPanel fabricPanel = titled("VariantPanel.fabric");
-        addLabelled(fabricPanel, 0, "fabricType", fabric);
-        weave = row(fabricPanel, 1, "weaveAngle", DrapingInput.MIN_WEAVE_ANGLE, DrapingInput.MAX_WEAVE_ANGLE, 1.0, v -> variant.weaveAngle = v);
-        spacing = row(fabricPanel, 2, "spacing", 0.1, 1000.0, 0.5, variant::setSpacing);
+        FormPanel startPanel = titled("VariantPanel.start");
+        startU = row(startPanel, "startU", -100.0, 100.0, 1.0, v -> variant.startU = v / 100.0);
+        startV = row(startPanel, "startV", -100.0, 100.0, 1.0, v -> variant.startV = v / 100.0);
+        warp = row(startPanel, "warpAngle", -90.0, 90.0, 1.0, v -> variant.warpAngle = v);
+        startPanel.addWideRow(label("startLine", startLine), startLine);
+        startPanel.arrange();
 
-        JPanel startPanel = titled("VariantPanel.start");
-        startU = row(startPanel, 0, "startU", -100.0, 100.0, 1.0, v -> variant.startU = v / 100.0);
-        startV = row(startPanel, 1, "startV", -100.0, 100.0, 1.0, v -> variant.startV = v / 100.0);
-        warp = row(startPanel, 2, "warpAngle", -90.0, 90.0, 1.0, v -> variant.warpAngle = v);
-        addLabelled(startPanel, 3, "startLine", startLine);
-
-        addWide(this, 0, bodyPanel);
-        addWide(this, 1, startPanel);
-        addWide(this, 2, fabricPanel);
+        GroupLayout layout = new GroupLayout(this);
+        setLayout(layout);
+        layout.setHorizontalGroup(layout.createParallelGroup().addComponent(bodyPanel).addComponent(startPanel).addComponent(fabricPanel));
+        layout.setVerticalGroup(layout.createSequentialGroup()
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(bodyPanel)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(startPanel)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(fabricPanel));
         update();
     }
 
-    private static JPanel titled(String key) {
-        JPanel panel = new JPanel(new GridBagLayout());
+    private static FormPanel titled(String key) {
+        FormPanel panel = new FormPanel();
         panel.setBorder(BorderFactory.createTitledBorder(Texts.get(key)));
         return panel;
     }
 
-    private static void addWide(JPanel panel, int row, JComponent component) {
-        panel.add(component, new GridBagConstraints(0, row, 3, 1, 1.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.HORIZONTAL,
-                new Insets(component instanceof JPanel ? 0 : 2, component instanceof JPanel ? 0 : 4, 0, component instanceof JPanel ? 0 : 4), 0, 0));
-    }
-
-    private static void addLabelled(JPanel panel, int row, String key, JComponent component) {
-        JLabel label = new JLabel(Texts.get("VariantPanel." + key));
+    private static JLabel label(String key, JComponent component) {
+        JLabel label = SliderRow.createLabel(Texts.get("VariantPanel." + key), Texts.get("VariantPanel." + key + ".tip"));
         label.setLabelFor(component);
-        String tip = Texts.get("VariantPanel." + key + ".tip");
-        label.setToolTipText(tip);
-        component.setToolTipText(tip);
-        Insets insets = new Insets(2, 4, 2, 4);
-        panel.add(label, new GridBagConstraints(0, row, 1, 1, 0.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.NONE, insets, 0, 0));
-        panel.add(component, new GridBagConstraints(1, row, 2, 1, 1.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.HORIZONTAL, insets, 0, 0));
+        component.setToolTipText(label.getToolTipText());
+        return label;
     }
 
-    private SliderRow row(JPanel panel, int row, String key, double minimum, double maximum, double step, DoubleConsumer action) {
+    private SliderRow row(FormPanel panel, String key, double minimum, double maximum, double step, DoubleConsumer action) {
         SliderRow r = new SliderRow(key, Texts.get("VariantPanel." + key), Texts.get("VariantPanel." + key + ".tip"), minimum, maximum, step,
                 Math.clamp(0.0, minimum, maximum), v -> {
                     action.accept(v);
                     onChange.run();
                 });
-        r.addTo(panel, row);
+        r.addTo(panel);
         return r;
     }
 
@@ -158,9 +154,10 @@ final class VariantPanel extends JPanel {
         startLine.setSelectedItem(variant.startLine);
         updating = false;
         List<Body.Parameter> parameters = variant.getBody().getParameters();
-        if (dimensions.getClientProperty("body") != variant.getBody()) {
-            dimensions.putClientProperty("body", variant.getBody());
-            dimensions.removeAll();
+        if (shownBody != variant.getBody()) {
+            shownBody = variant.getBody();
+            bodyPanel.clear();
+            bodyPanel.addWide(body);
             dimensionRows.clear();
             for (int i = 0; i < parameters.size(); i++) {
                 Body.Parameter p = parameters.get(i);
@@ -171,10 +168,11 @@ final class VariantPanel extends JPanel {
                     updateSpacing();
                     onChange.run();
                 });
-                r.addTo(dimensions, i);
+                r.addTo(bodyPanel);
                 dimensionRows.add(r);
             }
-            dimensions.revalidate();
+            bodyPanel.arrange();
+            bodyPanel.revalidate();
         } else {
             for (int i = 0; i < parameters.size(); i++) {
                 dimensionRows.get(i).setValue(variant.getValue(i));

@@ -26,12 +26,11 @@
 package de.elamx.drapingui;
 
 import de.elamx.core.DecimalSpinnerEditor;
+import de.elamx.core.FormPanel;
 import java.awt.Dimension;
-import java.awt.GridBagConstraints;
-import java.awt.Insets;
+import java.awt.FontMetrics;
 import java.util.function.DoubleConsumer;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
@@ -58,7 +57,7 @@ final class SliderRow {
         String toolTip = tip.isEmpty() ? null : tip;
         this.step = step;
         this.action = action;
-        label = new JLabel(text);
+        label = createLabel(text, toolTip);
         slider = new JSlider();
         slider.setName(name + ".slider");
         model = new SpinnerNumberModel(value, minimum, maximum, step);
@@ -67,7 +66,6 @@ final class SliderRow {
         spinner.setEditor(new DecimalSpinnerEditor(spinner));
         ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(5);
         label.setLabelFor(spinner);
-        label.setToolTipText(toolTip);
         slider.setToolTipText(toolTip);
         spinner.setToolTipText(toolTip);
         slider.setPreferredSize(new Dimension(110, slider.getPreferredSize().height));
@@ -134,10 +132,23 @@ final class SliderRow {
         spinner.setVisible(visible);
     }
 
-    void addTo(JPanel panel, int row) {
-        Insets insets = new Insets(1, 4, 1, 4);
-        panel.add(label, new GridBagConstraints(0, row, 1, 1, 0.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.NONE, insets, 0, 0));
-        panel.add(slider, new GridBagConstraints(1, row, 1, 1, 1.0, 0.0, GridBagConstraints.LINE_START, GridBagConstraints.HORIZONTAL, insets, 0, 0));
-        panel.add(spinner, new GridBagConstraints(2, row, 1, 1, 0.0, 0.0, GridBagConstraints.LINE_END, GridBagConstraints.HORIZONTAL, insets, 0, 0));
+    void addTo(FormPanel panel) {
+        panel.addRow(label, slider, spinner);
+    }
+
+    /** @return Beschriftung; alle sind gleich breit, damit die Schieber in allen Feldern an derselben Stelle beginnen */
+    static JLabel createLabel(String text, String toolTip) {
+        JLabel label = new JLabel(text);
+        label.setToolTipText(toolTip == null || toolTip.isEmpty() ? null : toolTip);
+        FontMetrics metrics = label.getFontMetrics(label.getFont());
+        int width = metrics.stringWidth(Texts.get("DrapingTopComponent.lockingAngle"));
+        for (String key : new String[]{"fabricType", "weaveAngle", "spacing", "startU", "startV", "warpAngle", "startLine"}) {
+            width = Math.max(width, metrics.stringWidth(Texts.get("VariantPanel." + key)));
+        }
+        for (de.elamx.draping.Dimension dimension : de.elamx.draping.Dimension.values()) {
+            width = Math.max(width, metrics.stringWidth(Texts.get("Dimension." + dimension)));
+        }
+        label.setPreferredSize(new Dimension(width + 2, label.getPreferredSize().height));
+        return label;
     }
 }

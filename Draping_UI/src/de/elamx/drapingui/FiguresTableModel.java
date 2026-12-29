@@ -98,14 +98,14 @@ final class FiguresTableModel extends AbstractTableModel {
         KeyFigures f = get(row);
         return switch (column) {
             case 0 -> (isKept(row) ? "" : (row == 0 ? "A: " : "B: ")) + f.getName();
-            case 1 -> Texts.angle(f.maximumShear());
-            case 2 -> Texts.angle(f.meanShear());
+            case 1 -> Texts.degrees(f.maximumShear());
+            case 2 -> Texts.degrees(f.meanShear());
             case 3 -> Texts.percent(f.sharesAbove()[lockingAngle]);
-            case 4 -> Texts.angle(f.maximumDeviation());
-            case 5 -> Texts.angle(f.meanDeviation());
+            case 4 -> Texts.degrees(f.maximumDeviation());
+            case 5 -> Texts.degrees(f.meanDeviation());
             case 6 -> "× " + Texts.number(f.thickness(), "0.00");
             case 7 -> Texts.percent(f.coverage());
-            default -> Texts.number(f.patternArea() / 100.0, "0") + " cm²";
+            default -> Texts.number(f.patternArea(), "0");
         };
     }
 }

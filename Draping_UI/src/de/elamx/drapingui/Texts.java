@@ -42,16 +42,22 @@ final class Texts {
 
     /** @return Winkel mit Gradzeichen */
     static String angle(double degrees) {
+        return degrees(degrees) + "°";
+    }
+
+    /** @return Winkel ohne Einheit, für die Tabelle */
+    static String degrees(double degrees) {
         // Aus -0,04 soll nicht -0,0 werden
         double value = Math.abs(degrees) < 0.05 ? 0.0 : degrees;
-        return GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE).format(value) + "°";
+        return GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE).format(value);
     }
 
     static String number(double value, String pattern) {
         return new DecimalFormat(pattern, new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale())).format(value);
     }
 
+    /** @return Anteil in Prozent, die Einheit steht im Tabellenkopf */
     static String percent(double share) {
-        return number(100.0 * share, "0.0") + " %";
+        return number(100.0 * share, "0.0");
     }
 }

@@ -25,6 +25,8 @@
  */
 package de.elamx.drapingui;
 
+import de.elamx.core.ControlColumn;
+import de.elamx.core.FormPanel;
 import de.elamx.core.SnapshotService;
 import de.elamx.draping.Body;
 import de.elamx.draping.DrapedNet;
@@ -33,12 +35,8 @@ import de.elamx.draping.DrapingInput;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.EventQueue;
-import java.awt.FlowLayout;
 import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -50,6 +48,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
+import javax.swing.GroupLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -58,6 +57,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.LayoutStyle;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
@@ -123,7 +123,7 @@ public final class DrapingTopComponent extends TopComponent {
         center.setResizeWeight(1.0);
         center.setBorder(BorderFactory.createEmptyBorder());
         add(center, BorderLayout.CENTER);
-        add(createControls(), BorderLayout.LINE_END);
+        add(createControls(), BorderLayout.EAST);
 
         associateLookup(Lookups.singleton((SnapshotService) this::saveSnapshot));
         calculate();
@@ -139,35 +139,19 @@ public final class DrapingTopComponent extends TopComponent {
         quantity.setToolTipText(Texts.get("DrapingTopComponent.quantity.tip"));
         quantity.addActionListener(e -> draw());
 
-        JPanel display = new JPanel(new GridBagLayout());
+        FormPanel display = new FormPanel();
         display.setBorder(BorderFactory.createTitledBorder(Texts.get("DrapingTopComponent.display")));
-        GridBagConstraints wide = new GridBagConstraints(0, 0, 3, 1, 1.0, 0.0, GridBagConstraints.LINE_START,
-                GridBagConstraints.HORIZONTAL, new Insets(2, 4, 2, 4), 0, 0);
-        display.add(quantity, wide);
+        display.addWide(compare);
+        display.addWide(quantity);
         new SliderRow("lockingAngle", Texts.get("DrapingTopComponent.lockingAngle"), Texts.get("DrapingTopComponent.lockingAngle.tip"), 10.0, 80.0, 1.0, lockingAngle, v -> {
             lockingAngle = (int) Math.round(v);
             draw();
-        }).addTo(display, 1);
+        }).addTo(display);
+        display.arrange();
 
         tabs.setName("tabs");
         tabs.addTab(Texts.get("DrapingTopComponent.variant", "A"), panels[0]);
-        JPanel controls = new JPanel(new BorderLayout());
-        JPanel upper = new JPanel(new BorderLayout());
-        upper.setBorder(BorderFactory.createEmptyBorder(4, 6, 2, 6));
-        upper.add(compare, BorderLayout.CENTER);
-        controls.add(upper, BorderLayout.NORTH);
-        JPanel stack = new JPanel(new BorderLayout());
-        stack.add(tabs, BorderLayout.NORTH);
-        JPanel rest = new JPanel(new BorderLayout());
-        rest.add(display, BorderLayout.NORTH);
-        stack.add(rest, BorderLayout.CENTER);
-        controls.add(stack, BorderLayout.CENTER);
-        JScrollPane scroll = new JScrollPane(controls, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        // Die Breite gilt auch, wenn eine Bildlaufleiste dazukommt
-        scroll.setPreferredSize(new Dimension(controls.getPreferredSize().width + 24, 400));
-        return scroll;
+        return ControlColumn.create(tabs, display);
     }
 
     private JPanel createFiguresPanel() {
@@ -201,15 +185,29 @@ public final class DrapingTopComponent extends TopComponent {
             }
         });
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 4));
-        buttons.add(keep);
-        buttons.add(all);
-        buttons.add(removeButton);
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
-        panel.add(buttons, BorderLayout.SOUTH);
-        panel.setPreferredSize(new Dimension(400, 160));
-        panel.setMinimumSize(new Dimension(100, 90));
+        JScrollPane scroll = new JScrollPane(table);
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createTitledBorder(Texts.get("DrapingTopComponent.figures")));
+        GroupLayout layout = new GroupLayout(panel);
+        panel.setLayout(layout);
+        layout.setHorizontalGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup()
+                        .addComponent(scroll, 0, GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGroup(layout.createSequentialGroup()
+                                .addComponent(keep)
+                                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(all)
+                                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(removeButton)))
+                .addContainerGap());
+        layout.setVerticalGroup(layout.createSequentialGroup()
+                .addComponent(scroll, 0, GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup().addComponent(keep).addComponent(all).addComponent(removeButton))
+                .addContainerGap());
+        panel.setPreferredSize(new Dimension(400, 180));
+        panel.setMinimumSize(new Dimension(100, 120));
         return panel;
     }
 
@@ -226,6 +224,7 @@ public final class DrapingTopComponent extends TopComponent {
                 };
             }
         };
+        table.setRowHeight(table.getFontMetrics(table.getFont()).getHeight() + 3);
         DefaultTableCellRenderer right = new DefaultTableCellRenderer();
         right.setHorizontalAlignment(SwingConstants.RIGHT);
         for (int c = 0; c < model.getColumnCount(); c++) {
