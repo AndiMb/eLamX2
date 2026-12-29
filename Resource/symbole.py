@@ -481,6 +481,14 @@ def step_import(c):
                   + group('translate(91 28) scale(1.4)', material(c)), 150, 100, c)
 
 
+def draping(c):
+    """Kuppel, über die sich ein Gewebe legt."""
+    b = st(c, 'M2 25C6 25 6.5 21 7.5 16.5C9 9.5 12 5 16 5S23 9.5 24.5 16.5C25.5 21 26 25 30 25L25 29.5H7Z', fill=c['fib2'], w=1.8)
+    b += path('M16 5V29.5M10 9.5C11 16 11 23 9.5 29.5M22 9.5C21 16 21 23 22.5 29.5', stroke=c['fib'], w=1.7)
+    b += path('M9 12.5C13 15 19 15 23 12.5M7 19.5C12 22.5 20 22.5 25 19.5', stroke=c['fib'], w=1.7)
+    return b
+
+
 P = 'Classical_Laminated_Plate_Theory'
 STIFF = 'AdditionalStiffeners/src/de/elamx/clt/plate/AdditionalStiffeners/resources/'
 PLATE = P + '_Plate_UI/src/de/elamx/clt/plateui/resources/'
@@ -514,6 +522,7 @@ def both(motif, *files):
 
 
 both(carpet, 'CarpetPlots/src/de/elamx/carpetplots/resources/carpetplot')
+both(draping, 'Draping_UI/src/de/elamx/drapingui/resources/draping')
 both(cutout, P + '_Cutout_UI/src/de/elamx/clt/cutoutui/resources/cutout')
 both(lpf, P + '_LastPlyFailure_UI/src/de/elamx/clt/calculation/lastplyfailureui/resources/LastPlyFailureAnalysis')
 both(optimization, P + '_Optimization_UI/src/de/elamx/clt/optimizationui/resources/optimization')
