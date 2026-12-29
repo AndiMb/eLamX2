@@ -149,6 +149,7 @@ public class ControlPanel extends javax.swing.JPanel {
     // End of variables declaration//GEN-END:variables
     public void cleanup() {
         resultPanel1.cleanup();
+        infoPanel1.cleanup();
     }
 
     public ExplorerManager getLocalExplorerManager() {

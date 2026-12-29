@@ -64,6 +64,7 @@ import org.openide.util.LookupEvent;
 import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
 import org.openide.util.RequestProcessor;
+import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
 /**
@@ -103,6 +104,7 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         setName(NbBundle.getMessage(OptimizationTopComponent.class, "CTL_Optimization1TopComponent"));
         setToolTipText(NbBundle.getMessage(OptimizationTopComponent.class, "HINT_Optimization1TopComponent"));
         updateInputSummaryLabels();
+        associateLookup(Lookups.singleton(data));
         data.getOptimizationInput().addPropertyChangeListener(data);
         result = eLamXLookup.getDefault().lookupResult(OptimizationModuleData.class);
         result.addLookupListener(this);

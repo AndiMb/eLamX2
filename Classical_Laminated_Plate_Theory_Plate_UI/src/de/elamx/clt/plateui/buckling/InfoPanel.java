@@ -135,7 +135,8 @@ public class InfoPanel extends javax.swing.JPanel implements PropertyChangeListe
 
     public void cleanup() {
         if (data != null) {
-            this.data.removePropertyChangeListener(BucklingModuleData.PROP_RESULT, this);
+            this.data.getBucklingInput().removePropertyChangeListener(this);
+            clt_lam.removeCLTRefreshListener(this);
         }
     }
 

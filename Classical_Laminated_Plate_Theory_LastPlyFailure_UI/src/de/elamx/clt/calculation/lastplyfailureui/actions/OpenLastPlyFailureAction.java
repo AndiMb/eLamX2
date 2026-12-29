@@ -34,7 +34,6 @@ import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 import org.openide.windows.TopComponent;
-import org.openide.windows.WindowManager;
 
 /**
  *
@@ -62,7 +61,7 @@ public class OpenLastPlyFailureAction implements ActionListener {
             letc.open();
             letc.requestActive();
         } else { //In this case, the TopComponent is already open, but needs to become active:
-            for (TopComponent tc : WindowManager.getDefault().findMode("editor").getTopComponents()){
+            for (TopComponent tc : TopComponent.getRegistry().getOpened()){
                 if (tc instanceof CLT_LastPlyFailureTopComponent && tc.getLookup().lookup(LastPlyFailureModuleData.class) == context){
                     tc.requestActive();
                 }
