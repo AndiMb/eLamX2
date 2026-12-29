@@ -816,8 +816,9 @@ public class MaterialDataBase {
 
                         int index = 0;
                         for (DefaultMaterial m : tempMatList) {
-                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(m.getUUID(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
-                            matMap.put(edMaterials[index].getUUID(), edMaterials[index]);
+                            // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
+                            edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
+                            matMap.put(m.getUUID(), edMaterials[index]);
                             index++;
                         }
 
@@ -878,7 +879,7 @@ public class MaterialDataBase {
 
                     }
                 }
-            } catch (IOException | SAXException ex) {
+            } catch (IOException | SAXException | IllegalArgumentException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }
