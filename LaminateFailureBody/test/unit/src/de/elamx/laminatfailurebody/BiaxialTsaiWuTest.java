@@ -26,6 +26,7 @@
 package de.elamx.laminatfailurebody;
 
 import de.elamx.laminate.DefaultMaterial;
+import de.elamx.laminate.addFailureCriteriaAbaqus.AbaqusTsaiWu;
 import de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskTsaiWu;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -38,6 +39,11 @@ public class BiaxialTsaiWuTest {
     @Test
     public void autodesk() {
         check("AutodeskTsaiWu", AutodeskTsaiWu.SIG_BIAX);
+    }
+
+    @Test
+    public void abaqus() {
+        check("AbaqusTsaiWu", AbaqusTsaiWu.SIG_BIAX);
     }
 
     private static void check(String name, String sigBiax) {

@@ -57,10 +57,35 @@ public class AbaqusTsaiWu extends Criterion {
         super(obj);
     }
 
+    /**
+     * Beiwert F12: aus der gleichachsigen Zugfestigkeit (sigma_1 = sigma_2 = sig_biax
+     * ergibt Versagen), sonst aus dem normierten Beiwert f12*.
+     */
+    private static double getF12(Material material) {
+        double F11 = 1 / (material.getRParTen() * material.getRParCom());
+        double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
+        double sig_biax = material.getAdditionalValue(SIG_BIAX);
+        if (sig_biax > 0) {
+            double F1 = 1 / material.getRParTen() - 1 / material.getRParCom();
+            double F2 = 1 / material.getRNorTen() - 1 / material.getRNorCom();
+            return (1 - (F1 + F2) * sig_biax - (F11 + F22) * sig_biax * sig_biax) / (2 * sig_biax * sig_biax);
+        }
+        return material.getAdditionalValue(F12_STAR) * Math.sqrt(F11 * F22);
+    }
+
+    /** Nur mit |F12| &lt; sqrt(F11*F22) ist der Versagenskörper geschlossen. */
+    @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error != null) {
+            return error;
+        }
+        double limit = 1 / Math.sqrt(material.getRParTen() * material.getRParCom() * material.getRNorTen() * material.getRNorCom());
+        return Math.abs(getF12(material)) < limit ? null : NbBundle.getMessage(AbaqusTsaiWu.class, "AbaqusTsaiWu.invalidF12", material.getAdditionalValue(SIG_BIAX));
+    }
+
     @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
-        double f12star = material.getAdditionalValue(F12_STAR);
-        double sig_biax = material.getAdditionalValue(SIG_BIAX);
         double[] stresses = sss.getStress();
         ReserveFactor rf = new ReserveFactor();
 
@@ -68,13 +93,9 @@ public class AbaqusTsaiWu extends Criterion {
         double F2 = 1 / material.getRNorTen() - 1 / material.getRNorCom();
         double F11 = 1 / (material.getRParTen() * material.getRParCom());
         double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
-        double F12 = f12star * Math.sqrt(F11 * F22);
+        double F12 = getF12(material);
         double F66 = 1 / (material.getRShear() * material.getRShear());
         
-        if (sig_biax > 0 ) {
-            F12 = (1 - (1 / material.getRParTen() + 1 / material.getRParCom() + 1 / material.getRNorTen() + 1 / material.getRNorCom()) * sig_biax + (1 / (material.getRParTen() * material.getRParCom()) + 1 / (material.getRNorTen() * material.getRNorCom())) * sig_biax * sig_biax); 
-            F12 *= 1 / (2 * sig_biax * sig_biax);
-        }
         double Q = F11 * stresses[0] * stresses[0];
         Q += 2.0 * F12 * stresses[0] * stresses[1];
         Q += F22 * stresses[1] * stresses[1];
@@ -108,21 +129,15 @@ public class AbaqusTsaiWu extends Criterion {
          * Halbachsen vorgenommen. Zum Schluss wird der Körper um die z-Achse
          * gedreht.
          */
-        double f12star = material.getAdditionalValue(F12_STAR);
-        double sig_biax = material.getAdditionalValue(SIG_BIAX);
         
         // Berechnen der Festigkeitsparameter des Tsai-Wu-Kriteriums aus den Festigkeiten
         double F1 = 1 / material.getRParTen() - 1 / material.getRParCom();
         double F2 = 1 / material.getRNorTen() - 1 / material.getRNorCom();
         double F11 = 1 / (material.getRParTen() * material.getRParCom());
         double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
-        double F12 = f12star * Math.sqrt(F11 * F22);
+        double F12 = getF12(material);
         double F66 = 1 / (material.getRShear() * material.getRShear());
 
-        if (sig_biax > 0 ) {
-            F12 = (1 - (1 / material.getRParTen() + 1 / material.getRParCom() + 1 / material.getRNorTen() + 1 / material.getRNorCom()) * sig_biax + (1 / (material.getRParTen() * material.getRParCom()) + 1 / (material.getRNorTen() * material.getRNorCom())) * sig_biax * sig_biax); 
-            F12 *= 1 / (2 * sig_biax * sig_biax);
-        }
                 
         int numPoints_phi = (int) (quality * 25);                        // Anzahl der Punkte in phi-Richtung
         int numPoints_teta = 2 * numPoints_phi;           // Anzahl der Punkte in theta-Richtung
