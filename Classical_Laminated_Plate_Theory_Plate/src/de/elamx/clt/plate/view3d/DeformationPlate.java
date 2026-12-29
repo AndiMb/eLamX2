@@ -159,9 +159,10 @@ public class DeformationPlate extends Plate<DeformationInput> {
                     }
                 }
                 dZ[ii][jj] = zTemp;
-                kappa[0][ii][jj] = w2dx2;
-                kappa[1][ii][jj] = w2dy2;
-                kappa[2][ii][jj] = 2.0 * w2dxdy;
+                // Kirchhoff: u = -z*w' und damit kappa = -w''. Die z-Achse zeigt wie w nach oben.
+                kappa[0][ii][jj] = -w2dx2;
+                kappa[1][ii][jj] = -w2dy2;
+                kappa[2][ii][jj] = -2.0 * w2dxdy;
             }
         }
     }
