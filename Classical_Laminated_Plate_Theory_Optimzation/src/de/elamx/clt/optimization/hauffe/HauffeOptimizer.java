@@ -172,6 +172,7 @@ public class HauffeOptimizer extends Optimizer {
             } else {
                 generationOfLastChange = ii + 1;
                 stopGenCounter = 0;
+                generationOhneAenderung = 0;
             }
             
             result.setNewResults(IndividuumToLaminat(bestIndiv, baseLayer, isSymmetricLaminateNeeded),

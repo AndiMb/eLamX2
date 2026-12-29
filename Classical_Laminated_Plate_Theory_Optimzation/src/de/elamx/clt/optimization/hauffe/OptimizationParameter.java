@@ -39,7 +39,7 @@ public class OptimizationParameter {
     private int    maxGenerations              = 6000;
     private int    anzEltern                   = 60;
     private int    anzKinder                   = 60;
-    private int    stopGens                    = 6000;
+    private int    stopGens                    = 1000;                          // enthält zwei Neustarts mit neuer Population
     private double shiftwahrscheinlichkeit     = 0.2;
     private double maxGenerationOhneAenderung  = 400;
 
