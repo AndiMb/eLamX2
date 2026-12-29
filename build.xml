@@ -69,7 +69,7 @@
         <delete file="${build.updates.dir}/updates.xml"/>
         <delete dir="${build.updates.dir}/licenses"/>
         <makeupdatedesc desc="${build.updates.dir}/${updates.catalog}" automaticgrouping="true" uselicenseurl="false"
-                        distbase="https://github.com/AndiMb/eLamX2/releases/download/v${elamxversion}">
+                        distbase="https://github.com/AndiMb/eLamX2/releases/download/updates-${elamxversion}">
             <fileset dir="${build.updates.dir}" includes="*.nbm"/>
             <updaterjar>
                 <resources refid="updater.jar"/>

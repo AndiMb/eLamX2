@@ -213,10 +213,20 @@ jobs:
             echo "::error::$GITHUB_REF_NAME ist bereits veröffentlicht und wird nicht überschrieben"
             exit 1
           fi
+          # Die Module liegen in einem eigenen Release, damit sie die Downloads nicht verdecken.
+          # Es muss öffentlich sein, bevor der Entwurf mit dem Katalog veröffentlicht wird.
+          updates="updates-${GITHUB_REF_NAME#v}"
+          if gh release view "$updates" > /dev/null 2>&1; then
+            gh release upload "$updates" updates/*.nbm --clobber
+          else
+            gh release create "$updates" updates/*.nbm --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Update packages for eLamX ${GITHUB_REF_NAME#v}" \
+              --notes "Packages for the update center in eLamX. Nothing here needs to be downloaded by hand, see the release $GITHUB_REF_NAME."
+          fi
           if [ -z "$draft" ]; then
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/* updates/* --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/* updates/*.xml --clobber
 
       - name: Nightly ersetzen
         if: github.ref_type == 'branch'
