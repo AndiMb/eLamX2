@@ -284,7 +284,6 @@ public class MaterialDataBase {
         materials[10].setBetaNor(0.0);
         materials[10].setRho(1.49E-9);
         // Festigkeiten: B-Werte aus AGATE-WP3.3-033051-096 (Tomblin 2001), Tabelle 3.1.1.
-        // In der Excel-Tabelle sind die ksi-Werte durch 6,895 geteilt statt damit malgenommen.
         materials[10].setRParTen(1848.0);
         materials[10].setRParCom(993.0);
         materials[10].setRNorTen(41.0);
