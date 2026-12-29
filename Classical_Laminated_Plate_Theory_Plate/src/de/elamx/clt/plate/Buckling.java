@@ -57,7 +57,9 @@ import de.elamx.mathtools.MatrixTools;
 public class Buckling {
 
     /** Für mehr Terme gibt es keine Integrale der Ansatzfunktionen. */
-    private static final int MAX_TERMS = 40;
+    private static int getMaxTerms(int boundaryCondition) {
+        return boundaryCondition == 4 ? 20 : 40;    // 4: SC
+    }
 
     /**
      * Wie {@link #calc}, rechnet aber den kleinsten positiven Eigenwert mit
@@ -66,8 +68,8 @@ public class Buckling {
      */
     public static BucklingResult calcWithAccuracy(CLT_Laminate laminat, BucklingInput input) {
         BucklingResult result = calc(laminat, input);
-        int m = Math.max(input.getM(), Math.min(2 * input.getM(), MAX_TERMS));
-        int n = Math.max(input.getN(), Math.min(2 * input.getN(), MAX_TERMS));
+        int m = Math.max(input.getM(), Math.min(2 * input.getM(), getMaxTerms(input.getBcx())));
+        int n = Math.max(input.getN(), Math.min(2 * input.getN(), getMaxTerms(input.getBcy())));
         if (m > input.getM() || n > input.getN()) {
             try {
                 result.setRefinedEigenValue(calcSmallestPositiveEigenValue(laminat, input, m, n), m, n);

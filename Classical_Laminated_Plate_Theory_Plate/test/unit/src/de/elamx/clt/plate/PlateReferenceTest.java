@@ -106,6 +106,21 @@ public class PlateReferenceTest {
         assertTrue(Double.isNaN(Buckling.calcWithAccuracy(TestLaminates.isotropic(E, NUE, T, RHO), exact).getRefinementChange()));
     }
 
+    /** Für SC gibt es nur 20 Terme, für alle anderen Randbedingungen 40. */
+    @Test
+    public void accuracyWithTheMostTermsOfTheWindow() {
+        CLT_Laminate angle = TestLaminates.carbon(false, 2.0, 45.0);
+        for (int bc = 0; bc < 6; bc++) {
+            int terms = bc == 4 ? 20 : 40;
+            BucklingResult x = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), bc, SS, 20, 2));
+            assertEquals(terms, x.getRefinedM());
+            assertEquals(4, x.getRefinedN());
+            BucklingResult y = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), SS, bc, 2, 20));
+            assertEquals(4, y.getRefinedM());
+            assertEquals(terms, y.getRefinedN());
+        }
+    }
+
     /** Eigenkreisfrequenzen mal a^2*sqrt(rho*t/D) nach Leissa für die quadratische Platte. */
     @Test
     public void vibrationOfIsotropicPlate() {
