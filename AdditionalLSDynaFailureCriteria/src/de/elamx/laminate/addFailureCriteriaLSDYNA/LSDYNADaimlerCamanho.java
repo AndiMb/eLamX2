@@ -103,8 +103,9 @@ public class LSDYNADaimlerCamanho extends Criterion {
         
         
         if (stresses[0] > 0.0) {
-            // Faserzugversagen mit alpha0 = 0°
-            RF_F = (material.getRParTen() / Math.abs(material.getEpar()) / strains[0]); 
+            // Faserzugversagen mit alpha0 = 0°, maximale Dehnung; durch
+            // Querkontraktion kann die Faser trotz Zugspannung gestaucht sein
+            RF_F = strains[0] > 0.0 ? material.getRParTen() / Math.abs(material.getEpar()) / strains[0] : Double.POSITIVE_INFINITY;
             rf.setMinimalReserveFactor(RF_F);
             rf.setFailureName("FiberFailureTension");
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
