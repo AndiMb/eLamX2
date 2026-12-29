@@ -310,39 +310,39 @@ public final class MaterialCarpetPlotTopComponent extends TopComponent implement
         @Override
         public void saveSnapshot(File file) {
             try {
-                ChartUtils.saveChartAsJPEG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
+                ChartUtils.saveChartAsPNG(file, chart, chartPanel.getSize().width, chartPanel.getSize().height);
             } catch (IOException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }
     }
     
+    /** Schreibt die Kurven je 0°-Anteil (in Schritten von 10 %), mit Punkt und voller Genauigkeit. */
+    static void writeRawData(Writer fw, XYSeriesCollection dataset) throws IOException {
+        String ls = System.getProperty("line.separator");
+
+        int numSeries = dataset.getSeriesCount();
+        for (int ii = 0; ii < numSeries-1; ii++) {
+            fw.write("0° -> " + 10.0 * ii + " %");
+            fw.write(ls);
+            fw.write("+/-45° [%]");
+            fw.write("\t" + NbBundle.getMessage(MaterialCarpetPlotTopComponent.class, "CarpetPlot.yaxis.caption"));
+            fw.write(ls);
+            int numRows = dataset.getSeries(ii).getItemCount();
+
+            for (int row = 0; row < numRows; row++) {
+                fw.write(dataset.getSeries(ii).getX(row).doubleValue() + "\t" + dataset.getSeries(ii).getY(row).doubleValue());
+                fw.write(ls);
+            }
+            fw.write(ls);
+        }
+    }
+
     private class RawDataExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            try {
-                DecimalFormat df_value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STIFFNESS);
-                String ls = System.getProperty("line.separator");
-                
-                int numSeries = dataset.getSeriesCount();
-                for (int ii = 0; ii < numSeries-1; ii++) {
-                    fw.write("0° -> " + dataset.getSeries(ii).getKey().toString() + " %");
-                    fw.write(ls);
-                    fw.write("+/-45° [%]");
-                    fw.write("\t" + NbBundle.getMessage(MaterialCarpetPlotTopComponent.class, "CarpetPlot.yaxis.caption"));
-                    fw.write(ls);
-                    int numRows = dataset.getSeries(ii).getItemCount();
-                    
-                    for (int row = 0; row < numRows; row++) {
-                        fw.write(DF.format(dataset.getSeries(ii).getX(row)) + "\t" + df_value.format(dataset.getSeries(ii).getY(row)));
-                        fw.write(ls);
-                    }
-                    fw.write(ls);
-                }
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            writeRawData(fw, dataset);
         }
 
         @Override
