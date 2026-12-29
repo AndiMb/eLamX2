@@ -25,6 +25,7 @@
  */
 package de.elamx.actions;
 
+import de.elamx.core.FileDialogBuilder;
 import de.elamx.core.FileOutput;
 import de.elamx.core.SnapshotService;
 import java.awt.event.ActionEvent;
@@ -35,7 +36,6 @@ import org.openide.awt.ActionID;
 import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
-import org.openide.filesystems.FileChooserBuilder;
 import org.openide.util.NbBundle;
 
 @ActionID(
@@ -59,7 +59,7 @@ public final class SnapshotAction implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent ev) {
         File basePath = new File(System.getProperty("user.home"));
-        File file = new FileChooserBuilder("snapshot-dir").setTitle(NbBundle.getMessage(SnapshotAction.class, "SnapshotAction.Title"))
+        File file = new FileDialogBuilder("snapshot-dir").setTitle(NbBundle.getMessage(SnapshotAction.class, "SnapshotAction.Title"))
                 .setDefaultWorkingDirectory(basePath)
                 .setFileFilter(new FileFilter() {
                     @Override
