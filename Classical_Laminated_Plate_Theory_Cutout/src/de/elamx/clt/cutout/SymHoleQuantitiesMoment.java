@@ -36,8 +36,12 @@ import de.elamx.mathtools.Polynom;
  */
 public class SymHoleQuantitiesMoment extends HoleQuantities {
     
-    public SymHoleQuantitiesMoment(CLT_Laminate lam, double[] load){
+    private final double[] m;                                                   // Konstanten der Lochgeometrie
+    
+    public SymHoleQuantitiesMoment(CLT_Laminate lam, double[] load, CutoutGeometry hole){
         super(lam,load);
+        
+        m = hole.getConstants();
         
         s = new Complex[2];
         p = new Complex[3];
@@ -148,10 +152,32 @@ public class SymHoleQuantitiesMoment extends HoleQuantities {
         valc2 = s[0].divide(valc1);
         valc3 = s[1].divide(valc1).getNegative();
         
-        a[2] = (q[0].multiply(K[2].add(Kkonj[3])).subtract(q[1].multiply(s[1]).multiply(K[0].add(Kkonj[1])))).multiply(valc2);
-        b[2] = (q[0].multiply(K[3].add(Kkonj[2])).subtract(q[1].multiply(s[1]).multiply(K[1].add(Kkonj[0])))).multiply(valc2);
-        a[3] = (p[0].multiply(K[2].add(Kkonj[3])).subtract(p[1].multiply(s[0]).multiply(K[0].add(Kkonj[1])))).multiply(valc3);
-        b[3] = (p[0].multiply(K[3].add(Kkonj[2])).subtract(p[1].multiply(s[0]).multiply(K[1].add(Kkonj[0])))).multiply(valc3);
+        Complex[] ra = new Complex[]{K[0].add(Kkonj[1]), K[2].add(Kkonj[3])};
+        Complex[] rb = new Complex[]{K[1].add(Kkonj[0]), K[3].add(Kkonj[2])};
+        
+        //Konstante c, bei der die Durchbiegung einwertig ist
+        Complex[] alpha = solve(ra, valc2, valc3);
+        Complex[] beta  = solve(rb, valc2, valc3);
+        Complex[] dra   = new Complex[]{new Complex(-0.5), new Complex(0.0,  0.5)};
+        Complex[] drb   = new Complex[]{new Complex(-0.5), new Complex(0.0, -0.5)};
+        Complex[] dalpha = solve(dra, valc2, valc3);
+        Complex[] dbeta  = solve(drb, valc2, valc3);
+        double c = -getDeflectionJump(alpha, beta, a, b, m)/getDeflectionJump(dalpha, dbeta, a, b, m);
+        
+        for (int i = 0; i < 2; i++){
+            a[i+2] = alpha[i].add(dalpha[i].multiply(c));
+            b[i+2] = beta[i].add(dbeta[i].multiply(c));
+        }
+    }
+    
+    /**
+     * Auflösung der Randbedingungen für die rechte Seite r nach [2](61)
+     */
+    private Complex[] solve(Complex[] r, Complex valc2, Complex valc3){
+        return new Complex[]{
+            (q[0].multiply(r[1]).subtract(q[1].multiply(s[1]).multiply(r[0]))).multiply(valc2),
+            (p[0].multiply(r[1]).subtract(p[1].multiply(s[0]).multiply(r[0]))).multiply(valc3)
+        };
     }
     
     private static double det3(double[] u, double[] v, double[] w){

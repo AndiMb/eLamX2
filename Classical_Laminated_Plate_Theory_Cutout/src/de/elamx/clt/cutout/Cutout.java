@@ -63,7 +63,7 @@ public class Cutout {
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
         SymHoleQuantitiesForce  hqf = new SymHoleQuantitiesForce( laminat, loads);
-        SymHoleQuantitiesMoment hqm = new SymHoleQuantitiesMoment(laminat, loads);
+        SymHoleQuantitiesMoment hqm = new SymHoleQuantitiesMoment(laminat, loads, input.getCutoutGeometry());
         
         hqf.calc();
         hqm.calc();
