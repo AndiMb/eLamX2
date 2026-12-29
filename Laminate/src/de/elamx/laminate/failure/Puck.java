@@ -93,13 +93,7 @@ public class Puck extends Criterion {
             Afb = -stresses[0] / material.getRParCom();
         }
 
-        double Rass = 0.5 * material.getRShear() / Pspd;
-
-        dTemp = 1.0 + 2.0 * Pspd * material.getRNorCom() / material.getRShear();
-        if (dTemp < 0.0) {
-            throw new ArithmeticException("illegal double value: " + dTemp);
-        }
-        Rass = Rass * (Math.sqrt(dTemp) - 1.0);
+        double Rass = getRass(material, Pspd);
 
         double Pssd = Pspd * Rass / material.getRShear();
 
@@ -161,7 +155,8 @@ public class Puck extends Criterion {
 
         double rfTempMin = Afb > Azfb ? 1 / Afb : 1 / Azfb;
 
-        if (Azfb != 0 && (rfTempMin * stresses[0] > a0 * material.getRParTen() || rfTempMin * stresses[0] < -a0 * material.getRParCom())) {
+        // Mit lambda_min = 1 gibt es keine Abschwächung
+        if (Azfb != 0 && lambdamin != 1.0 && (rfTempMin * stresses[0] > a0 * material.getRParTen() || rfTempMin * stresses[0] < -a0 * material.getRParCom())) {
             // Abschwächung
 
             dTemp = 1 - lambdamin * lambdamin;
@@ -197,6 +192,18 @@ public class Puck extends Criterion {
         return rf;
     }
 
+    /** Widerstand der Wirkebene gegen Bruch durch Querschub. */
+    private static double getRass(Material material, double Pspd) {
+        if (Pspd == 0.0) {
+            return 0.5 * material.getRNorCom(); // Grenzwert ohne Neigung der Bruchkurve
+        }
+        double dTemp = 1.0 + 2.0 * Pspd * material.getRNorCom() / material.getRShear();
+        if (dTemp < 0.0) {
+            throw new ArithmeticException("illegal double value: " + dTemp);
+        }
+        return 0.5 * material.getRShear() / Pspd * (Math.sqrt(dTemp) - 1.0);
+    }
+
     @Override
     public Mesh getAsMesh(Material material, double quality) {
 
@@ -221,8 +228,7 @@ public class Puck extends Criterion {
             lambdamin = 0.0;
         }
 
-        double Rass = 0.5 * material.getRShear() / Pspd;
-        Rass = Rass * (Math.sqrt(1.0 + 2.0 * Pspd * material.getRNorCom() / material.getRShear()) - 1.0);
+        double Rass = getRass(material, Pspd);
 
         double Pssd = Pspd * Rass / material.getRShear();
 

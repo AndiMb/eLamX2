@@ -40,6 +40,15 @@ import de.elamx.laminate.failure.ReserveFactor;
 import de.elamx.mathtools.MatrixTools;
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 
 /**
@@ -59,91 +68,118 @@ public class PlyFailureCriterion{
     private static final double BETA_START  =  0.0;
     private static final double BETA_END    =  2.0*Math.PI;
 
-    Laminat laminate = null;
-    ArrayList<Color> layerColor_     = null;
+    // Reservefaktoren darüber gelten als unbegrenzt, bezogen auf die Dehnsteifigkeit
+    // des Laminats. Rundungsfehler ergeben statt unendlich sehr große Werte.
+    private static final double UNBOUNDED = 1.0E6;
 
-    private int failureType_ = FINAL_FAILURE;
-    private int alphaSteps_  = 200;
-    private int betaSteps_   = 200;
-    
+    private final PlyState[] plies;
+    private final ArrayList<Color> layerColor_;
+
+    private final int failureType_;
+    private final int alphaSteps_;
+    private final int betaSteps_;
+    private final double maxReserveFactor;
+
     private static final double EPS = 1.0E-8;
     private static final double EPS_ZERO = 1.0E-14;
-    
+
     private double scalingFaktor = 0.0;
 
     private final double[] axisIntersections = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-    
-    private boolean ABD_ok = true;
-    
+
+    // Steifigkeiten je Menge der auf Zwischenfaserbruch versagten Lagen
+    private final Map<BitSet, Stiffness> stiffnesses = new ConcurrentHashMap<>();
+
+    /**
+     * Kopiert alle Eingaben, das Laminat darf sich während der Rechnung ändern.
+     */
     public PlyFailureCriterion(Laminat laminate, ArrayList<Color> layerColor, int failureType, int resolution){
-        this.laminate   = laminate;
         layerColor_     = layerColor;
         failureType_    = failureType;
         alphaSteps_     = (int)(resolution/4.0+0.76)*4;                         // Die Anzahl der Schritte muss durch vier teilbar sein, damit die Schnittpunkte mit den Achsen Teile der Punktwolke sind.
         betaSteps_      = alphaSteps_;
-    }
-    
-    public FailureSurfaceResult getCriterion(){
-        
+
         if (laminate.getLayers().isEmpty()){
+            plies = new PlyState[0];
+            maxReserveFactor = 0.0;
+            return;
+        }
+        CLT_Laminate clt_lam = laminate.getLookup().lookup(CLT_Laminate.class);
+        if (clt_lam == null) {
+            clt_lam = new CLT_Laminate(laminate);
+        }
+        CLT_Layer[] origLayers = clt_lam.getCLTLayers();
+        plies = new PlyState[origLayers.length];
+        double stiffness = 0.0;
+        for (int ii = 0; ii < origLayers.length; ii++){
+            plies[ii] = new PlyState(origLayers[ii]);
+            stiffness += origLayers[ii].getLayer().getMaterial().getEpar() * origLayers[ii].getLayer().getThickness();
+        }
+        maxReserveFactor = UNBOUNDED * stiffness;
+    }
+
+    /**
+     * Berechnet den Versagenskörper. Richtungen ohne Versagen lassen die Fläche
+     * offen, ihr Schnittpunkt mit der Achse ist unendlich. Versagt das Laminat
+     * in keiner Richtung, gibt es keine Fläche.
+     *
+     * @throws CancellationException wenn der Thread unterbrochen wurde
+     */
+    public FailureSurfaceResult getCriterion(){
+
+        if (plies.length == 0){
             return null;
         }
-        
+
         double[][][] punkte = getPointInformation();
 
-        Vector3 normal;
-        
-        Vector3[] vertices = new Vector3[alphaSteps_*betaSteps_*4];
-        Vector3[] normals  = new Vector3[alphaSteps_*betaSteps_*4];
-        ColorRGBA[] colors  = new ColorRGBA[alphaSteps_*betaSteps_*4];
-        
-        double[] p1,p2,p3,p4;
-
+        ArrayList<double[][]> quads = new ArrayList<>(alphaSteps_*betaSteps_);
         for (int i = 0 ; i < alphaSteps_ ; i++){
             for (int j = 0 ; j < betaSteps_ ; j++){
-                // 1. Punkt des Quads
-                p1 = punkte[i][j];
-                p2 = punkte[i+1][j];
-                p3 = punkte[i+1][j+1];
-                p4 = punkte[i][j+1];
-
-                vertices[4*(j+i*betaSteps_)+3] = new Vector3((float)(p1[0]),(float)(p1[1]),(float)(p1[2]));
-                normal = getNormal(p1,p2,p4);
-                normal = normal.normalize();
-                normals[4*(j+i*betaSteps_)+3] = normal;
-                Color c = layerColor_.get((int)p1[3]);
-                colors[4*(j+i*betaSteps_)+3] = new ColorRGBA(c.getRed()/255.f, c.getGreen()/255.f, c.getBlue()/255.f, c.getAlpha()/255.f);
-                // 2. Punkt des Quads
-                vertices[4*(j+i*betaSteps_)+2] = new Vector3((float)(p2[0]),(float)(p2[1]),(float)(p2[2]));
-                normal = getNormal(p2,p3,p1);
-                normal = normal.normalize();
-                normals[4*(j+i*betaSteps_)+2] = normal;
-                c = layerColor_.get((int)p2[3]);
-                colors[4*(j+i*betaSteps_)+2] = new ColorRGBA(c.getRed()/255.f, c.getGreen()/255.f, c.getBlue()/255.f, c.getAlpha()/255.f);
-                // 3. Punkt des Quads
-                vertices[4*(j+i*betaSteps_)+1] = new Vector3((float)(p3[0]),(float)(p3[1]),(float)(p3[2]));
-                normal = getNormal(p3,p4,p2);
-                normal = normal.normalize();
-                normals[4*(j+i*betaSteps_)+1] = normal;
-                c = layerColor_.get((int)p3[3]);
-                colors[4*(j+i*betaSteps_)+1] = new ColorRGBA(c.getRed()/255.f, c.getGreen()/255.f, c.getBlue()/255.f, c.getAlpha()/255.f);
-                // 4. Punkt des Quads
-                vertices[4*(j+i*betaSteps_)+0] = new Vector3((float)(p4[0]),(float)(p4[1]),(float)(p4[2]));
-                normal = getNormal(p4,p1,p3);
-                normal = normal.normalize();
-                normals[4*(j+i*betaSteps_)+0] = normal;
-                c = layerColor_.get((int)p4[3]);
-                colors[4*(j+i*betaSteps_)+0] = new ColorRGBA(c.getRed()/255.f, c.getGreen()/255.f, c.getBlue()/255.f, c.getAlpha()/255.f);
+                double[][] quad = {punkte[i][j+1], punkte[i+1][j+1], punkte[i+1][j], punkte[i][j]};
+                if (isBounded(quad)) {
+                    quads.add(quad);
+                }
             }
         }
-        
+
+        if (quads.isEmpty()) {
+            return new FailureSurfaceResult(null, scalingFaktor, axisIntersections);
+        }
+
+        Vector3[] vertices = new Vector3[quads.size()*4];
+        Vector3[] normals  = new Vector3[quads.size()*4];
+        ColorRGBA[] colors  = new ColorRGBA[quads.size()*4];
+
+        int index = 0;
+        for (double[][] quad : quads) {
+            for (int k = 0; k < 4; k++) {
+                double[] p = quad[k];
+                vertices[index] = new Vector3((float)(p[0]),(float)(p[1]),(float)(p[2]));
+                // die Punkte laufen entgegen der Reihenfolge im Netz um
+                normals[index] = getNormal(p, quad[(k+3)%4], quad[(k+1)%4]).normalize();
+                Color c = layerColor_.get((int)p[3]);
+                colors[index] = new ColorRGBA(c.getRed()/255.f, c.getGreen()/255.f, c.getBlue()/255.f, c.getAlpha()/255.f);
+                index++;
+            }
+        }
+
         Mesh mesh = new Mesh(vertices);
         mesh.setNormals(normals);
         mesh.setColors(colors);
 
         return new FailureSurfaceResult(mesh, scalingFaktor, axisIntersections);
     }
-            
+
+    private static boolean isBounded(double[][] quad) {
+        for (double[] p : quad) {
+            if (p[3] < 0.0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public ColorRGBA getColor() {
         float r = 0;
         float g = 0;
@@ -156,172 +192,151 @@ public class PlyFailureCriterion{
         return new ColorRGBA(r,g,b, 1.0f);
     }
 
+    /** Punktinformationen für die Darstellung 1-3 x,y,z Koordinate, 4 Lage (Farbe), -1 für unbegrenzt */
     private double[][][] getPointInformation(){
-        int mm,nn;                                      // Hilfvariablen als Zähler
-        int numLayers = laminate.getNumberofLayers();   // Anzahl der Lagen
+        double[][][] punkte = new double [alphaSteps_+1][][];
 
-        boolean[] ZFB  = new boolean[numLayers];        // Vektor, das definiert welche Lagen aktiv sind
-        int numZFBLayers = 0;
-
-        double alpha, beta, cos_alpha;                  // Hilfsgrößen
-        double rfMax;                                   // maximaler Reservefaktor
-        int    layerNum;                                // Lagennummer
-        double lastLayerNum;                            // Lagennummer
-        double RF;                                      // Reservefaktor
-        double dAlpha  = (ALPHA_END-ALPHA_START)/alphaSteps_;   // Delta in Alpharichtung
-        double dBeta   = ( BETA_END- BETA_START)/betaSteps_;    // Delta in Betarichtung
-
-        double[] nVec       = new double[3];            // Lastvetkor
-        double[] VecNMax   = new double[3];             // maximaler Kraft
-        double[] eVec       = new double[6];            // Verzerrungsvektor
-        double[] rfMinLayer = new double[numLayers];    // Vektor mit den minimalen Reservefaktoren der Lagen
-        int[]    failTypLay = new int[numLayers];
-
-        double[][]   ABDmatInv;                         // Inverse ABD-Matrix
-
-        double[][][] punkte = new double [alphaSteps_+1][betaSteps_+1][4];  // Punktinformationen für die Darstellung 1-3 x,y,z Koordinate, 4 Farbe
-        
-        CLT_Laminate clt_lam = laminate.getLookup().lookup(CLT_Laminate.class);
-        if (clt_lam == null) {
-            clt_lam = new CLT_Laminate(laminate);
-        }
-        CLT_Layer[] origLayers = clt_lam.getCLTLayers();
-        
-        CLT_Layer[] layers = new CLT_Layer[origLayers.length];
-        
-        /*
-        Copy all Layers to be able to change the Stiffness for final failure
-        */
-        for (int ii = 0; ii < origLayers.length; ii++){
-            Layer oldL = origLayers[ii].getLayer();
-            Layer newL = new DataLayer("1", "noname", getAsDefaultMaterial(oldL.getMaterial()), oldL.getAngle(), oldL.getThickness(), oldL.getCriterion());
-            layers[ii] = new CLT_Layer(newL);
-            layers[ii].setZm(origLayers[ii].getZm());
-            ZFB[ii]    = false;
+        ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors(), task -> {
+            Thread thread = new Thread(task, "eLamX failure body");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            List<Future<double[][]>> rows = new ArrayList<>();
+            for (int ii = 0; ii < alphaSteps_+1; ii++){
+                int row = ii;
+                rows.add(executor.submit(() -> getRow(row)));
+            }
+            for (int ii = 0; ii < alphaSteps_+1; ii++){
+                punkte[ii] = rows.get(ii).get();
+            }
+        } catch (InterruptedException ex) {
+            throw new CancellationException();
+        } catch (ExecutionException ex) {
+            throw new IllegalStateException(ex.getCause());
+        } finally {
+            executor.shutdownNow();
         }
 
-        // Generieren der inversen A-Matrix
-        ABDmatInv = getABDMatInv(layers, ZFB);
-        
         double maxVal = 0.0;
-
-        for (int ii = 0; ii < alphaSteps_+1; ii++){
-            alpha     = dAlpha*ii+ALPHA_START;
-            nVec[0]   = Math.sin(alpha);
-            cos_alpha = Math.cos(alpha);
-            for (int jj = 0; jj < betaSteps_+1; jj++){
-                beta = dBeta*jj+BETA_START;
-                nVec[1] = Math.sin(beta) * cos_alpha;
-                nVec[2] = Math.cos(beta) * cos_alpha;
-
-                rfMax        =  0.0;
-                lastLayerNum = -1.0;
-                
-                boolean firstFB = false;
-                
-                do{
-                    // Berechnen der Dehnungen
-                    for (mm = 0; mm < 6; mm++){
-                        eVec[mm] = 0;
-                        for (nn = 0; nn < 3; nn++) eVec[mm] += ABDmatInv[mm][nn] * nVec[nn];
-                    }
-
-                    // Suchen des minimalen Reservefaktors
-                    RF = Double.MAX_VALUE;
-                    layerNum = Integer.MAX_VALUE;
-                    for (mm = 0; mm < numLayers; mm++) {
-                        CLT_Layer layer = layers[mm];
-                        StressStrainState sss_upper = layer.getStressState(eVec, 0.0, 0.0, CLT_Layer.POSITION_UPPER, false)[0];
-                        ReserveFactor rf_upper = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss_upper);
-                        StressStrainState sss_lower = layer.getStressState(eVec, 0.0, 0.0, CLT_Layer.POSITION_LOWER, false)[0];
-                        ReserveFactor rf_lower = layer.getLayer().getCriterion().getReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss_lower);
-                        if (rf_lower.getMinimalReserveFactor() < rf_upper.getMinimalReserveFactor()){
-                            rfMinLayer[mm] = rf_lower.getMinimalReserveFactor();
-                            failTypLay[mm] = rf_lower.getFailureType();
-                        }else{
-                            rfMinLayer[mm] = rf_upper.getMinimalReserveFactor();
-                            failTypLay[mm] = rf_upper.getFailureType();
-                        }
-                        if(rfMinLayer[mm] < RF){
-                            RF = rfMinLayer[mm];
-                            layerNum = mm;
-                        }
-                    }
-
-                    if(rfMax < RF){
-                        rfMax = RF;
-                        lastLayerNum = layerNum;
-                        for (mm = 0; mm < 3; mm++)
-                            VecNMax[mm] = RF*nVec[mm];
-                    }
-
-                    if (failureType_ == FIRST_PLY_FAILURE) break;
-
-                    /*
-                      Diese Schleife ist nur notwendig, da auch mehrere Lagen
-                      auf einmal versagen könnten. Hier werden alle Lagen raus-
-                      gesucht, die den kleinsten Reservefaktor haben.
-                    */
-                    for (int iii = 0; iii < numLayers; iii++) {
-                        if (RF * (1.0+EPS) > rfMinLayer[iii]){
-                            if (failTypLay[iii] == ReserveFactor.FIBER_FAILURE){
-                                firstFB = true;
-                                break;
-                            }else if (failTypLay[iii] == ReserveFactor.MATRIX_FAILURE){
-                                ZFB[iii] = true;
-                                numZFBLayers++;
-                            }
-                        }
-                    }
-                    
-                    /*
-                    wenn der erste Faserbruch eintritt oder alle Lagen 
-                    auf Zwischenfaserbuch versagt sind, letztes ist insbesondere
-                    für Laminate mit einer Lage wichtig
-                    */
-                    if (firstFB || numZFBLayers == numLayers){
-                        break;
-                    }
-
-                    // Generieren der inversen ABD-Matrix
-                    ABDmatInv = getABDMatInv(layers, ZFB);
-                    
-                } while(ABD_ok); // solange, wie die ABD-Matrix keine Fastnullelemente auf der Hauptdiagonalen hat
-                
-                // Wenn FinalFailure, dann alles rücksetzen, was erneut gebraucht wird
-                if (failureType_ == PlyFailureCriterion.FINAL_FAILURE){
-                    for (mm = 0; mm < numLayers; mm++){
-                        ZFB[mm] = false;
-                        numZFBLayers = 0;
-                        ((DataLayer) layers[mm].getLayer()).setMaterial(getAsDefaultMaterial(origLayers[mm].getLayer().getMaterial()));
-                    }
-                    ABDmatInv = getABDMatInv(layers, ZFB);
+        for (double[][] row : punkte){
+            for (double[] punkt : row){
+                if (punkt[3] >= 0.0){
+                    for(int kk = 0; kk < 3; kk++) maxVal = Math.max(maxVal, Math.abs(punkt[kk]));
                 }
-
-                // Punkt für die Darstellung abspeichern
-                for(int kk = 0; kk < 3; kk++){
-                    punkte[ii][jj][kk] = VecNMax[kk];
-                    if (Math.abs(VecNMax[kk]) > maxVal){
-                        maxVal = Math.abs(VecNMax[kk]);
-                    }
-                }
-                punkte[ii][jj][3] = lastLayerNum;
             }
         }
-        
         scalingFaktor = maxVal;
-        
+
         axisIntersections[0] = punkte[alphaSteps_][0][0];
         axisIntersections[1] = punkte[0][0][0];
         axisIntersections[2] = punkte[alphaSteps_/2][betaSteps_/4][1];
         axisIntersections[3] = punkte[alphaSteps_/2][3*betaSteps_/4][1];
         axisIntersections[4] = punkte[alphaSteps_/2][0][2];
         axisIntersections[5] = punkte[alphaSteps_/2][betaSteps_/2][2];
-        
+
         return punkte;
     }
 
-    private Vector3 getNormal(double[] p1, double[] p2, double[] p3){
+    private double[][] getRow(int ii){
+        double dAlpha    = (ALPHA_END-ALPHA_START)/alphaSteps_;   // Delta in Alpharichtung
+        double dBeta     = ( BETA_END- BETA_START)/betaSteps_;    // Delta in Betarichtung
+        double alpha     = dAlpha*ii+ALPHA_START;
+        double cos_alpha = Math.cos(alpha);
+
+        double[][] row = new double[betaSteps_+1][];
+        for (int jj = 0; jj < betaSteps_+1; jj++){
+            if (Thread.currentThread().isInterrupted()){
+                throw new CancellationException();
+            }
+            double beta = dBeta*jj+BETA_START;
+            row[jj] = getPoint(new double[]{Math.sin(alpha), Math.sin(beta) * cos_alpha, Math.cos(beta) * cos_alpha});
+        }
+        return row;
+    }
+
+    private double[] getPoint(double[] nVec){
+        int numLayers = plies.length;                   // Anzahl der Lagen
+        BitSet   ZFB        = new BitSet(numLayers);    // Lagen mit Zwischenfaserbruch
+        double[] rfMinLayer = new double[numLayers];    // Vektor mit den minimalen Reservefaktoren der Lagen
+        int[]    failTypLay = new int[numLayers];
+        double[] eVec       = new double[6];            // Verzerrungsvektor
+
+        double rfMax        = 0.0;                      // maximaler Reservefaktor
+        int    lastLayerNum = -1;                       // Lagennummer
+
+        Stiffness stiffness = getStiffness(ZFB);
+
+        do{
+            // Berechnen der Dehnungen
+            for (int mm = 0; mm < 6; mm++){
+                eVec[mm] = 0;
+                for (int nn = 0; nn < 3; nn++) eVec[mm] += stiffness.inverse[mm][nn] * nVec[nn];
+            }
+
+            // Suchen des minimalen Reservefaktors
+            double RF = Double.MAX_VALUE;
+            int layerNum = -1;
+            for (int mm = 0; mm < numLayers; mm++) {
+                ReserveFactor rf = plies[mm].getReserveFactor(eVec, ZFB.get(mm));
+                rfMinLayer[mm] = rf.getMinimalReserveFactor();
+                failTypLay[mm] = rf.getFailureType();
+                if(rfMinLayer[mm] < RF){
+                    RF = rfMinLayer[mm];
+                    layerNum = mm;
+                }
+            }
+
+            if(rfMax < RF){
+                rfMax = RF;
+                lastLayerNum = layerNum;
+            }
+
+            if (failureType_ == FIRST_PLY_FAILURE) break;
+
+            /*
+              Diese Schleife ist nur notwendig, da auch mehrere Lagen
+              auf einmal versagen könnten. Hier werden alle Lagen raus-
+              gesucht, die den kleinsten Reservefaktor haben.
+            */
+            boolean firstFB = false;
+            boolean changed = false;
+            for (int iii = 0; iii < numLayers; iii++) {
+                if (RF * (1.0+EPS) > rfMinLayer[iii]){
+                    if (failTypLay[iii] == ReserveFactor.FIBER_FAILURE || failTypLay[iii] == ReserveFactor.GENERAL_MATERIAL_FAILURE){
+                        firstFB = true;
+                        break;
+                    }else if (failTypLay[iii] == ReserveFactor.MATRIX_FAILURE && !ZFB.get(iii)){
+                        ZFB.set(iii);
+                        changed = true;
+                    }
+                }
+            }
+
+            /*
+            wenn der erste Faserbruch eintritt oder alle Lagen 
+            auf Zwischenfaserbuch versagt sind, letztes ist insbesondere
+            für Laminate mit einer Lage wichtig. Ohne weitere
+            Abminderung bliebe auch der nächste Durchlauf gleich.
+            */
+            if (firstFB || !changed || ZFB.cardinality() == numLayers){
+                break;
+            }
+
+            stiffness = getStiffness(ZFB);
+
+        } while(stiffness.regular); // solange, wie die ABD-Matrix keine Fastnullelemente auf der Hauptdiagonalen hat
+
+        if (rfMax > maxReserveFactor){
+            rfMax = Double.POSITIVE_INFINITY;
+            lastLayerNum = -1;
+        }
+
+        // Punkt für die Darstellung
+        return new double[]{rfMax*nVec[0], rfMax*nVec[1], rfMax*nVec[2], lastLayerNum};
+    }
+
+    private static Vector3 getNormal(double[] p1, double[] p2, double[] p3){
         double[] xvec = new double[3];
         double[] yvec = new double[3];
         double[] zvec = new double[3];
@@ -336,7 +351,16 @@ public class PlyFailureCriterion{
         return new Vector3((float)(-zvec[0]),(float)(-zvec[1]),(float)(-zvec[2]));
     }
 
-    private double[][] getABDMatInv(CLT_Layer[] layers, boolean[] ZFB){
+    private Stiffness getStiffness(BitSet ZFB){
+        Stiffness stiffness = stiffnesses.get(ZFB);
+        if (stiffness == null){
+            stiffness = calcStiffness(ZFB);
+            stiffnesses.put((BitSet)ZFB.clone(), stiffness);
+        }
+        return stiffness;
+    }
+
+    private Stiffness calcStiffness(BitSet ZFB){
 
         int ii, jj, m, n;
         double thick;
@@ -348,15 +372,8 @@ public class PlyFailureCriterion{
         
         double temp, zm;
         CLT_Layer layer;
-        for (ii = 0; ii < layers.length; ii++){
-            layer = layers[ii];
-            if (ZFB[ii]){
-                DefaultMaterial mat = (DefaultMaterial)layer.getLayer().getMaterial();
-                mat.setEnor(0.0);
-                mat.setNue12(0.0);
-                mat.setG(0.0);
-            }
-            layer.refresh();
+        for (ii = 0; ii < plies.length; ii++){
+            layer = ZFB.get(ii) ? plies[ii].matrixFailed : plies[ii].intact;
             Qmat  = layer.getQMatGlobal();
             thick = layer.getLayer().getThickness();
             zm    = layer.getZm();
@@ -392,7 +409,7 @@ public class PlyFailureCriterion{
             }
         }
         
-        ABD_ok = true;
+        boolean ABD_ok = true;
         for (ii = 0; ii < 6; ii++){
             if (Math.abs(ABD[ii][ii]) < EPS_ZERO ){
                 ABD_ok = false;
@@ -400,10 +417,10 @@ public class PlyFailureCriterion{
             }
         }
 
-        return MatrixTools.getInverse(ABD);
+        return new Stiffness(MatrixTools.getInverse(ABD), ABD_ok);
     }
     
-    private DefaultMaterial getAsDefaultMaterial(LayerMaterial material){
+    private static DefaultMaterial getAsDefaultMaterial(LayerMaterial material){
         DefaultMaterial mat = new DefaultMaterial("1", "", 
                 material.getEpar(),
                 material.getEnor(), 
@@ -423,7 +440,63 @@ public class PlyFailureCriterion{
         return mat;
     }
     
-    public class FailureSurfaceResult{
+    private static class Stiffness{
+
+        final double[][] inverse;                       // Inverse ABD-Matrix
+        final boolean regular;
+
+        Stiffness(double[][] inverse, boolean regular){
+            this.inverse = inverse;
+            this.regular = regular;
+        }
+    }
+
+    /** Eine Lage, unversehrt und nach Zwischenfaserbruch. */
+    private static class PlyState{
+
+        final CLT_Layer intact;
+        final CLT_Layer matrixFailed;
+
+        PlyState(CLT_Layer orig){
+            intact = copy(orig, getAsDefaultMaterial(orig.getLayer().getMaterial()));
+            DefaultMaterial mat = getAsDefaultMaterial(orig.getLayer().getMaterial());
+            mat.setEnor(0.0);
+            mat.setNue12(0.0);
+            mat.setG(0.0);
+            matrixFailed = copy(orig, mat);
+        }
+
+        private static CLT_Layer copy(CLT_Layer orig, DefaultMaterial material){
+            Layer oldL = orig.getLayer();
+            // Die Kopie gehört zu keinem Laminat und kann nicht selbst bestimmen, ob sie eingebettet ist
+            boolean embedded = oldL.isEmbedded();
+            Layer newL = new DataLayer("1", "noname", material, oldL.getAngle(), oldL.getThickness(), oldL.getCriterion()){
+                @Override
+                public boolean isEmbedded(){
+                    return embedded;
+                }
+            };
+            CLT_Layer layer = new CLT_Layer(newL);
+            layer.setZm(orig.getZm());
+            return layer;
+        }
+
+        /** Kleinster Reservefaktor der Ober- und Unterseite. */
+        ReserveFactor getReserveFactor(double[] eVec, boolean failed){
+            CLT_Layer layer = failed ? matrixFailed : intact;
+            ReserveFactor rf_upper = getReserveFactor(layer, eVec, CLT_Layer.POSITION_UPPER);
+            ReserveFactor rf_lower = getReserveFactor(layer, eVec, CLT_Layer.POSITION_LOWER);
+            return rf_lower.getMinimalReserveFactor() < rf_upper.getMinimalReserveFactor() ? rf_lower : rf_upper;
+        }
+
+        private static ReserveFactor getReserveFactor(CLT_Layer layer, double[] eVec, int position){
+            StressStrainState sss = layer.getStressState(eVec, 0.0, 0.0, position, false)[0];
+            Layer l = layer.getLayer();
+            return l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss);
+        }
+    }
+    
+    public static class FailureSurfaceResult{
         
         final Mesh failureBody;
         final double scaleFactor;

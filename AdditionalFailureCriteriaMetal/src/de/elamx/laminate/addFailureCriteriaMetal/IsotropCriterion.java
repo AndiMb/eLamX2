@@ -27,11 +27,8 @@ package de.elamx.laminate.addFailureCriteriaMetal;
 
 import de.elamx.laminate.Material;
 import de.elamx.laminate.failure.Criterion;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.util.HashMap;
-import org.openide.DialogDisplayer;
-import org.openide.NotifyDescriptor;
+import de.elamx.laminate.failure.Strength;
+import java.util.Set;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
 
@@ -39,59 +36,41 @@ import org.openide.util.NbBundle;
  *
  * @author Andreas Hauffe
  */
-public abstract class IsotropCriterion extends Criterion implements PropertyChangeListener{
+public abstract class IsotropCriterion extends Criterion{
     
-    private HashMap<Material, Boolean> checkedMats = new HashMap<>();
+    private static final Set<Strength> REQUIRED_STRENGTHS = Set.of(Strength.PAR_TEN);
 
     public IsotropCriterion(FileObject obj) {
         super(obj);
     }
+
+    /** Alle Richtungen verwenden dieselbe Festigkeit. */
+    @Override
+    protected Set<Strength> getRequiredStrengths() {
+        return REQUIRED_STRENGTHS;
+    }
     
-    protected boolean checkMaterial(Material material) {
-        
-        Boolean checked = checkedMats.get(material);
-        
-        if (checked == null){        
-            double eps = 0.01;
-
-            boolean isIsotrop = true;
-
-            if (material.getRParTen() != material.getRParCom()) {
-                isIsotrop = false;
-            }
-            if (material.getRNorTen() != material.getRNorCom()) {
-                isIsotrop = false;
-            }
-            if (material.getRParTen() != material.getRNorTen()) {
-                isIsotrop = false;
-            }
-            if (material.getEpar() != material.getEnor()){
-                isIsotrop = false;
-            }
-            if (material.getNue12() != material.getNue21()){
-                isIsotrop = false;
-            }
-            double ShearStiff = material.getEpar() / (2.0 * (1.0 + material.getNue12()));
-            if (material.getG() > (1.0+eps)*ShearStiff || material.getG() < (1.0-eps)*ShearStiff){
-                isIsotrop = false;
-            }
-
-            if (!isIsotrop) {
-                DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(Tresca.class, "Warning.nonisotropMaterial", material.getName()), NotifyDescriptor.ERROR_MESSAGE));
-                checked = false;
-            }else{
-                checked = true;
-            }
-            checkedMats.put(material, checked);
-            material.addPropertyChangeListener(this);
-        }
-        return checked;
+    /** @return ob das Material isotrop ist, der Schubmodul darf um 1 % abweichen */
+    static boolean isIsotropic(Material material) {
+        double eps = 0.01;
+        double ShearStiff = material.getEpar() / (2.0 * (1.0 + material.getNue12()));
+        return material.getRParTen() == material.getRParCom()
+                && material.getRNorTen() == material.getRNorCom()
+                && material.getRParTen() == material.getRNorTen()
+                && material.getEpar() == material.getEnor()
+                && material.getNue12() == material.getNue21()
+                && material.getG() <= (1.0+eps)*ShearStiff && material.getG() >= (1.0-eps)*ShearStiff;
     }
 
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getSource() instanceof Material){
-            checkedMats.remove((Material)evt.getSource());
+    /**
+     * Name des Versagens. Bei einem nicht isotropen Material enthält er eine
+     * Warnung: Der Reservefaktor wird mit der Zugfestigkeit in Faserrichtung
+     * berechnet und ist dann nicht verlässlich.
+     */
+    protected String getFailureName(Material material, String name) {
+        if (isIsotropic(material)) {
+            return name;
         }
+        return name + " - " + NbBundle.getMessage(IsotropCriterion.class, "Warning.nonisotropMaterial", material.getName());
     }
 }

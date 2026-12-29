@@ -318,12 +318,8 @@ public final class FailureView3DTopComponent extends TopComponent {
     private class VTKExport implements RawDataExportService {
 
         @Override
-        public void export(Writer fw) {
-            try {
-                view3D.exportQuadArrays(fw);
-            } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-            }
+        public void export(Writer fw) throws IOException {
+            view3D.exportQuadArrays(fw);
         }
 
         @Override

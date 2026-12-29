@@ -89,7 +89,7 @@ public class Mayes extends Criterion {
 
             RF_M = Math.sqrt(1 / (stresses[1] * stresses[1] / material.getRNorTen() / material.getRNorTen() + stresses[2] * stresses[2] / material.getRShear() / material.getRShear()));
 
-            if (RF_M < RF_F) {
+            if (isMatrixFailure(RF_M, RF_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureTension");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);
@@ -99,7 +99,7 @@ public class Mayes extends Criterion {
 
             RF_M = Math.sqrt(1 / (stresses[1] * stresses[1] / material.getRNorCom() / material.getRNorCom() + stresses[2] * stresses[2] / material.getRShear() / material.getRShear()));
 
-            if (RF_M < RF_F) {
+            if (isMatrixFailure(RF_M, RF_F, stresses[2])) {
                 rf.setMinimalReserveFactor(RF_M);
                 rf.setFailureName("MatrixFailureCompression");
                 rf.setFailureType(ReserveFactor.MATRIX_FAILURE);

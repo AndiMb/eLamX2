@@ -68,7 +68,7 @@ public class Rotem extends Criterion {
             return rf;
         }
 
-        double RF_F = 0;
+        double RF_F = Double.POSITIVE_INFINITY; // ohne Faserspannung kein Faserbruch
         double RF_M = 0;
 
         //Faserversagen
@@ -80,9 +80,9 @@ public class Rotem extends Criterion {
             rf.setFailureName("FibreFailureTension");
             rf.setFailureType(ReserveFactor.FIBER_FAILURE);
 
-        } else {
+        } else if (stresses[0] < 0.0) {
 
-            RF_F = -material.getRParTen() / stresses[0];
+            RF_F = -material.getRParCom() / stresses[0];
 
             rf.setMinimalReserveFactor(RF_F);
             rf.setFailureName("FibreFailureCompression");
@@ -93,10 +93,7 @@ public class Rotem extends Criterion {
         //Matrixversagen
         if (stresses[1] >= 0.0) {
 
-            RF_M = material.getEnor() * material.getEnor() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() / material.getRNorTen() / material.getRNorTen();
-            RF_M = 1 - RF_M;
-            RF_M = RF_M / (stresses[1] * stresses[1] / material.getRNorTen() / material.getRNorTen() + stresses[2] * stresses[2] / material.getRShear() / material.getRShear());
-            RF_M = Math.sqrt(RF_M);
+            RF_M = getMatrixReserveFactor(material, stresses, material.getRNorTen(), material.getAdditionalValue(RMT));
 
             if (RF_M < RF_F) {
                 rf.setMinimalReserveFactor(RF_M);
@@ -106,10 +103,7 @@ public class Rotem extends Criterion {
 
         } else {
 
-            RF_M = material.getEnor() * material.getEnor() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() * stresses[0] / material.getEpar() / material.getRNorCom() / material.getRNorCom();
-            RF_M = 1 - RF_M;
-            RF_M = RF_M / (stresses[1] * stresses[1] / material.getRNorCom() / material.getRNorCom() + stresses[2] * stresses[2] / material.getRShear() / material.getRShear());
-            RF_M = Math.sqrt(RF_M);
+            RF_M = getMatrixReserveFactor(material, stresses, material.getRNorCom(), material.getAdditionalValue(RMC));
 
             if (RF_M < RF_F) {
                 rf.setMinimalReserveFactor(RF_M);
@@ -122,6 +116,22 @@ public class Rotem extends Criterion {
         rf.setFailureName(NbBundle.getMessage(Rotem.class, "Rotem." + rf.getFailureName()));
 
         return rf;
+    }
+
+    /**
+     * Reservefaktor für Matrixversagen nach
+     * (E_m * eps_1^2 / R_m)^2 + (sigma_2 / R_nor)^2 + (tau / R_shear)^2 = 1
+     * (Rotem; angegeben z. B. in "Ply-by-Ply Failure Analysis of Laminates Under
+     * Dynamic Loading", Sound & Vibration 55 (2021) 2, Gl. 19 und 20). Mit dem
+     * Lastfaktor wächst das Dehnungsglied mit der vierten Potenz, die Gleichung
+     * ist also quadratisch in RF^2.
+     */
+    private static double getMatrixReserveFactor(Material material, double[] stresses, double rNor, double rm) {
+        double e = stresses[0] / material.getEpar();
+        double strainPart = material.getAdditionalValue(EM) * e * e / rm;
+        double Q = strainPart * strainPart;
+        double L = stresses[1] * stresses[1] / rNor / rNor + stresses[2] * stresses[2] / material.getRShear() / material.getRShear();
+        return Math.sqrt(2.0 / (L + Math.sqrt(L * L + 4.0 * Q)));
     }
 
     @Override

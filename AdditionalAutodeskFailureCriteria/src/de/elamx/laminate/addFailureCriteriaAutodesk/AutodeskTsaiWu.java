@@ -25,16 +25,9 @@
  */
 package de.elamx.laminate.addFailureCriteriaAutodesk;
 
-import de.view3d.scene.Vector3;
-import de.view3d.scene.Mesh;
-import de.view3d.scene.Transform;
-import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
-import de.elamx.laminate.StressStrainState;
-import de.elamx.laminate.failure.Criterion;
-import de.elamx.laminate.failure.ReserveFactor;
+import de.elamx.laminate.failure.QuadraticCriterion;
 import org.openide.filesystems.FileObject;
-import org.openide.util.NbBundle;
 
 /**
  *
@@ -42,7 +35,7 @@ import org.openide.util.NbBundle;
  */
 
 
-public class AutodeskTsaiWu extends Criterion {
+public class AutodeskTsaiWu extends QuadraticCriterion {
 
     public static final String F12_STAR = AutodeskTsaiWu.class.getName() + ".f12star";
     public static final String SIG_BIAX = AutodeskTsaiWu.class.getName() + ".sigbiax";
@@ -57,174 +50,20 @@ public class AutodeskTsaiWu extends Criterion {
         super(obj);
     }
 
+    /** Eine gleichachsige Festigkeit hat Vorrang vor f12*. */
     @Override
-    public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
-        double f12star = material.getAdditionalValue(F12_STAR);
+    protected double getF12(Material material) {
         double sig_biax = material.getAdditionalValue(SIG_BIAX);
-        double[] stresses = sss.getStress();
-        ReserveFactor rf = new ReserveFactor();
-
-        double F1 = 1 / material.getRParTen() - 1 / material.getRParCom();
-        double F2 = 1 / material.getRNorTen() - 1 / material.getRNorCom();
-        double F11 = 1 / (material.getRParTen() * material.getRParCom());
-        double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
-        double F12 = f12star * Math.sqrt(F11 * F22);
-        double F66 = 1 / (material.getRShear() * material.getRShear());
-        
-        if (sig_biax > 0 ) {
-            F12 = (1 - (1 / material.getRParTen() + 1 / material.getRParCom() + 1 / material.getRNorTen() + 1 / material.getRNorCom()) * sig_biax + (1 / (material.getRParTen() * material.getRParCom()) + 1 / (material.getRNorTen() * material.getRNorCom())) * sig_biax * sig_biax); 
-            F12 *= 1 / (2 * sig_biax * sig_biax);
+        if (sig_biax > 0) {
+            return getBiaxialF12(material, sig_biax);
         }
-        double Q = F11 * stresses[0] * stresses[0];
-        Q += 2.0 * F12 * stresses[0] * stresses[1];
-        Q += F22 * stresses[1] * stresses[1];
-        Q += F66 * stresses[2] * stresses[2];
-
-        double L = F1 * stresses[0] + F2 * stresses[1];
-
-        double resFac = (Math.sqrt(L * L + 4.0 * Q) - L) / (2.0 * Q);
-
-        rf.setMinimalReserveFactor(resFac);
-        rf.setFailureName("Failure");
-        rf.setFailureType(ReserveFactor.FIBER_FAILURE);
-
-        if (Q == 0.0 && L == 0.0) {
-            rf.setFailureName("");
-            rf.setMinimalReserveFactor(Double.POSITIVE_INFINITY);
-        } else {
-            rf.setFailureName(NbBundle.getMessage(AutodeskTsaiWu.class, "AutodeskTsaiWu." + rf.getFailureName()));
-        }
-
-        return rf;
+        return getNormalizedF12(material, material.getAdditionalValue(F12_STAR));
     }
 
     @Override
-    public Mesh getAsMesh(Material material, double quality) {
-
-        /* Allgemeine Bemerkungen:
-         * Der Ellipsiod wird zunächst als Kugel aufgebaut, da sich für diese
-         * einfacher ein strukturiertes Netz erzeugen läßt. Dann wird eine 
-         * Transformation der Kugel zum Ellipsoiden mit den entsprechenden 
-         * Halbachsen vorgenommen. Zum Schluss wird der Körper um die z-Achse
-         * gedreht.
-         */
-        double f12star = material.getAdditionalValue(F12_STAR);
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
         double sig_biax = material.getAdditionalValue(SIG_BIAX);
-
-        // Berechnen der Festigkeitsparameter des Tsai-Wu-Kriteriums aus den Festigkeiten
-        double F1 = 1 / material.getRParTen() - 1 / material.getRParCom();
-        double F2 = 1 / material.getRNorTen() - 1 / material.getRNorCom();
-        double F11 = 1 / (material.getRParTen() * material.getRParCom());
-        double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
-        double F12 = f12star * Math.sqrt(F11 * F22);
-        double F66 = 1 / (material.getRShear() * material.getRShear());
-
-        if (sig_biax > 0 ) {
-            F12 = (1 - (1 / material.getRParTen() + 1 / material.getRParCom() + 1 / material.getRNorTen() + 1 / material.getRNorCom()) * sig_biax + (1 / (material.getRParTen() * material.getRParCom()) + 1 / (material.getRNorTen() * material.getRNorCom())) * sig_biax * sig_biax); 
-            F12 *= 1 / (2 * sig_biax * sig_biax);
-        }
-                
-        int numPoints_phi = (int) (quality * 25);                        // Anzahl der Punkte in phi-Richtung
-        int numPoints_teta = 2 * numPoints_phi;           // Anzahl der Punkte in theta-Richtung
-
-        double delta_phi = 2 * Math.PI / numPoints_phi;    // Winkelabstaende
-        double delta_teta = Math.PI / numPoints_teta;
-
-        /* Ab hier erfolgt die Transformation.
-         * Diese wurde von Markus Herrich (Numerische Mathematik) im Rahmen 
-         * eines Industriepraktikums im August 2008 am Lehrstuhl für 
-         * Luftfahrzeugtechnik erstellt. Eine Dokumentation ist am 
-         * Lehrstuhl erhältlich.
-         */
-        // Berechnen eines Hilfsvektors
-        Vector3 m = new Vector3(F1 / 2.0, F2 / 2.0, 0);
-
-        // Berechnen des Mittelpunktes im globalen Koordinatensystem
-        double s2 = (F12 * F1 - F11 * F2) / (2.0 * F11 * F22 - 2.0 * F12 * F12);
-        Vector3 s = new Vector3(-(F1 + 2.0 * F12 * s2) / (2.0 * F11), s2, 0);
-
-        double mts = m.dot(s);
-
-        double temp1 = (F11 + F22) / 2.0;
-        double temp2 = Math.sqrt(F12 * F12 + (F11 - F22) * (F11 - F22) / 4.0);
-
-        // Berechnen der Eigenwerte
-        double lambda1 = temp1 + temp2;
-        double lambda2 = temp1 - temp2;
-        double lambda3 = F66;
-
-        // Berechnen der Halbachsen des Ellipsoiden
-        double halfA = Math.sqrt((1 - mts) / lambda1);
-        double halfB = Math.sqrt((1 - mts) / lambda2);
-        double halfC = Math.sqrt((1 - mts) / lambda3);
-
-        // Berechen des Drehwinkels um die z-Achse
-        double alpha = Math.PI / 2.0;
-        if (F12 != 0.0) {
-            alpha = -Math.signum(F12) * Math.asin(1.0 / Math.sqrt(1.0 + (F11 - lambda2) * (F11 - lambda2) / F12 / F12));
-        }
-
-        // Kugel drehen (Pole in x-Richtung, dort ist der Ellipsoid am längsten), zum
-        // Ellipsoiden skalieren, um die z-Achse drehen und verschieben
-        Transform trans3D = Transform.translation(s.x(), s.y(), s.z())
-                .multiply(Transform.rotationZ(-alpha))
-                .multiply(Transform.scale(halfA, halfB, halfC))
-                .multiply(Transform.rotationX(Math.PI / 2.0));
-
-        Vector3[][] points = new Vector3[numPoints_teta + 1][numPoints_phi + 1];
-        Vector3[][] vectors = new Vector3[numPoints_teta + 1][numPoints_phi + 1];
-        double x, y, z, temp;
-        double xnor, ynor, znor;
-        for (int ii = 0; ii <= numPoints_teta; ii++) {
-
-            z = Math.cos(delta_teta * ii);
-            temp = Math.sin(delta_teta * ii);
-
-            for (int jj = 0; jj <= numPoints_phi; jj++) {
-                x = temp * Math.cos(delta_phi * jj);
-                y = temp * Math.sin(delta_phi * jj);
-                points[ii][jj] = new Vector3((float) x, (float) y, (float) z);
-                points[ii][jj] = trans3D.apply(points[ii][jj]);
-                xnor = 2 * F11 * points[ii][jj].x() + 2 * F12 * points[ii][jj].y() + F1;
-                ynor = 2 * F22 * points[ii][jj].y() + 2 * F12 * points[ii][jj].x() + F2;
-                znor = 2 * F66 * points[ii][jj].z();
-                vectors[ii][jj] = new Vector3((float) xnor, (float) ynor, (float) znor);
-                vectors[ii][jj] = vectors[ii][jj].normalize();
-            }
-        }
-
-        int numPoints = (numPoints_phi + 1) * (numPoints_teta + 1) * 4;  // Anzahl der Punkte für die Vernetzung
-        Vector3[] vertices = new Vector3[numPoints];
-        Vector3[] normals  = new Vector3[numPoints];
-        
-        
-
-        /* Aufbauen des Netzen und Setzen der Flächennormalen an jedem Punkt.
-         * Die Normalen sind für die Beleuchtung wichtig. Vorder- und Rückseite
-         * der Elemente wird aber über die Reihenfolge der gegebenen Punkte definiert.
-         */
-        for (int jj = 0; jj < numPoints_phi; jj++) {
-            for (int ii = 0; ii < numPoints_teta; ii++) {
-
-                vertices[(ii + jj * numPoints_teta) * 4] = points[ii][jj];
-                normals[(ii + jj * numPoints_teta) * 4] = vectors[ii][jj];
-
-                vertices[(ii + jj * numPoints_teta) * 4 + 1] = points[ii + 1][jj];
-                normals[(ii + jj * numPoints_teta) * 4 + 1] = vectors[ii + 1][jj];
-
-                vertices[(ii + jj * numPoints_teta) * 4 + 2] = points[ii + 1][jj + 1];
-                normals[(ii + jj * numPoints_teta) * 4 + 2] = vectors[ii + 1][jj + 1];
-
-                vertices[(ii + jj * numPoints_teta) * 4 + 3] = points[ii][jj + 1];
-                normals[(ii + jj * numPoints_teta) * 4 + 3] = vectors[ii][jj + 1];
-            }
-        }
-     
-        Mesh mesh = new Mesh(vertices);
-        mesh.setNormals(normals);
-
-        return mesh;
+        return error == null && sig_biax > 0 ? getBiaxialError(material, sig_biax) : error;
     }
 }
-
-

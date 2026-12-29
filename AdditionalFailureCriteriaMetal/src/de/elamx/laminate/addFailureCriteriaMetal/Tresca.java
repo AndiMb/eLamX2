@@ -52,7 +52,6 @@ public class Tresca extends IsotropCriterion {
 
     @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
-        checkMaterial(material);
         double[] stresses = sss.getStress();
 
         ReserveFactor rf = new ReserveFactor();
@@ -66,7 +65,7 @@ public class Tresca extends IsotropCriterion {
         rf.setFailureName("Failure");
         rf.setFailureType(ReserveFactor.GENERAL_MATERIAL_FAILURE);
 
-        rf.setFailureName(NbBundle.getMessage(Tresca.class, "Tresca." + rf.getFailureName()));
+        rf.setFailureName(getFailureName(material, NbBundle.getMessage(Tresca.class, "Tresca." + rf.getFailureName())));
 
         return rf;
     }

@@ -32,7 +32,11 @@ import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
 import de.elamx.mathtools.MatrixTools;
 import java.awt.Color;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 import org.openide.filesystems.FileObject;
+import org.openide.util.NbBundle;
 
 /**
  * Diese abstrakte Klasse stellt das Standardobjekt für ein Kriterium dar.
@@ -40,6 +44,8 @@ import org.openide.filesystems.FileObject;
  * @author Andreas Hauffe - TU-Dresden - 10.11.2008
  */
 public abstract class Criterion {
+
+    private static final Set<Strength> ALL_STRENGTHS = Collections.unmodifiableSet(EnumSet.allOf(Strength.class));
 
     private String displayName;
     private String description;
@@ -57,6 +63,43 @@ public abstract class Criterion {
     }
 
     public abstract ReserveFactor getReserveFactor(Material material, Layer layer, StressStrainState stressStateState);
+
+    /**
+     * Liefert die Festigkeiten, die das Kriterium verwendet. Fehlt eine davon,
+     * gibt es keinen Reservefaktor.
+     */
+    protected Set<Strength> getRequiredStrengths() {
+        return ALL_STRENGTHS;
+    }
+
+    /**
+     * Prüft, ob das Kriterium mit den Werten des Materials rechnen kann.
+     *
+     * @return Meldung für den Nutzer oder {@code null}, wenn alles in Ordnung ist
+     */
+    public String getInputError(Material material) {
+        StringBuilder missing = null;
+        for (Strength strength : getRequiredStrengths()) {
+            if (!(strength.get(material) > 0.0)) {
+                missing = missing == null ? new StringBuilder() : missing.append(", ");
+                missing.append(strength.getDisplayName());
+            }
+        }
+        return missing == null ? null : NbBundle.getMessage(Criterion.class, "Criterion.missingStrength", missing);
+    }
+
+    /**
+     * Wie {@link #getReserveFactor}, prüft aber vorher das Material. Ist es für
+     * das Kriterium unvollständig, ist der Reservefaktor NaN und der Name des
+     * Versagens die Meldung.
+     */
+    public final ReserveFactor getCheckedReserveFactor(Material material, Layer layer, StressStrainState stressStateState) {
+        String error = getInputError(material);
+        if (error != null) {
+            return new ReserveFactor(error, Double.NaN);
+        }
+        return getReserveFactor(material, layer, stressStateState);
+    }
 
     public String getDescription() {
         return description;
@@ -80,6 +123,20 @@ public abstract class Criterion {
 
     private void setColor(Color color) {
         this.color = color;
+    }
+
+    /** Übersetzt den Namen des Versagens, die Texte stehen beim Kriterium selbst. */
+    protected String getFailureText(String failureName) {
+        return NbBundle.getMessage(getClass(), getClass().getSimpleName() + "." + failureName);
+    }
+
+    /**
+     * Entscheidet zwischen Faser- und Matrixversagen. Kommt der Schub in beiden
+     * Bedingungen vor, sind die Reservefaktoren bei reinem Schub gleich; er
+     * zerstört die Matrix.
+     */
+    protected static boolean isMatrixFailure(double rfMatrix, double rfFibre, double shear) {
+        return rfMatrix < rfFibre || (rfMatrix == rfFibre && shear != 0.0);
     }
 
     @Override
@@ -144,7 +201,7 @@ public abstract class Criterion {
                     }
                 }
                 
-                ReserveFactor rf = getReserveFactor(material, null, new StressStrainState(stress, strain));
+                ReserveFactor rf = getCheckedReserveFactor(material, null, new StressStrainState(stress, strain));
                 double dRF = rf.getMinimalReserveFactor();
                 
                 punkte[iTheta][iPhi][0] = x*dRF;
