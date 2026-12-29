@@ -26,6 +26,7 @@
 package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
+import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.utilities.SecureXml;
 import java.io.File;
@@ -832,12 +833,12 @@ public class MaterialDataBase {
                                         String uuid = materialElem.getAttribute("uuid");
                                         String classname = materialElem.getAttribute("class");
                                         if (classname.equals(DefaultMaterial.class.getName())) {
-                                            String fibreName = DefaultMaterialLoadSaveImpl.getTagValue("fibreName", materialElem);
-                                            String fibreType = DefaultMaterialLoadSaveImpl.getTagValue("fibreType", materialElem);
-                                            String matrixName = DefaultMaterialLoadSaveImpl.getTagValue("matrixName", materialElem);
-                                            String matrixType = DefaultMaterialLoadSaveImpl.getTagValue("matrixType", materialElem);
-                                            String phi = DefaultMaterialLoadSaveImpl.getTagValue("phi", materialElem);
-                                            String type = DefaultMaterialLoadSaveImpl.getTagValue("type", materialElem);
+                                            String fibreName = XmlValues.getText(materialElem, "fibreName");
+                                            String fibreType = XmlValues.getText(materialElem, "fibreType");
+                                            String matrixName = XmlValues.getText(materialElem, "matrixName");
+                                            String matrixType = XmlValues.getText(materialElem, "matrixType");
+                                            String phi = XmlValues.getText(materialElem, "phi");
+                                            String type = XmlValues.getText(materialElem, "type");
                                             
                                             if (fibreName != null){
                                                 matMap.get(uuid).setFibreName(fibreName);

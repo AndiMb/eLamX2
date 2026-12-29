@@ -129,11 +129,16 @@ public class eLamXLookup extends AbstractLookup implements PropertyChangeListene
     
     public void setFileObject(FileObject fo) {
         if (fo != null && fo != fileObject) {
+            if (dataOb != null) {
+                try {
+                    dataOb.setValid(false);
+                } catch (PropertyVetoException ex) {
+                    // Das Speichern wurde abgebrochen oder ist gescheitert: Projekt bleibt offen
+                    return;
+                }
+            }
             try {
                 notifyDataObject = false;
-                if (dataOb != null) {
-                    dataOb.setValid(false);
-                }
                 dataOb = null;
                 //fileObject = null;
                 clear();
@@ -141,7 +146,7 @@ public class eLamXLookup extends AbstractLookup implements PropertyChangeListene
                 dataOb = DataObject.find(fo);
                 firePropertyChanged(new PropertyChangeEvent(this, PROP_FILEOBJECT, null, fileObject));
                 notifyDataObject = true;
-            } catch (DataObjectNotFoundException | PropertyVetoException ex) {
+            } catch (DataObjectNotFoundException ex) {
                 Exceptions.printStackTrace(ex);
             }
         }

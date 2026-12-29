@@ -27,6 +27,8 @@ package de.elamx.filesupport;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.openide.util.NbBundle;
+import org.w3c.dom.Element;
 
 /**
  * Sammelt beim Laden, was nicht wie gespeichert übernommen werden konnte. Wer
@@ -41,6 +43,16 @@ public final class LoadReport {
 
     public static synchronized void add(String message) {
         MESSAGES.add(message);
+    }
+
+    /** Meldet ein Element, das fehlt, weil es {@code missing} hier nicht gibt. */
+    public static void addSkipped(Element element, String missing) {
+        add(NbBundle.getMessage(LoadReport.class, "LoadReport.skipped", XmlValues.describe(element), missing));
+    }
+
+    /** Meldet, dass für {@code missing} eine Vorgabe eingesetzt wurde. */
+    public static void addReplaced(Element element, String missing, String used) {
+        add(NbBundle.getMessage(LoadReport.class, "LoadReport.replaced", XmlValues.describe(element), missing, used));
     }
 
     /** Liefert die gesammelten Meldungen und beginnt eine neue Sammlung. */

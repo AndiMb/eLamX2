@@ -25,7 +25,6 @@
  */
 package de.elamx.filesupport;
 
-import de.elamx.laminate.eLamXLookup;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
@@ -74,7 +73,7 @@ public final class OpenFileAction implements ActionListener {
 
         if (file != null && file.exists()) {
             FileObject fo = FileUtil.toFileObject(file);
-            eLamXLookup.getDefault().setFileObject(fo);
+            ProjectOpener.open(fo);
         }
     }
 }
