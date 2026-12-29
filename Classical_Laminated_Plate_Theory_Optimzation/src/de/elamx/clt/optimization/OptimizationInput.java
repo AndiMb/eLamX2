@@ -87,7 +87,7 @@ public class OptimizationInput {
     public void setThickness(double thickness) {
         double oldThickness = this.thickness;
         this.thickness = thickness;
-        firePropertyChange(PROP_ANGLES, oldThickness, this.thickness);
+        firePropertyChange(PROP_THICKNESS, oldThickness, this.thickness);
     }
 
     public LayerMaterial getMaterial() {
@@ -105,7 +105,7 @@ public class OptimizationInput {
     }
 
     public void setCriterion(Criterion criterion) {
-        Criterion oldCriterion = criterion;
+        Criterion oldCriterion = this.criterion;
         this.criterion = criterion;
         firePropertyChange(PROP_CRITERION, oldCriterion, this.criterion);
         
@@ -156,9 +156,7 @@ public class OptimizationInput {
      * @param listener
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        if (notify) {
-            propertyChangeSupport.removePropertyChangeListener(listener);
-        }
+        propertyChangeSupport.removePropertyChangeListener(listener);
     }
 
     protected void firePropertyChange(String propertyName, Object oldValue, Object newValue) {

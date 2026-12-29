@@ -153,7 +153,7 @@ public class SpringInInput {
      * @param baseTemp 
      */
     public void setBaseTemp(double baseTemp) {
-        double oldBaseTemp = baseTemp;
+        double oldBaseTemp = this.baseTemp;
         this.baseTemp = baseTemp;
         propertyChangeSupport.firePropertyChange(PROP_BASETEMP, oldBaseTemp, baseTemp);
     }
