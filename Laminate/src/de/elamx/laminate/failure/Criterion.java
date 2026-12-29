@@ -125,6 +125,11 @@ public abstract class Criterion {
         this.color = color;
     }
 
+    /** Übersetzt den Namen des Versagens, die Texte stehen beim Kriterium selbst. */
+    protected String getFailureText(String failureName) {
+        return NbBundle.getMessage(getClass(), getClass().getSimpleName() + "." + failureName);
+    }
+
     /**
      * Entscheidet zwischen Faser- und Matrixversagen. Kommt der Schub in beiden
      * Bedingungen vor, sind die Reservefaktoren bei reinem Schub gleich; er
