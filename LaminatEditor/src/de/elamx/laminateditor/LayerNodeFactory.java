@@ -47,6 +47,7 @@ import org.openide.nodes.Children;
 import org.openide.nodes.Node;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
+import org.openide.util.Exceptions;
 import org.openide.util.ImageUtilities;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
@@ -67,7 +68,7 @@ public class LayerNodeFactory extends ChildFactory<LayerProxy> implements Proper
     @SuppressWarnings("this-escape")
     public LayerNodeFactory(Laminat laminat) {
         this.laminat = laminat;
-        this.laminat.addPropertyChangeListener(this);
+        this.laminat.addPropertyChangeListener(WeakListeners.propertyChange(this, laminat));
     }
 
     public void addLayer(DataLayer l) {
@@ -369,7 +370,7 @@ public class LayerNodeFactory extends ChildFactory<LayerProxy> implements Proper
                 });
                 generalProp.put(embedded);
             } catch (NoSuchMethodException ex) {
-                ex.printStackTrace();
+                Exceptions.printStackTrace(ex);
             }
 
             sheet.put(generalProp);
