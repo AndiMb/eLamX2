@@ -43,6 +43,8 @@ public abstract class Optimizer{
     
     protected final OptimizationInput input;
     protected final OptimizationResult result;
+    /** Bisher ausgewertete Nebenbedingungen */
+    protected int numberOfEvaluations = 0;
     protected static final AtomicInteger atomicLaminateCounter = new AtomicInteger(0);
     protected final AtomicInteger atomicLayerCounter = new AtomicInteger(0);
     
@@ -73,12 +75,29 @@ public abstract class Optimizer{
      * @throws CancellationException wenn die Rechnung abgebrochen wurde
      */
     protected final double getMinimalReserveFactor(Laminat laminat){
+        return getMinimalReserveFactor(laminat, Double.NEGATIVE_INFINITY);
+    }
+    
+    /**
+     * Wie {@link #getMinimalReserveFactor(Laminat)}, hört aber auf, sobald das
+     * Laminat nicht mehr besser als ein bekanntes sein kann.
+     * 
+     * @param laminat zu bewertendes Laminat
+     * @param bestReserveFactor Reservefaktor des bisher besten Laminats
+     * @return Reservefaktor; ist er nicht größer als der bisher beste, 
+     * können Nebenbedingungen ausgelassen worden sein
+     */
+    protected final double getMinimalReserveFactor(Laminat laminat, double bestReserveFactor){
         double minResFac = Double.MAX_VALUE;
         for (MinimalReserveFactorCalculator calcs : input.getCalculators()) {
             if (Thread.currentThread().isInterrupted()){
                 throw new CancellationException();
             }
             minResFac = Math.min(minResFac, calcs.getMinimalReserveFactor(laminat));
+            numberOfEvaluations++;
+            if (minResFac <= bestReserveFactor) {
+                break;
+            }
         }
         return Double.isNaN(minResFac) ? 0.0 : minResFac;
     }

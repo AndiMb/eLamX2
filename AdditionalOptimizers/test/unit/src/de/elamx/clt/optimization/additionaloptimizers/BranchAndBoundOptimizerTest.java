@@ -30,6 +30,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.additionaloptimizers.branchandbound.BranchAndBoundOptimizer;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
@@ -80,6 +81,22 @@ public class BranchAndBoundOptimizerTest {
         }, ANGLES)).internalOptimize();
         assertTrue(checked.size() > 1300);
         assertTrue("noch im Speicher: " + alive[0], alive[0] < 100);
+    }
+
+    /** Ist ein Laminat schon schlechter als das beste, braucht es keine weiteren Nebenbedingungen. */
+    @Test(timeout = 30000)
+    public void skipsConstraintsThatCannotMatter() {
+        int[] expensive = new int[1];
+        OptimizationInput input = Rule.input(BranchAndBoundOptimizerTest::reserveFactor, ANGLES);
+        input.getCalculators().addAll(Rule.input(laminat -> {
+            expensive[0]++;
+            return 100.0;
+        }, ANGLES).getCalculators());
+        BranchAndBoundOptimizer optimizer = new BranchAndBoundOptimizer(input);
+        assertEquals(5, optimizer.internalOptimize().getNumberofLayers());
+        assertEquals(6.0 / 5.5, optimizer.getResult().getMinReserveFactor(), 1.0E-12);
+        // 4 + 16 + 64 + 256 + 1024 Laminate, dazu der Vorlauf
+        assertTrue("" + expensive[0], expensive[0] < 100);
     }
 
     @Test(timeout = 30000)
