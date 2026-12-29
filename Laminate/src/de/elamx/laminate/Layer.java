@@ -114,6 +114,15 @@ public abstract class Layer extends ELamXObject implements PropertyChangeListene
     public abstract boolean isEmbedded();
 
     /**
+     * Liefert die Dicke des Blocks aus unmittelbar benachbarten Lagen mit
+     * gleichem Winkel und Material, zu dem diese Lage gehört. In-situ-Festigkeiten
+     * hängen von dieser Dicke ab, nicht von der der einzelnen Lage.
+     *
+     * @return Dicke des Blocks, 0, wenn er am Rand des Laminats liegt
+     */
+    public abstract double getEmbeddedThickness();
+
+    /**
      * Liefert ein neues
      * <CODE>Layer</CODE>-Objekt mit den selben Eigenschaften.
      *

@@ -93,6 +93,11 @@ public class SymmetricLayer extends Layer {
         return this.dataLayer.isEmbedded();
     }
 
+    @Override
+    public double getEmbeddedThickness() {
+        return this.dataLayer.getEmbeddedThickness();
+    }
+
     /**
      * Liefert ein neues
      * <CODE>Layer</CODE>-Objekt mit den selben Eigenschaften.

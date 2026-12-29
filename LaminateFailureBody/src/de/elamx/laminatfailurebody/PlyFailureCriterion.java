@@ -481,10 +481,16 @@ public class PlyFailureCriterion{
             Layer oldL = orig.getLayer();
             // Die Kopie gehört zu keinem Laminat und kann nicht selbst bestimmen, ob sie eingebettet ist
             boolean embedded = oldL.isEmbedded();
+            double embeddedThickness = oldL.getEmbeddedThickness();
             Layer newL = new DataLayer("1", "noname", material, oldL.getAngle(), oldL.getThickness(), oldL.getCriterion()){
                 @Override
                 public boolean isEmbedded(){
                     return embedded;
+                }
+
+                @Override
+                public double getEmbeddedThickness(){
+                    return embeddedThickness;
                 }
             };
             CLT_Layer layer = new CLT_Layer(newL);
