@@ -1,0 +1,46 @@
+# Startet das Mac-Paket eines erfolgreichen CI-Laufs auf einem echten Mac.
+#
+# Eigener Workflow, weil GitHub nicht immer einen Mac frei hat: So hält das Warten
+# weder andere CI-Läufe auf, noch färbt es einen guten Lauf rot.
+# Es gilt immer die Fassung dieser Datei auf master.
+name: Start auf macOS
+run-name: "Start auf macOS: ${{ github.event.workflow_run.head_branch }}"
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+  # Paket des CI-Laufs herunterladen
+  actions: read
+
+concurrency:
+  group: mac-start-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: Start auf macOS
+    # Keine Pakete aus fremden Forks ausführen
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-macos
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: ZIP starten
+        run: |
+          unzip -q elamx_macos.zip -d smoke
+          .github/scripts/smoke-test.sh smoke/elamx/bin/elamx smoke/elamx/jre/release

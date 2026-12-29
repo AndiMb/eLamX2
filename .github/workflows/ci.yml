@@ -67,7 +67,7 @@ jobs:
         include:
           - { name: windows, os: windows-latest, target: windows-installer }
           - { name: linux, os: ubuntu-latest, target: linux-appimage }
-          # Unter Linux, weil GitHub oft keinen Mac frei hat; der Start auf dem Mac folgt in mac-start
+          # Unter Linux, weil GitHub oft keinen Mac frei hat; der Start auf dem Mac folgt in mac-start.yml
           - { name: macos, os: ubuntu-latest, target: macos-zip }
     env:
       # AppImages ohne FUSE ausführen (appimagetool und Starttest)
@@ -152,27 +152,6 @@ jobs:
             dist/*.AppImage
           if-no-files-found: error
           retention-days: 7
-
-  # Hält das Veröffentlichen nicht auf: GitHub hat nicht immer einen Mac frei
-  mac-start:
-    name: Start auf macOS
-    needs: package
-    runs-on: macos-latest
-    timeout-minutes: 10
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: paket-macos
-
-      - name: ZIP starten
-        run: |
-          unzip -q elamx_macos.zip -d smoke
-          .github/scripts/smoke-test.sh smoke/elamx/bin/elamx smoke/elamx/jre/release
 
   publish:
     name: Veröffentlichen
