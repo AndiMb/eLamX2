@@ -262,14 +262,16 @@ public class PlyFailureCriterion{
                       auf einmal versagen könnten. Hier werden alle Lagen raus-
                       gesucht, die den kleinsten Reservefaktor haben.
                     */
+                    boolean changed = false;
                     for (int iii = 0; iii < numLayers; iii++) {
                         if (RF * (1.0+EPS) > rfMinLayer[iii]){
-                            if (failTypLay[iii] == ReserveFactor.FIBER_FAILURE){
+                            if (failTypLay[iii] == ReserveFactor.FIBER_FAILURE || failTypLay[iii] == ReserveFactor.GENERAL_MATERIAL_FAILURE){
                                 firstFB = true;
                                 break;
-                            }else if (failTypLay[iii] == ReserveFactor.MATRIX_FAILURE){
+                            }else if (failTypLay[iii] == ReserveFactor.MATRIX_FAILURE && !ZFB[iii]){
                                 ZFB[iii] = true;
                                 numZFBLayers++;
+                                changed = true;
                             }
                         }
                     }
@@ -277,9 +279,10 @@ public class PlyFailureCriterion{
                     /*
                     wenn der erste Faserbruch eintritt oder alle Lagen 
                     auf Zwischenfaserbuch versagt sind, letztes ist insbesondere
-                    für Laminate mit einer Lage wichtig
+                    für Laminate mit einer Lage wichtig. Ohne weitere
+                    Abminderung bliebe auch der nächste Durchlauf gleich.
                     */
-                    if (firstFB || numZFBLayers == numLayers){
+                    if (firstFB || !changed || numZFBLayers == numLayers){
                         break;
                     }
 
