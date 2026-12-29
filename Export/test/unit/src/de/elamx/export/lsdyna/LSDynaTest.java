@@ -85,4 +85,16 @@ public class LSDynaTest {
         // unten liegt die dickere Lage 2
         assertTrue(text, text.contains("\n-0.25000007.5000e-01         1\n 0.75000002.5000e-01         1\n"));
     }
+
+    @Test
+    public void strengthsAreScaledAsStresses() {
+        // aus t, mm, s werden kg, m, s: 1 MPa = 1E6 Pa
+        for (LSDynaExport export : createExports(1000.0, 0.001, 1.0)) {
+            String text = export.exportMaterials();
+            assertEquals(141.0E9, getValue(text, "EA"), 0.0);
+            assertEquals(1500.0E6, getValue(text, "XT"), 0.0);
+            assertEquals(240.0E6, getValue(text, "YC"), 0.0);
+            assertEquals(70.0E6, getValue(text, "SC"), 0.0);
+        }
+    }
 }
