@@ -147,7 +147,7 @@ public class LSDYNADaimlerCamanho extends Criterion {
             if (tau_Teff <= 0) {
                 tau_Teff = 0;
             }
-            double tau_Leff = Math.cos(alpha0) * (Math.abs(stresses[2] + eta_L * stresses[1] * Math.cos(alpha0) * Math.sin(theta)));
+            double tau_Leff = Math.cos(alpha0) * (Math.abs(stresses[2]) + eta_L * stresses[1] * Math.cos(alpha0) * Math.sin(theta));
             if (tau_Leff <= 0) {
                 tau_Leff = 0;
             }

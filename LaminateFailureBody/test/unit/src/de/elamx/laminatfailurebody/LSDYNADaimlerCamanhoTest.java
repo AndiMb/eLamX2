@@ -44,4 +44,11 @@ public class LSDYNADaimlerCamanhoTest {
         assertEquals(0.7664, k, 1e-4);
         assertEquals(1.0, Criteria.rf(NAME, m, k * 0.8, k * 75.0, k * -33.0), 1e-9);
     }
+
+    /** Druck quer zur Faser erhöht den Schubwiderstand, unabhängig vom Vorzeichen des Schubs. */
+    @Test
+    public void frictionReducesShearOfBothSigns() {
+        assertEquals(1.692, Criteria.rf(NAME, m, 0.0, -60.0, 80.0), 1e-3);
+        assertEquals(1.692, Criteria.rf(NAME, m, 0.0, -60.0, -80.0), 1e-3);
+    }
 }
