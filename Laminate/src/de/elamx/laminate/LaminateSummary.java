@@ -107,12 +107,5 @@ public class LaminateSummary {
     
     public double get(int row, int col){return summary_ == null ? 0.0 : summary_.get(row)[col];}
     
-    private void printSummary(){
-        for (int ii = 0; ii < summary_.size(); ii++){
-            System.out.println("Typ " + ii + ": " + summary_.get(ii)[0] + " " + summary_.get(ii)[1] + " " + summary_.get(ii)[2]);
-        }
-        System.out.println("");
-    }
-    
 }
 

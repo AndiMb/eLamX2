@@ -153,14 +153,6 @@ public class TodorokiOptimizer extends Optimizer{
                     maxResFac = Math.max(maxResFac, minResFac);
                     numberOfConstraintEvals += calculators.size();
                     numberOfCheckedLaminates++;
-                    /*String angleStr = "[";
-                    String separator = "";
-                    for (Layer l : indivs[ii].getLaminat().getLayers()){
-                    angleStr += separator + (l.getName().equals("Superlayer") ? "SL" : ("" + l.getAngle()));
-                    separator = "/";
-                    }
-                    angleStr += "]_S";
-                    System.out.println("minimaler Reserverfaktor für Entwurf : " + minResFac + " - " +  angleStr);*/
                     indiv.setMinReserverFactor(minResFac);
                     if (minResFac >= 1.0) {
                         allIndivs.add(indiv);
@@ -170,12 +162,6 @@ public class TodorokiOptimizer extends Optimizer{
                 result.setNumberOfCheckedLaminates(numberOfCheckedLaminates);
                 result.setNumberOfContraintEvaluations(numberOfConstraintEvals);
             }
-            
-            /*System.out.println("Anzahl an Individuen nachher: " + allIndivs.size());
-            
-            if (!allIndivs.isEmpty()) {
-                System.out.println("" + allIndivs.get(0).outestSuperLayerPosition + " ==  "  + allIndivs.get(0).laminat.getNumberofLayers());
-            }*/
             
             if (!allIndivs.isEmpty() && allIndivs.get(0).outestSuperLayerPosition == (allIndivs.get(0).laminat.isSymmetric() ? allIndivs.get(0).laminat.getNumberofLayers()/2 : allIndivs.get(0).laminat.getNumberofLayers())){
                 //System.out.println("Bestes gefunden");

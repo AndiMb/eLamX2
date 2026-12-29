@@ -187,13 +187,4 @@ public class Cutout {
         return new CutoutResult(laminat, input, NM);
     }
     
-    private void resultantsToString(double[][] nm){
-        for (int ii = 0; ii < nm[0].length; ii++){
-            for (int jj = 0; jj < 8; jj++){
-                System.out.print(String.format("%23.16e", nm[jj][ii]));
-            }
-            System.out.print("\n");
-        }
-    }
-    
 }

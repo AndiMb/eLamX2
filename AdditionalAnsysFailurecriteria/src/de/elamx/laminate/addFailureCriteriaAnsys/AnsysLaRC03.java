@@ -243,8 +243,6 @@ public class AnsysLaRC03 extends Criterion {
         
         rf.setFailureName(NbBundle.getMessage(AnsysLaRC03.class, "AnsysLaRC03." + rf.getFailureName()));
         
-        System.out.println("RF = " + rf.getMinimalReserveFactor());
-        
         return rf;
     }
 }

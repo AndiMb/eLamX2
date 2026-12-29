@@ -177,13 +177,6 @@ public abstract class HashinCriterion extends Criterion {
         double fibreTen_delta_phi = 2.0 * fibreTen_phi / (numPoints_phi);
 
         // Kontrollausgaben
-/*        System.out.println("fibreTen_a      = " + fibreTen_a );
-         System.out.println("fibreTen_b      = " + fibreTen_b );
-         System.out.println("fibreTen_half_a = " + fibreTen_half_a  );
-         System.out.println("fibreTen_half_b = " + fibreTen_half_b  );
-         System.out.println("fibreTen_phi    = " + fibreTen_phi *180/Math.PI );
-         System.out.println("fibreTen_delta_phi  = " + fibreTen_delta_phi *180/Math.PI );
-         */
         /* Parameter für das Matrix-ZUG-Versagen bestimmen
          *   Der Versagenskörper der beschrieben werden muss, ist ein Zylinder
          *   entlang der sigma_x-Achse mit einer elliptischen Grundfläche in der
@@ -203,13 +196,6 @@ public abstract class HashinCriterion extends Criterion {
         double matrixTen_phi = Math.PI / 2.0;
         double matrixTen_delta_phi = 2.0 * matrixTen_phi / (numPoints_phi);
         // Kontrollausgaben
-/*       System.out.println("matrixTen_a      = " + matrixTen_a );
-         System.out.println("matrixTen_b      = " + matrixTen_b );
-         System.out.println("matrixTen_half_a = " + matrixTen_half_a  );
-         System.out.println("matrixTen_half_b = " + matrixTen_half_b  );
-         System.out.println("matrixTen_phi    = " + matrixTen_phi *180/Math.PI );
-         System.out.println("matrixTen_delta_phi  = " + matrixTen_delta_phi *180/Math.PI );
-         */
 
         /* Parameter für das MATRIX-DRUCK-Versagen bestimmen
          *   Der Versagenskörper der beschrieben werden muss, ist ein Zylinder
@@ -237,17 +223,6 @@ public abstract class HashinCriterion extends Criterion {
         matrixCom_phi = Math.PI - matrixCom_phi_cos;
         double matrixCom_delta_phi = 2.0 * matrixCom_phi / (numPoints_phi);
         // Kontrollausgaben
-/*        System.out.println("matrixCom_a      = " + matrixCom_a );
-         System.out.println("matrixCom_b      = " + matrixCom_b );
-         System.out.println("matrixCom_d      = " + matrixCom_d );
-         System.out.println("matrixCom_s1     = " + matrixCom_s1 );
-         System.out.println("matrixCom_half_a = " + matrixCom_half_a  );
-         System.out.println("matrixCom_half_b = " + matrixCom_half_b  );
-         System.out.println("matrixCom_phi    = " + matrixCom_phi *180/Math.PI );
-         System.out.println("matrixCom_phi_cos = " + matrixCom_phi_cos *180/Math.PI );
-         System.out.println("matrixCom_phi_sin = " + matrixCom_phi_sin *180/Math.PI );
-         System.out.println("matrixCom_delta_phi  = " + matrixCom_delta_phi *180/Math.PI );
-         */
 
         //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         // Fall 1  -- Faserzug- und Matrixzugversagen
