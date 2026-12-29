@@ -25,34 +25,15 @@
  */
 package de.elamx.core.propertyeditor;
 
-import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
-import java.beans.PropertyEditorSupport;
-import java.text.ParseException;
 
 /**
  *
  * @author Andreas Hauffe
  */
-public class DensityPropertyEditorSupport extends PropertyEditorSupport {
-    
-    private final static ELamXDecimalFormat df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DENSITY);
+public class DensityPropertyEditorSupport extends NumberPropertyEditorSupport {
 
-    @Override
-    public String getAsText() {
-        Double d = (Double) getValue();
-        if (d == null || d == 0.0) {
-            return df.format(0.0);
-        }
-        return df.format(d);
-    }
-
-    @Override
-    public void setAsText(String s) {
-        try {
-            setValue(df.parse(s).doubleValue());
-        } catch (ParseException ex) {
-            setValue(0.0);
-        }
+    public DensityPropertyEditorSupport() {
+        super(GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DENSITY));
     }
 }

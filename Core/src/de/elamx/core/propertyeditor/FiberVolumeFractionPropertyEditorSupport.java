@@ -25,40 +25,38 @@
  */
 package de.elamx.core.propertyeditor;
 
-import java.beans.PropertyEditorSupport;
+import de.elamx.core.ELamXDecimalFormat;
+import de.elamx.core.GlobalProperties;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
-import java.text.ParseException;
 
 /**
  *
  * @author Andreas Hauffe
  */
-public class FiberVolumeFractionPropertyEditorSupport extends PropertyEditorSupport {
-    
-    private final static NumberFormat dFormat = NumberFormat.getPercentInstance();
-    
-    static{
-        dFormat.setGroupingUsed(false);
+public class FiberVolumeFractionPropertyEditorSupport extends NumberPropertyEditorSupport {
+
+    public FiberVolumeFractionPropertyEditorSupport() {
+        super(new ELamXDecimalFormat("0.######", new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale())));
     }
 
     @Override
     public String getAsText() {
         Double d = (Double) getValue();
-        if (d == null || d == 0.0) {
-            return dFormat.format(0.0);
-        }
-        return dFormat.format(d);
+        NumberFormat percent = NumberFormat.getPercentInstance(GlobalProperties.getDefault().getActualLocale());
+        percent.setGroupingUsed(false);
+        percent.setMaximumFractionDigits(6);
+        return percent.format(d == null ? 0.0 : d + 0.0);
+    }
+
+    /** Das Prozentzeichen und jeder Leerraum davor dürfen fehlen. */
+    @Override
+    public void setAsText(String s) {
+        super.setAsText(s.replaceAll("[%\\s\\h]", ""));
     }
 
     @Override
-    public void setAsText(String s) {
-        try {
-            if (s.lastIndexOf('%') == -1){
-                s += "%";
-            }
-            setValue(dFormat.parse(s).doubleValue());
-        } catch (ParseException ex) {
-            setValue(0.0);
-        }
+    protected Object toValue(Number number) {
+        return number.doubleValue() / 100.0;
     }
 }

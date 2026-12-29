@@ -31,6 +31,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.ParsePosition;
 import java.util.ArrayList;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -56,7 +57,7 @@ public class ELamXDecimalFormat extends DecimalFormat{
         ParsePosition position = new ParsePosition(0);
         Number value = parse(number, position);
         if (value == null || position.getIndex() < number.length()) {
-            throw new ParseException("Keine gültige Zahl: " + text, value == null ? 0 : position.getIndex());
+            throw new ParseException(NbBundle.getMessage(ELamXDecimalFormat.class, "ELamXDecimalFormat.noNumber", text), value == null ? 0 : position.getIndex());
         }
         return value;
     }
