@@ -38,6 +38,7 @@ import org.openide.nodes.AbstractNode;
 import org.openide.nodes.Children;
 import org.openide.nodes.PropertySupport;
 import org.openide.nodes.Sheet;
+import org.openide.util.Exceptions;
 import org.openide.util.NbBundle;
 import org.openide.util.Utilities;
 import org.openide.util.lookup.Lookups;
@@ -123,7 +124,7 @@ public class TransverseLoadNode extends AbstractNode implements PropertyChangeLi
             generalProp.put(nameProp);
             generalProp.put(typeProp);
         } catch (NoSuchMethodException ex) {
-            ex.printStackTrace();
+            Exceptions.printStackTrace(ex);
         }
 
         sheet.put(generalProp);
