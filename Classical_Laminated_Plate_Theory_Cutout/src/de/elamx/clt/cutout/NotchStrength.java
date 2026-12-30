@@ -48,6 +48,10 @@ public final class NotchStrength {
     /** Ab hier ist der Beiwert für die Breite nicht mehr auf der sicheren Seite. */
     private static final double MIN_WIDTH_RATIO = 3.0;
     private static final int POINTS = 61;
+    /** Ab diesem Faktor zwischen Spannungsspitze und ausgewerteter Spannung am Lochrand gibt es einen Hinweis. */
+    private static final double MAX_PEAK_FACTOR = 1.05;
+    /** Schritte von 0,1 Grad auf dem halben Lochrand; die andere Hälfte ist gleich */
+    private static final int EDGE_POINTS = 1800;
 
     private NotchStrength() {
     }
@@ -85,6 +89,21 @@ public final class NotchStrength {
         }
         double rest = 1.0 - diameter / width;
         return (2.0 + rest * rest * rest) / (3.0 * rest);
+    }
+
+    /** @return Winkel zur Last in Grad und Betrag der größten Spannung am Lochrand, bezogen auf die Spannung weit weg */
+    private static double[] getPeak(CLT_Laminate laminate) {
+        CutoutInput unit = new CutoutInput(new CircularCutoutGeometry("", 1.0), laminate.getTges(), 0.0, 0.0, 0.0, 0.0, 0.0, 2 * EDGE_POINTS + 1);
+        CutoutResult edge = Cutout.calc(laminate, unit);
+        double[] stresses = edge.getNAlpha();
+        int peak = EDGE_POINTS / 2;
+        for (int i = 0; i < EDGE_POINTS; i++) {
+            // Bei gleich hohen Spitzen entscheidet nicht die Rundung
+            if (Math.abs(stresses[i]) > Math.abs(stresses[peak]) * (1.0 + 1.0E-9)) {
+                peak = i;
+            }
+        }
+        return new double[]{edge.getAlpha()[peak], Math.abs(stresses[peak]) / laminate.getTges()};
     }
 
     static double getRatio(HoleStress field, NotchInput.Method method, double radius, double distance) {
@@ -131,7 +150,12 @@ public final class NotchStrength {
             ratios[i] = i == 0 ? 1.0 : getRatio(field, notch.getMethod(), radii[i], distance);
         }
 
+        double[] peak = getPeak(laminate);
+        double peakFactor = peak[1] / kt;
         List<String> notes = new ArrayList<>();
+        if (peakFactor > MAX_PEAK_FACTOR) {
+            notes.add(text("peak", peakFactor, peak[0]));
+        }
         if (width / diameter < MIN_WIDTH_RATIO) {
             notes.add(text("narrow"));
         }
@@ -151,6 +175,8 @@ public final class NotchStrength {
         raw.add(RawQuantity.of("notch.strength0", "MPa", strength0));
         raw.add(RawQuantity.of("notch.stress", "MPa", stress));
         raw.add(RawQuantity.of("notch.kt", "", kt));
+        raw.add(RawQuantity.of("notch.peak_factor", "", peakFactor));
+        raw.add(RawQuantity.of("notch.peak_angle", "deg", peak[0]));
         raw.add(RawQuantity.of("notch.width_factor", "", widthFactor));
         raw.add(RawQuantity.of("notch.ratio", "", ratio));
         raw.add(RawQuantity.of("notch.sigma_n", "MPa", strength));

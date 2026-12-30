@@ -33,6 +33,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.core.RawResult;
 import de.elamx.core.RawQuantity;
 import de.elamx.laminate.DefaultMaterial;
 import org.junit.Test;
@@ -85,6 +86,29 @@ public class NotchStrengthTest {
         int top = 180; // 90 Grad
         assertEquals(90.0, result.getAlpha()[top], 1.0e-9);
         assertEquals(result.getNxx()[top] / laminate.getTges(), new HoleStress(laminate).getStress(1.0), 1.0e-9);
+    }
+
+    /** Das Kriterium wertet nur bei 90 Grad aus; liegt die Spitze woanders, muss das Ergebnis es sagen. */
+    @Test
+    public void warnsIfTheStressPeakIsElsewhere() {
+        double[][] angles = {{30.0, 30.0}, {45.0, -45.0, -45.0, 45.0}, {60.0, 60.0}, QUASI_ISOTROPIC, {0.0, 0.0, 45.0, -45.0, -45.0, 45.0, 0.0, 0.0}};
+        double[] factors = {2.338, 1.646, 1.268, 1.0, 1.0};
+        double[] places = {114.8, 53.5, 157.3, 90.0, 90.0};
+        DefaultMaterial material = new DefaultMaterial("cfk", "CFK", 141000.0, 9340.0, 0.35, 4500.0, 1.7e-9, false);
+        for (int i = 0; i < angles.length; i++) {
+            for (double load : new double[]{100.0, -100.0}) {
+                CutoutInput input = input(6.0, NotchInput.Method.PSC, 1.0);
+                input.setNXX(load);
+                RawResult raw = NotchStrength.calc(Sample.laminate(material, angles[i]), input).raw();
+                assertEquals(factors[i], value(raw, "notch.peak_factor"), 6.0e-4);
+                assertEquals(places[i], value(raw, "notch.peak_angle"), 0.06);
+                assertEquals(factors[i] > 1.05, raw.notes().stream().anyMatch(note -> note.contains("90\u00b0")));
+            }
+        }
+    }
+
+    private static double value(RawResult raw, String id) {
+        return raw.quantities().stream().filter(quantity -> quantity.id().equals(id)).findFirst().orElseThrow().values()[0][0];
     }
 
     @Test
@@ -204,7 +228,7 @@ public class NotchStrengthTest {
     @Test
     public void rawDataContainEveryStep() {
         String[] ids = Cutout.calc(t300(CROSS_PLY), input(6.0, NotchInput.Method.PSC, 1.0)).getNotch().raw().quantities().stream().map(RawQuantity::id).toArray(String[]::new);
-        assertArrayEquals(new String[]{"notch.diameter", "notch.distance_d0", "notch.strength0", "notch.stress", "notch.kt", "notch.width_factor", "notch.ratio",
+        assertArrayEquals(new String[]{"notch.diameter", "notch.distance_d0", "notch.strength0", "notch.stress", "notch.kt", "notch.peak_factor", "notch.peak_angle", "notch.width_factor", "notch.ratio",
             "notch.sigma_n", "notch.rf", "notch.stress_ahead", "notch.ratio_over_radius"}, ids);
     }
 }
