@@ -26,6 +26,7 @@
 package de.elamx.laminate;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -185,6 +186,24 @@ public abstract class Material extends ELamXObject{
         return additionalValues.keySet();
     }
     
+    /**
+     * Manche Zusatzwerte braucht nur, wer eine bestimmte Berechnung nutzt. Ohne
+     * Angabe stehen sie weder in Dateien noch in Ausgaben.
+     *
+     * @return ob der Wert angegeben ist oder ohnehin immer gilt
+     */
+    public boolean isAdditionalValueGiven(String name){
+        Double value = getAdditionalValue(name);
+        return value != null && (value != 0.0 || !Interlaminar.KEYS.contains(name));
+    }
+
+    /** @return alle Zusatzwerte, die in Ausgaben gehören, siehe {@link #isAdditionalValueGiven} */
+    public Set<String> getGivenAdditionalValueKeySet(){
+        Set<String> keys = new LinkedHashSet<>(getAdditionalValueKeySet());
+        keys.removeIf(key -> !isAdditionalValueGiven(key));
+        return keys;
+    }
+
     public Double getAdditionalValue(String name){
         return additionalValues.get(name);
     }

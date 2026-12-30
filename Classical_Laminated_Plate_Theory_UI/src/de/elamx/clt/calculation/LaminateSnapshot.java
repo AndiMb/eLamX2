@@ -77,6 +77,7 @@ public final class LaminateSnapshot {
                     m.getEpar(), m.getEnor(), m.getNue12(), m.getNue21(), m.getG(), m.getG13(), m.getG23(), m.getRho(),
                     m.getAlphaTPar(), m.getAlphaTNor(), m.getBetaPar(), m.getBetaNor(),
                     m.getRParTen(), m.getRParCom(), m.getRNorTen(), m.getRNorCom(), m.getRShear()));
+            list.addAll(Arrays.asList(layer.getCriterionLevel(), layer.getSecondCriterion(), layer.getSecondCriterionLevel()));
             TreeMap<String, Double> additionalValues = new TreeMap<>();
             for (String key : new TreeSet<>(m.getAdditionalValueKeySet())) {
                 additionalValues.put(key, m.getAdditionalValue(key));

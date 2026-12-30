@@ -423,7 +423,7 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
         }
         for (Layer l : laminate.getLayers()) {
             Material m = l.getMaterial();
-            String error = l.getCriterion().getInputError(m);
+            String error = l.getCriterionError();
             if (error != null) {
                 if (showMessages) {
                     DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(NbBundle.getMessage(LamFailView3DTopComponent.class, "Warning.incompleteMaterial", m.getName(), error), NotifyDescriptor.ERROR_MESSAGE));

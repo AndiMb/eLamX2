@@ -44,11 +44,24 @@ public class CLT_LayerResult {
     private final ReserveFactor rr_lower;
     private final ReserveFactor rr_upper;
     private final boolean failed;
+    private final StressStrainState[] middle;
+    private final ReserveFactor rr_middle;
 
     public CLT_LayerResult(Layer layer, CLT_Layer clt_layer, 
             StressStrainState[] sss_lower, StressStrainState[] sss_upper, 
             ReserveFactor rr_lower, ReserveFactor rr_upper, 
             boolean failed) {
+        this(layer, clt_layer, sss_lower, sss_upper, rr_lower, rr_upper, failed, null, null);
+    }
+
+    /**
+     * @param middle Zustand in der Schichtmitte, lokal und global
+     * @param rr_middle Reservefaktor in der Schichtmitte
+     */
+    public CLT_LayerResult(Layer layer, CLT_Layer clt_layer,
+            StressStrainState[] sss_lower, StressStrainState[] sss_upper,
+            ReserveFactor rr_lower, ReserveFactor rr_upper,
+            boolean failed, StressStrainState[] middle, ReserveFactor rr_middle) {
         this.layer = layer;
         this.clt_layer = clt_layer;
         this.sss_lower = sss_lower[0];
@@ -58,6 +71,23 @@ public class CLT_LayerResult {
         this.rr_lower = rr_lower;
         this.rr_upper = rr_upper;
         this.failed = failed;
+        this.middle = middle;
+        this.rr_middle = rr_middle;
+    }
+
+    /** @return ob das Ergebnis auch die Schichtmitte enthält */
+    public boolean hasMiddle() {
+        return rr_middle != null;
+    }
+
+    /** @return Zustand in der Schichtmitte, nur mit {@link #hasMiddle()} */
+    public StressStrainState getSss_middle() {
+        return middle[0];
+    }
+
+    /** @return Reservefaktor in der Schichtmitte, nur mit {@link #hasMiddle()} */
+    public ReserveFactor getRr_middle() {
+        return rr_middle;
     }
 
     public Layer getLayer() {

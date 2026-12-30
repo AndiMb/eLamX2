@@ -48,6 +48,10 @@ import org.w3c.dom.Element;
 @ServiceProvider(service=LoadSaveHook.class, position = 1000)
 public class LaminateLoadSaveImpl implements LoadSaveHook{
 
+    private static final String CRITERION_LEVEL_TAG = "criterion_level";
+    private static final String SECOND_CRITERION_TAG = "criterion2";
+    private static final String LEVEL_ATTRIBUTE = "level";
+
     @Override
     public void load(Element eLamXElement) {
         Collection<? extends Criterion> criteria = Lookups.forPath("elamx/failurecriteria").lookupAll(Criterion.class);
@@ -79,11 +83,22 @@ public class LaminateLoadSaveImpl implements LoadSaveHook{
                 continue;
             }
             Criterion criterion = SavedClass.read(layerElem, "criterion", criteria, Puck.class);
-            laminate.addLayer(new DataLayer(layerElem.getAttribute("uuid"), layerElem.getAttribute("name"), material, angle, thickness, criterion));
+            DataLayer layer = new DataLayer(layerElem.getAttribute("uuid"), layerElem.getAttribute("name"), material, angle, thickness, criterion);
+            loadExtendedCheck(layerElem, layer, criteria);
+            laminate.addLayer(layer);
         }
 
         for (LoadSaveLaminateHook lsh : Lookup.getDefault().lookupAll(LoadSaveLaminateHook.class)) {
             lsh.load(laminateElem, laminate);
+        }
+    }
+
+    /** Ein unbekanntes zweites Kriterium wird ersetzt und gemeldet, sonst fehlte unbemerkt ein Nachweis. */
+    private static void loadExtendedCheck(Element layerElem, DataLayer layer, Collection<? extends Criterion> criteria) {
+        layer.setCriterionLevel(XmlValues.getDouble(layerElem, CRITERION_LEVEL_TAG, 1.0));
+        if (XmlValues.getText(layerElem, SECOND_CRITERION_TAG) != null) {
+            layer.setSecondCriterion(SavedClass.read(layerElem, SECOND_CRITERION_TAG, criteria, Puck.class));
+            layer.setSecondCriterionLevel(XmlValues.getDoubleAttribute(XmlValues.getElements(layerElem, SECOND_CRITERION_TAG).get(0), LEVEL_ATTRIBUTE, 1.0));
         }
     }
 
@@ -111,6 +126,15 @@ public class LaminateLoadSaveImpl implements LoadSaveHook{
                 XmlValues.add(doc, layer, "angle", lay.getAngle());
                 XmlValues.add(doc, layer, "material", lay.getMaterial().getUUID());
                 XmlValues.add(doc, layer, "criterion", lay.getCriterion().getClass().getName());
+                if (lay.getCriterionLevel() != 1.0) {
+                    XmlValues.add(doc, layer, CRITERION_LEVEL_TAG, lay.getCriterionLevel());
+                }
+                if (lay.getSecondCriterion() != null) {
+                    Element second = doc.createElement(SECOND_CRITERION_TAG);
+                    second.setAttribute(LEVEL_ATTRIBUTE, Double.toString(lay.getSecondCriterionLevel()));
+                    second.setTextContent(lay.getSecondCriterion().getClass().getName());
+                    layer.appendChild(second);
+                }
                 laminate.appendChild(layer);
             }
 

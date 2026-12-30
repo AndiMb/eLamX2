@@ -26,6 +26,8 @@
 package de.elamx.reducedinput.dataobjects;
 
 import de.elamx.laminate.failure.Criterion;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  *
@@ -63,9 +65,21 @@ public class MaterialData extends ReducedInputDataObject {
     private Double Puck_pspd = null;
 
     private Double TsaiWu_f12star = null;
+    private final CriteriaData criteria = new CriteriaData();
+    private final Map<String, Double> interlaminarStrengths = new HashMap<>();
 
     public MaterialData(String name) {
         super(name);
+    }
+
+    /** @return Lastniveau und zweites Kriterium */
+    public CriteriaData getCriteria() {
+        return criteria;
+    }
+
+    /** @return angegebene Festigkeiten zwischen den Lagen mit ihrem Schlüssel am Werkstoff */
+    public Map<String, Double> getInterlaminarStrengths() {
+        return interlaminarStrengths;
     }
 
     public Double getThickness() {

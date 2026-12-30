@@ -52,6 +52,8 @@ import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.text.NumberFormatter;
+import javax.swing.table.TableColumn;
+import org.netbeans.swing.etable.ETableColumnModel;
 import org.netbeans.swing.outline.DefaultOutlineModel;
 import org.openide.*;
 import org.openide.explorer.ExplorerManager;
@@ -86,6 +88,8 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
     private final Lookup.Result<LayerMaterial> materialResult;
     private final Lookup.Result<Criterion> failureResult;
     private boolean updateOffset = true;
+    private static final int EXTENDED_COLUMNS = 3;
+    private final List<TableColumn> extendedColumns = new ArrayList<>();
 
     public LaminatEditorTopComponent(Laminat laminat) {
         this.laminat = laminat;
@@ -123,7 +127,10 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
                 DataLayer.PROP_MATERIAL, NbBundle.getMessage(LayerNode.class, "LayerNode.Material"),
                 DataLayer.PROP_CRITERION, NbBundle.getMessage(LayerNode.class, "LayerNode.Criterion"),
                 "Number", NbBundle.getMessage(LayerNode.class, "LayerNode.Number"),
-                "ZM", NbBundle.getMessage(LayerNode.class, "LayerNode.ZM"));
+                "ZM", NbBundle.getMessage(LayerNode.class, "LayerNode.ZM"),
+                DataLayer.PROP_CRITERION_LEVEL, NbBundle.getMessage(LayerNode.class, "LayerNode.CriterionLevel"),
+                DataLayer.PROP_SECOND_CRITERION, NbBundle.getMessage(LayerNode.class, "LayerNode.SecondCriterion"),
+                DataLayer.PROP_SECOND_CRITERION_LEVEL, NbBundle.getMessage(LayerNode.class, "LayerNode.SecondCriterionLevel"));
         ((DefaultOutlineModel) outlineView1.getOutline().getModel()).setNodesColumnLabel(NbBundle.getMessage(LayerNode.class, "LayerNode.Name"));
         outlineView1.getOutline().getColumnModel().moveColumn(5, 0);
         outlineView1.getOutline().getColumnModel().moveColumn(6, 1);
@@ -131,6 +138,10 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
         for (int ii = 1; ii < outlineView1.getOutline().getColumnModel().getColumnCount(); ii++) {
             outlineView1.getOutline().getColumnModel().getColumn(ii).setPreferredWidth(150);
         }
+        for (int ii = 0; ii < EXTENDED_COLUMNS; ii++) {
+            extendedColumns.add(outlineView1.getOutline().getColumnModel().getColumn(7 + ii));
+        }
+        showExtendedColumns();
         outlineView1.getOutline().setRootVisible(false);
         outlineView1.getOutline().setRowSorter(null);
         outlineView1.getOutline().setDragEnabled(true);
@@ -150,6 +161,17 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
         offsetField.setValue(laminat.getOffset());
         totThicknessLabel.setText(thicknessFormat.format(laminat.getThickness()));
         numLayersLabel.setText("" + laminat.getNumberofLayers());
+    }
+
+    /** Lastniveau und zweites Kriterium stehen nur in der Tabelle, wenn eine Lage sie benutzt. */
+    private void showExtendedColumns() {
+        ETableColumnModel columns = (ETableColumnModel) outlineView1.getOutline().getColumnModel();
+        boolean hidden = laminat.getOriginalLayers().stream().noneMatch(DataLayer::hasExtendedCheck);
+        for (TableColumn column : extendedColumns) {
+            if (columns.isColumnHidden(column) != hidden) {
+                columns.setColumnHidden(column, hidden);
+            }
+        }
     }
 
     /**
@@ -706,6 +728,7 @@ public final class LaminatEditorTopComponent extends TopComponent implements Exp
         }
         totThicknessLabel.setText(thicknessFormat.format(laminat.getThickness()));
         numLayersLabel.setText("" + laminat.getNumberofLayers());
+        showExtendedColumns();
     }
 
     @Override

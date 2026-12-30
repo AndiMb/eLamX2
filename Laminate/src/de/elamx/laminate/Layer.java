@@ -26,7 +26,9 @@
 package de.elamx.laminate;
 
 import de.elamx.laminate.failure.Criterion;
+import de.elamx.laminate.failure.ReserveFactor;
 import java.beans.PropertyChangeListener;
+import java.util.function.Function;
 
 /**
  * Definiert eine Lage im Laminat.
@@ -43,6 +45,9 @@ public abstract class Layer extends ELamXObject implements PropertyChangeListene
     public static final String PROP_THICKNESS = "thickness";
     public static final String PROP_MATERIAL = "material";
     public static final String PROP_CRITERION = "criterion";
+    public static final String PROP_CRITERION_LEVEL = "criterionLevel";
+    public static final String PROP_SECOND_CRITERION = "secondCriterion";
+    public static final String PROP_SECOND_CRITERION_LEVEL = "secondCriterionLevel";
     public static final String PROP_EMBEDDED = "embedded";
 
     public Layer(String uuid, String name) {
@@ -104,6 +109,79 @@ public abstract class Layer extends ELamXObject implements PropertyChangeListene
      * @return Versagenskriterium
      */
     public abstract Criterion getCriterion();
+
+    /**
+     * Liefert das Lastniveau des Versagenskriteriums: Der Nachweis gilt für den
+     * angegebenen Bruchteil der Last, zum Beispiel 2/3 für die sichere Last.
+     *
+     * @return Lastniveau, 1 für die volle Last
+     */
+    public double getCriterionLevel() {
+        return 1.0;
+    }
+
+    /**
+     * Liefert das zweite Versagenskriterium, das zusätzlich erfüllt sein muss.
+     *
+     * @return zweites Versagenskriterium oder {@code null}
+     */
+    public Criterion getSecondCriterion() {
+        return null;
+    }
+
+    /** @return Lastniveau des zweiten Versagenskriteriums */
+    public double getSecondCriterionLevel() {
+        return 1.0;
+    }
+
+    /** @return ob mehr nachzuweisen ist als das erste Kriterium bei voller Last */
+    public final boolean hasExtendedCheck() {
+        return getSecondCriterion() != null || getCriterionLevel() != 1.0;
+    }
+
+    /**
+     * Prüft das Material für alle Kriterien der Lage.
+     *
+     * @return Meldung für den Nutzer oder {@code null}, wenn alles in Ordnung ist
+     */
+    public final String getCriterionError() {
+        String error = getCriterion().getInputError(getMaterial());
+        return error == null && getSecondCriterion() != null ? getSecondCriterion().getInputError(getMaterial()) : error;
+    }
+
+    /**
+     * Reservefaktor der Lage über alle Kriterien mit ihrem Lastniveau.
+     *
+     * @param state Zustand bei voller Last
+     */
+    public final ReserveFactor getReserveFactor(StressStrainState state) {
+        return getReserveFactor(criterion -> criterion.getCheckedReserveFactor(getMaterial(), this, state));
+    }
+
+    /** Wie {@link #getReserveFactor(StressStrainState)}, gesteigert wird aber nur der veränderliche Anteil. */
+    public final ReserveFactor getReserveFactor(StressStrainState constant, StressStrainState variable) {
+        return getReserveFactor(criterion -> criterion.getCheckedReserveFactor(getMaterial(), this, constant, variable));
+    }
+
+    private ReserveFactor getReserveFactor(Function<Criterion, ReserveFactor> fullLoad) {
+        ReserveFactor first = atLevel(fullLoad, getCriterion(), 1, getCriterionLevel());
+        if (getSecondCriterion() == null || Double.isNaN(first.getMinimalReserveFactor())) {
+            return first;
+        }
+        ReserveFactor second = atLevel(fullLoad, getSecondCriterion(), 2, getSecondCriterionLevel());
+        // Lässt sich ein Nachweis nicht führen, gibt es keinen Reservefaktor
+        return second.getMinimalReserveFactor() >= first.getMinimalReserveFactor() ? first : second;
+    }
+
+    /** Beim Bruchteil j der Last ist der Lastfaktor bis zum Versagen um 1/j größer, auch mit konstantem Anteil. */
+    private static ReserveFactor atLevel(Function<Criterion, ReserveFactor> fullLoad, Criterion criterion, int number, double level) {
+        ReserveFactor result = fullLoad.apply(criterion);
+        if (level != 1.0) {
+            result.setMinimalReserveFactor(level > 0.0 ? result.getMinimalReserveFactor() / level : Double.NaN);
+        }
+        result.setCriterion(criterion, number, level);
+        return result;
+    }
     
     /**
      * Liefert zurück, ob die Lage von weiteren Lagen umgeben ist oder am

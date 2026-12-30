@@ -178,6 +178,12 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
         hdf5writer.write("/".concat(layupGroupName).concat("/angles"), angles);
         hdf5writer.write("/".concat(layupGroupName).concat("/materials"), materials);
         hdf5writer.write("/".concat(layupGroupName).concat("/criteria"), criteria);
+        if (layers.stream().anyMatch(Layer::hasExtendedCheck)) {
+            hdf5writer.write("/".concat(layupGroupName).concat("/criterion levels"), layers.stream().mapToDouble(Layer::getCriterionLevel).toArray());
+            hdf5writer.write("/".concat(layupGroupName).concat("/second criteria"), layers.stream()
+                    .map(layer -> layer.getSecondCriterion() == null ? "" : layer.getSecondCriterion().getDisplayName()).toArray(String[]::new));
+            hdf5writer.write("/".concat(layupGroupName).concat("/second criterion levels"), layers.stream().mapToDouble(Layer::getSecondCriterionLevel).toArray());
+        }
     }
 
     @Override
@@ -219,7 +225,7 @@ public class HDF5OutputWriterServiceImpl implements HDF5OutputWriterService {
             materialProperty.put("S12", material.getRShear());
         }
 
-        for (String key : material.getAdditionalValueKeySet()) {
+        for (String key : material.getGivenAdditionalValueKeySet()) {
             materialProperty.put(material.getAdditionalValueDisplayName(key), material.getAdditionalValue(key));
         }
 

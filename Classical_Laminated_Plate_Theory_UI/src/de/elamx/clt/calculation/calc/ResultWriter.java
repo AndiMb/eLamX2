@@ -138,13 +138,20 @@ public class ResultWriter {
             out.printf(lo,"  S22C     = %-10.1f%n"  , m.getRNorCom());
             out.printf(lo,"  S12      = %-10.1f    ", m.getRShear());
             out.printf(lo,"  Crit.    = %-30s%n"    , l.getCriterion().getDisplayName());
+            if (l.getCriterionLevel() != 1.0) {
+                out.printf(lo, "  Level    = %-10.5f%n", l.getCriterionLevel());
+            }
+            if (l.getSecondCriterion() != null) {
+                out.printf(lo, "  Crit. 2  = %-30s%n", l.getSecondCriterion().getDisplayName());
+                out.printf(lo, "  Level 2  = %-10.5f%n", l.getSecondCriterionLevel());
+            }
             int width = nameWidth;
             if (width == 0) {
-                for (String key : m.getAdditionalValueKeySet()){
+                for (String key : m.getGivenAdditionalValueKeySet()){
                     width = Math.max(width, m.getAdditionalValueDisplayName(key).length());
                 }
             }
-            for (String key : m.getAdditionalValueKeySet()){
+            for (String key : m.getGivenAdditionalValueKeySet()){
                 out.printf(lo,"  %-" + width + "s = %-10.5f%n", m.getAdditionalValueDisplayName(key), m.getAdditionalValue(key));
             }
         }

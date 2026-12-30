@@ -226,7 +226,7 @@ public class CLT_Calculator {
         for (int i = 0; i < layers.length; i++) {
             StressStrainState[] states = new StressStrainState[]{new StressStrainState(unknown, unknown), new StressStrainState(unknown, unknown)};
             ReserveFactor rf = new ReserveFactor(message, Double.NaN);
-            results[i] = new CLT_LayerResult(layers[i].getLayer(), layers[i], states, states, rf, rf, false);
+            results[i] = new CLT_LayerResult(layers[i].getLayer(), layers[i], states, states, rf, rf, false, states, rf);
         }
         return results;
     }
@@ -237,7 +237,7 @@ public class CLT_Calculator {
      * &Delta;T und &Delta;H.
      */
     public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain) {
-        return getLayerResults(laminat, load, strain, null);
+        return getLayerResults(laminat, load, strain, (StrainParts) null, false);
     }
 
     /**
@@ -248,7 +248,13 @@ public class CLT_Calculator {
      * @param useStrain Boolean-Vektor der Länge 6 wie bei {@link #calculate}
      */
     public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, boolean[] useStrain, boolean keepHygrothermalConstant) {
-        return getLayerResults(laminat, load, strain, keepHygrothermalConstant ? StrainParts.of(laminat, load, strain, useStrain) : null);
+        return getLayerResults(laminat, load, strain, useStrain, keepHygrothermalConstant, false);
+    }
+
+    /** @param withMiddle ob auch die Schichtmitte ausgewertet wird */
+    public static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, boolean[] useStrain, boolean keepHygrothermalConstant,
+            boolean withMiddle) {
+        return getLayerResults(laminat, load, strain, keepHygrothermalConstant ? StrainParts.of(laminat, load, strain, useStrain) : null, withMiddle);
     }
 
     /**
@@ -289,8 +295,7 @@ public class CLT_Calculator {
 
         ReserveFactor getReserveFactor(CLT_Layer layer, Loads loads, int position) {
             Layer l = layer.getLayer();
-            return l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l,
-                    getConstantState(layer, loads, position), getVariableState(layer, position));
+            return l.getReserveFactor(getConstantState(layer, loads, position), getVariableState(layer, position));
         }
 
         /** Kleinster Faktor auf die veränderliche Last, bei dem eine Faserdehnung den Betrag limit erreicht. */
@@ -313,7 +318,7 @@ public class CLT_Calculator {
     }
 
     /** @param parts Zerlegung der Verzerrungen; {@code null}, wenn der Reservefaktor für alle Lasten gilt */
-    private static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, StrainParts parts) {
+    private static CLT_LayerResult[] getLayerResults(CLT_Laminate laminat, Loads load, Strains strain, StrainParts parts, boolean withMiddle) {
         CLT_Layer[] clt_layers = laminat.getCLTLayers();
 
         CLT_LayerResult[] results = new CLT_LayerResult[clt_layers.length];
@@ -330,13 +335,20 @@ public class CLT_Calculator {
             StressStrainState[] sss_upper = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, true);
 
             ReserveFactor rr_lower = parts != null ? parts.getReserveFactor(cl, load, CLT_Layer.POSITION_LOWER)
-                    : l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
+                    : l.getReserveFactor(sss_lower[0]);
             ReserveFactor rr_upper = parts != null ? parts.getReserveFactor(cl, load, CLT_Layer.POSITION_UPPER)
-                    : l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
+                    : l.getReserveFactor(sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
-            results[ii++] = new CLT_LayerResult(l, cl, sss_lower, sss_upper, rr_lower, rr_upper, failed);
+            if (withMiddle) {
+                StressStrainState[] middle = cl.getStressState(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_MIDDLE, true);
+                ReserveFactor rrMiddle = parts != null ? parts.getReserveFactor(cl, load, CLT_Layer.POSITION_MIDDLE) : l.getReserveFactor(middle[0]);
+                results[ii++] = new CLT_LayerResult(l, cl, sss_lower, sss_upper, rr_lower, rr_upper, failed || rrMiddle.getMinimalReserveFactor() < 1.0,
+                        middle, rrMiddle);
+            } else {
+                results[ii++] = new CLT_LayerResult(l, cl, sss_lower, sss_upper, rr_lower, rr_upper, failed);
+            }
         }
 
         return results;
@@ -358,8 +370,8 @@ public class CLT_Calculator {
             StressStrainState[] sss_lower = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_LOWER, meanRadius, true);
             StressStrainState[] sss_upper = cl.getStressState_radial(epskappa, deltaTemp, deltaHygro, CLT_Layer.POSITION_UPPER, meanRadius, true);
 
-            ReserveFactor rr_lower = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_lower[0]);
-            ReserveFactor rr_upper = l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss_upper[0]);
+            ReserveFactor rr_lower = l.getReserveFactor(sss_lower[0]);
+            ReserveFactor rr_upper = l.getReserveFactor(sss_upper[0]);
 
             boolean failed = rr_lower.getMinimalReserveFactor() < 1.0 || rr_upper.getMinimalReserveFactor() < 1.0;
 
@@ -496,6 +508,8 @@ public class CLT_Calculator {
                     return embeddedThickness;
                 }
             };
+            // Das Lastniveau gehört zum Nachweis; Schäden entstehen bei der wirklichen Last
+            layer.setSecondCriterion(lay.getSecondCriterion());
             tempLam.addLayer(layer);
         }
         tempLam.setOffset(lam.getLaminat().getOffset());
@@ -536,7 +550,7 @@ public class CLT_Calculator {
             determineValues(clt_lam, loads, strains, useStrain);
 
             StrainParts parts = keepHygrothermalConstant ? StrainParts.of(clt_lam, loads, strains, useStrain) : null;
-            CLT_LayerResult[] layerResults = getLayerResults(clt_lam, loads, strains, parts);
+            CLT_LayerResult[] layerResults = getLayerResults(clt_lam, loads, strains, parts, false);
 
             ReserveFactor rf_min = null;
             int minLayerIndex = -1;

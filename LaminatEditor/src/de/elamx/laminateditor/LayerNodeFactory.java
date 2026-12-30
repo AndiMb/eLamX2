@@ -26,6 +26,7 @@
 package de.elamx.laminateditor;
 
 import de.elamx.core.propertyeditor.AnglePropertyEditorSupport;
+import de.elamx.core.propertyeditor.DoublePropertyEditorSupport;
 import de.elamx.core.propertyeditor.ThicknessPropertyEditorSupport;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.Laminat;
@@ -368,6 +369,14 @@ public class LayerNodeFactory extends ChildFactory<LayerProxy> implements Proper
                         return symmetryLayer;
                     }
                 });
+                generalProp.put(createLevelProperty(DataLayer.PROP_CRITERION_LEVEL, "LayerNode.CriterionLevel"));
+                generalProp.put(new SecondCriterionProperty((DataLayer) layer) {
+                    @Override
+                    public boolean canWrite() {
+                        return symmetryLayer;
+                    }
+                });
+                generalProp.put(createLevelProperty(DataLayer.PROP_SECOND_CRITERION_LEVEL, "LayerNode.SecondCriterionLevel"));
                 generalProp.put(embedded);
             } catch (NoSuchMethodException ex) {
                 Exceptions.printStackTrace(ex);
@@ -376,6 +385,19 @@ public class LayerNodeFactory extends ChildFactory<LayerProxy> implements Proper
             sheet.put(generalProp);
 
             return sheet;
+        }
+
+        private Property<?> createLevelProperty(String name, String key) throws NoSuchMethodException {
+            PropertySupport.Reflection<Double> property = new PropertySupport.Reflection<Double>(layer, double.class, name) {
+                @Override
+                public boolean canWrite() {
+                    return symmetryLayer;
+                }
+            };
+            property.setDisplayName(NbBundle.getMessage(LayerNode.class, key));
+            property.setShortDescription(NbBundle.getMessage(LayerNode.class, "LayerNode.CriterionLevel.description"));
+            property.setPropertyEditorClass(DoublePropertyEditorSupport.class);
+            return property;
         }
 
         @Override

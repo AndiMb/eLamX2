@@ -31,6 +31,7 @@ import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.calculation.CalculationModuleData;
+import de.elamx.clt.calculation.ExtendedResults;
 import de.elamx.core.BatchRunService;
 import de.elamx.laminate.Laminat;
 import java.io.PrintStream;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.openide.util.Lookup;
 import org.openide.util.lookup.ServiceProvider;
@@ -85,6 +87,16 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
                 continue;
             }
             outputWriter.writeResults(ps, data, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
+            try {
+                for (ExtendedResults.Section section : ExtendedResults.of(data, false)) {
+                    section.result().write(ps, section.title(), data.getName());
+                    if (hdf5writer != null) {
+                        section.result().write(hdf5writer, laminate, section.title().toLowerCase(Locale.ROOT), data.getName());
+                    }
+                }
+            } catch (ArithmeticException ex) {
+                unsolved.add(data.getName() + ": " + ex.getLocalizedMessage());
+            }
 
             if (hdf5OutputWriter != null) {
                 hdf5OutputWriter.writeResults(hdf5writer, data, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);

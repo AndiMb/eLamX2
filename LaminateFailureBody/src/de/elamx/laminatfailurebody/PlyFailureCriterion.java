@@ -115,7 +115,7 @@ public class PlyFailureCriterion{
         plies = new PlyState[origLayers.length];
         double stiffness = 0.0;
         for (int ii = 0; ii < origLayers.length; ii++){
-            plies[ii] = new PlyState(origLayers[ii]);
+            plies[ii] = new PlyState(origLayers[ii], failureType == FIRST_PLY_FAILURE);
             stiffness += origLayers[ii].getLayer().getMaterial().getEpar() * origLayers[ii].getLayer().getThickness();
         }
         maxReserveFactor = UNBOUNDED * stiffness;
@@ -477,21 +477,21 @@ public class PlyFailureCriterion{
         final CLT_Layer intact;
         final CLT_Layer matrixFailed;
 
-        PlyState(CLT_Layer orig){
-            intact = copy(orig, getAsDefaultMaterial(orig.getLayer().getMaterial()));
+        PlyState(CLT_Layer orig, boolean withLevels){
+            intact = copy(orig, getAsDefaultMaterial(orig.getLayer().getMaterial()), withLevels);
             DefaultMaterial mat = getAsDefaultMaterial(orig.getLayer().getMaterial());
             mat.setEnor(0.0);
             mat.setNue12(0.0);
             mat.setG(0.0);
-            matrixFailed = copy(orig, mat);
+            matrixFailed = copy(orig, mat, withLevels);
         }
 
-        private static CLT_Layer copy(CLT_Layer orig, DefaultMaterial material){
+        private static CLT_Layer copy(CLT_Layer orig, DefaultMaterial material, boolean withLevels){
             Layer oldL = orig.getLayer();
             // Die Kopie gehört zu keinem Laminat und kann nicht selbst bestimmen, ob sie eingebettet ist
             boolean embedded = oldL.isEmbedded();
             double embeddedThickness = oldL.getEmbeddedThickness();
-            Layer newL = new DataLayer("1", "noname", material, oldL.getAngle(), oldL.getThickness(), oldL.getCriterion()){
+            DataLayer newL = new DataLayer("1", "noname", material, oldL.getAngle(), oldL.getThickness(), oldL.getCriterion()){
                 @Override
                 public boolean isEmbedded(){
                     return embedded;
@@ -502,6 +502,12 @@ public class PlyFailureCriterion{
                     return embeddedThickness;
                 }
             };
+            if (withLevels) {
+                newL.copyExtendedCheck(oldL);
+            } else {
+                // Das Lastniveau gehört zum Nachweis; Schäden entstehen bei der wirklichen Last
+                newL.setSecondCriterion(oldL.getSecondCriterion());
+            }
             CLT_Layer layer = new CLT_Layer(newL);
             layer.setZm(orig.getZm());
             return layer;
@@ -518,7 +524,7 @@ public class PlyFailureCriterion{
         private static ReserveFactor getReserveFactor(CLT_Layer layer, double[] eVec, int position){
             StressStrainState sss = layer.getStressState(eVec, 0.0, 0.0, position, false)[0];
             Layer l = layer.getLayer();
-            return l.getCriterion().getCheckedReserveFactor(l.getMaterial(), l, sss);
+            return l.getReserveFactor(sss);
         }
     }
     

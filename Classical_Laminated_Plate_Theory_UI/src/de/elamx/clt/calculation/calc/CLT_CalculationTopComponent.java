@@ -30,14 +30,19 @@ import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Input;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
+import de.elamx.clt.StrengthCheck;
 import de.elamx.clt.calculation.CalculationModuleData;
+import de.elamx.clt.calculation.ExtendedResults;
 import de.elamx.clt.calculation.LayerResultContainer;
 import de.elamx.clt.calculation.ssdialog.StressStrainDialogPanel;
 import de.elamx.core.GlobalProperties;
+import de.elamx.core.NotesLabel;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.RawResult;
 import de.elamx.laminate.Laminat;
 import de.elamx.utilities.AutoRowHeightTable;
 import de.elamx.utilities.ThemeColors;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -48,7 +53,11 @@ import java.beans.PropertyChangeListener;
 import java.io.IOException;
 import java.io.Writer;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.Action;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTable;
@@ -77,6 +86,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
     private final ResultTableModel tabModel = new ResultTableModel();
     private CLT_LayerResult[] layerResults;
     private final StressStrainDialogPanel ssDiaPanel;
+    private final NotesLabel notes = new NotesLabel(700);
+    private final InterlaminarPanel shearPanel;
 
     private final JPopupMenu popupMenu;
     private final AbstractLookup lu = new AbstractLookup(ic);
@@ -95,6 +106,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         clt_lam.addCLTRefreshListener(this);
         ssDiaPanel = new StressStrainDialogPanel(clt_lam);
         initComponents();
+        shearPanel = new InterlaminarPanel(data.getDataHolder());
+        addStrengthControls();
         table.setMinimumSize(new Dimension(300, 0));
         for (MouseWheelListener mwl : jScrollPane2.getMouseWheelListeners()) {
             jScrollPane2.removeMouseWheelListener(mwl);
@@ -265,7 +278,7 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         try {
             CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
             layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
-                    data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant());
+                    data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant(), tabModel.isShowMiddle());
         } catch (ArithmeticException ex) {
             // Gerechnet wird bei jeder Eingabe, daher kein Dialog: Die Meldung steht bei den Lagen
             layerResults = CLT_Calculator.getUnsolvedLayerResults(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
@@ -274,6 +287,35 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         data.getDataHolder().addPropertyChangeListener(this);
         tabModel.setLayerResults(layerResults);
         ssDiaPanel.setResults(layerResults);
+        List<String> hints = new ArrayList<>(StrengthCheck.of(layerResults).getNotes(data.getDataHolder().isKeepHygrothermalConstant()));
+        if (isUnsafeInOlderVersions()) {
+            hints.add(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.olderVersions"));
+        }
+        notes.show(hints);
+        shearPanel.calculate(clt_lam);
+    }
+
+    /** Ältere Versionen lesen weder das zweite Kriterium noch das Lastniveau und zeigen dann einen zu großen Reservefaktor. */
+    private boolean isUnsafeInOlderVersions() {
+        return data.getLaminat().getLayers().stream().anyMatch(layer -> layer.getSecondCriterion() != null || layer.getCriterionLevel() > 1.0);
+    }
+
+    private void addStrengthControls() {
+        JCheckBox middleBox = new JCheckBox(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.middle.text"));
+        middleBox.setName("middle");
+        middleBox.setToolTipText(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.middle.tip"));
+        middleBox.addActionListener(e -> {
+            tabModel.setShowMiddle(middleBox.isSelected());
+            recalc();
+            jPanel3.revalidate();
+        });
+        jPanel4.add(middleBox);
+        JButton overview = new JButton(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.overview.text"));
+        overview.setName("overview");
+        overview.addActionListener(e -> LoadCaseOverview.show(data.getLaminat()));
+        jPanel4.add(overview);
+        jPanel3.add(notes, BorderLayout.PAGE_END);
+        jPanel2.add(shearPanel, BorderLayout.SOUTH);
     }
 
     @Override
@@ -358,8 +400,8 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
                 boolean isSelected, boolean hasFocus, int row, int column) {
             // save the selected state since we'll need it when painting
             this.isSelected = isSelected;
-            this.isFailed = layerResults == null ? false : layerResults[row / 2].isFailed();
-            this.index = row / 2 % 2;
+            this.isFailed = layerResults == null ? false : layerResults[tabModel.getLayerIndex(row)].isFailed();
+            this.index = layerResults == null ? 0 : tabModel.getLayerIndex(row) % 2;
             return super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
         }
 
@@ -391,6 +433,14 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         public void export(Writer fw) throws IOException {
             ResultWriter.writeResults(fw, data.getLaminat(), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults,
                     data.getDataHolder().isKeepHygrothermalConstant());
+            try {
+                for (ExtendedResults.Section section : ExtendedResults.of(data, tabModel.isShowMiddle())) {
+                    fw.write(System.lineSeparator() + section.title() + System.lineSeparator() + System.lineSeparator());
+                    RawResult.export(section::result).export(fw);
+                }
+            } catch (ArithmeticException ex) {
+                fw.write(System.lineSeparator() + ex.getLocalizedMessage() + System.lineSeparator());
+            }
         }
 
         @Override

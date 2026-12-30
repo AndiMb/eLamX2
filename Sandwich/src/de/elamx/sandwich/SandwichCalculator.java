@@ -220,7 +220,7 @@ public final class SandwichCalculator {
     private void checkFace(Check check, Face face, boolean upper, List<String> warnings) {
         for (CLT_Layer layer : face.layers) {
             Layer data = layer.getLayer();
-            String error = data.getCriterion() == null ? message("Error.nocriterion") : data.getCriterion().getInputError(data.getMaterial());
+            String error = data.getCriterion() == null ? message("Error.nocriterion") : data.getCriterionError();
             if (error != null) {
                 // Ohne Festigkeit wäre ein Nachweis nur für die übrigen Schichten irreführend
                 warnings.add(message("Warning.strength", check, data.getMaterial().getName(), error));
@@ -255,7 +255,7 @@ public final class SandwichCalculator {
                 }
                 StressStrainState state = layer.getStressState(e, 0.0, 0.0, CLT_Layer.POSITION_MIDDLE, false)[0];
                 Material material = data.getMaterial();
-                ReserveFactor factor = data.getCriterion().getCheckedReserveFactor(material, data, state);
+                ReserveFactor factor = data.getReserveFactor(state);
                 double value = factor.getMinimalReserveFactor();
                 if (!(value >= smallest.value())) {
                     smallest = new Reserve(value, position[0], position[1], message("Detail.ply", data.getNumber(), factor.getFailureName()));

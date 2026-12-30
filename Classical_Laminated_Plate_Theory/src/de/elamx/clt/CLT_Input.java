@@ -51,6 +51,9 @@ public class CLT_Input{
     public static final String PROP_EPSILON_X = "epsilon_x";
     public static final String PROP_KEEPHYGROTHERMALCONSTANT = "keepHygrothermalConstant";
     
+    public static final String PROP_Q_X = "q_x";
+    public static final String PROP_Q_Y = "q_y";
+
     private final Loads load = new Loads(){
 
         @Override
@@ -166,6 +169,8 @@ public class CLT_Input{
     private boolean[] useStrains = new boolean[6];
     public static final String PROP_USESTRAINS = "useStrains";
     private boolean keepHygrothermalConstant = false;
+    private double q_x = 0.0;
+    private double q_y = 0.0;
 
     public Loads getLoad() {
         return load;
@@ -240,6 +245,33 @@ public class CLT_Input{
         firePropertyChange(PROP_KEEPHYGROTHERMALCONSTANT, oldKeepHygrothermalConstant, keepHygrothermalConstant);
     }
 
+    /** @return Querkraft Qx in N/mm; sie geht nur in die interlaminaren Schubspannungen ein */
+    public double getQ_x() {
+        return q_x;
+    }
+
+    public void setQ_x(double q_x) {
+        double oldQ_x = this.q_x;
+        this.q_x = q_x;
+        firePropertyChange(PROP_Q_X, oldQ_x, q_x);
+    }
+
+    /** @return Querkraft Qy in N/mm, wie {@link #getQ_x()} */
+    public double getQ_y() {
+        return q_y;
+    }
+
+    public void setQ_y(double q_y) {
+        double oldQ_y = this.q_y;
+        this.q_y = q_y;
+        firePropertyChange(PROP_Q_Y, oldQ_y, q_y);
+    }
+
+    /** @return ob interlaminare Schubspannungen nachzuweisen sind */
+    public boolean hasTransverseForces() {
+        return q_x != 0.0 || q_y != 0.0;
+    }
+
     @SuppressWarnings("this-escape")
     private transient final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
@@ -299,6 +331,9 @@ public class CLT_Input{
         dataHolder.setUseStrains(copyUseStrains);
         dataHolder.setKeepHygrothermalConstant(keepHygrothermalConstant);
         
+        dataHolder.setQ_x(q_x);
+        dataHolder.setQ_y(q_y);
+
         return dataHolder;
     }
 }

@@ -37,6 +37,8 @@ public class LoadCaseData extends ReducedInputDataObject {
     private Double m_x;
     private Double m_y;
     private Double m_xy;
+    private double q_x;
+    private double q_y;
     private Double delta_t;
     private Double delta_h;
     private Double ul_factor;
@@ -44,6 +46,23 @@ public class LoadCaseData extends ReducedInputDataObject {
 
     public LoadCaseData(String name) {
         super(name);
+    }
+
+    /** @return Querkraft, 0 ohne Angabe */
+    public double getQ_x() {
+        return q_x;
+    }
+
+    public void setQ_x(double q_x) {
+        this.q_x = q_x;
+    }
+
+    public double getQ_y() {
+        return q_y;
+    }
+
+    public void setQ_y(double q_y) {
+        this.q_y = q_y;
     }
 
     public Double getN_x() {

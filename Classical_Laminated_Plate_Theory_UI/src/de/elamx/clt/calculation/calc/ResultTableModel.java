@@ -27,8 +27,12 @@ package de.elamx.clt.calculation.calc;
 
 import de.elamx.clt.CLT_Layer;
 import de.elamx.clt.CLT_LayerResult;
+import de.elamx.clt.StrengthCheck;
 import de.elamx.clt.calculation.LayerResultContainer;
 import de.elamx.core.GlobalProperties;
+import de.elamx.laminate.Layer;
+import de.elamx.laminate.StressStrainState;
+import de.elamx.laminate.failure.ReserveFactor;
 import java.text.DecimalFormat;
 import java.util.HashMap;
 import javax.swing.table.DefaultTableModel;
@@ -49,6 +53,7 @@ public class ResultTableModel extends DefaultTableModel {
     private CLT_LayerResult[] layerResults;
     private String[] columnNames = null;
     private boolean showStresses = true;
+    private boolean showMiddle = false;
     private String[] stressColumnNames = null;
     private String[] strainColumnNames = null;
 
@@ -130,7 +135,7 @@ public class ResultTableModel extends DefaultTableModel {
     public int getRowCount() {
         int row = 0;
         if (layerResults != null) {
-            row = 2 * layerResults.length;
+            row = getRowsPerLayer() * layerResults.length;
         }
         return row;
     }
@@ -154,63 +159,75 @@ public class ResultTableModel extends DefaultTableModel {
      */
     @Override
     public Object getValueAt(int row, int col) {
-        int layInd = row / 2;
-        int off = row % 2;
-        if (off == 0) {
-            switch (col) {
-                case 0:
-                    return layerResults[layInd].getLayer().getNumber();
-                case 1:
-                    return layerResults[layInd].getLayer().getName();
-                case 2:
-                    return dfAngle.format(layerResults[layInd].getLayer().getAngle());
-                case 3:
-                    return dfThickness.format(layerResults[layInd].getClt_layer().getZm());
-                case 4:
-                    return dfThickness.format(layerResults[layInd].getClt_layer().getZm() + layerResults[layInd].getLayer().getThickness() / 2.0);
-                case 5:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_upper().getStress()[0]) : dfStrains.format(layerResults[layInd].getSss_upper().getStrain()[0]);
-                case 6:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_upper().getStress()[1]) : dfStrains.format(layerResults[layInd].getSss_upper().getStrain()[1]);
-                case 7:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_upper().getStress()[2]) : dfStrains.format(layerResults[layInd].getSss_upper().getStrain()[2]);
-                case 8:
-                    return layerResults[layInd].getLayer().getCriterion().getDisplayName();
-                case 9:
-                    return dfRF.format(layerResults[layInd].getRr_upper().getMinimalReserveFactor());
-                case 10:
-                    return layerResults[layInd].getRr_upper().getFailureName();
-                default:
-                    return 0.0;
-            }
-        } else {
-            switch (col) {
-                case 0:
-                    return "";
-                case 1:
-                    return "";
-                case 2:
-                    return "";
-                case 3:
-                    return "";
-                case 4:
-                    return dfThickness.format(layerResults[layInd].getClt_layer().getZm() - layerResults[layInd].getLayer().getThickness() / 2.0);
-                case 5:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_lower().getStress()[0]) : dfStrains.format(layerResults[layInd].getSss_lower().getStrain()[0]);
-                case 6:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_lower().getStress()[1]) : dfStrains.format(layerResults[layInd].getSss_lower().getStrain()[1]);
-                case 7:
-                    return showStresses ? dfStresses.format(layerResults[layInd].getSss_lower().getStress()[2]) : dfStrains.format(layerResults[layInd].getSss_lower().getStrain()[2]);
-                case 8:
-                    return layerResults[layInd].getLayer().getCriterion().getDisplayName();
-                case 9:
-                    return dfRF.format(layerResults[layInd].getRr_lower().getMinimalReserveFactor());
-                case 10:
-                    return layerResults[layInd].getRr_lower().getFailureName();
-                default:
-                    return 0.0;
-            }
+        CLT_LayerResult result = layerResults[getLayerIndex(row)];
+        int rowsPerLayer = getRowsPerLayer();
+        StrengthCheck.Position position = row % rowsPerLayer == 0 ? StrengthCheck.Position.TOP
+                : row % rowsPerLayer == rowsPerLayer - 1 ? StrengthCheck.Position.BOTTOM : StrengthCheck.Position.MIDDLE;
+        ReserveFactor reserveFactor = position.getReserveFactor(result);
+        double zm = result.getClt_layer().getZm();
+        double half = result.getLayer().getThickness() / 2.0;
+        if (col < 4 && position != StrengthCheck.Position.TOP) {
+            return "";
         }
+        switch (col) {
+            case 0:
+                return result.getLayer().getNumber();
+            case 1:
+                return result.getLayer().getName();
+            case 2:
+                return dfAngle.format(result.getLayer().getAngle());
+            case 3:
+                return dfThickness.format(zm);
+            case 4:
+                return dfThickness.format(switch (position) {
+                    case TOP -> zm + half;
+                    case MIDDLE -> zm;
+                    case BOTTOM -> zm - half;
+                });
+            case 5:
+            case 6:
+            case 7:
+                StressStrainState state = switch (position) {
+                    case TOP -> result.getSss_upper();
+                    case MIDDLE -> result.getSss_middle();
+                    case BOTTOM -> result.getSss_lower();
+                };
+                return showStresses ? dfStresses.format(state.getStress()[col - 5]) : dfStrains.format(state.getStrain()[col - 5]);
+            case 8:
+                return getCriterionText(result.getLayer(), reserveFactor);
+            case 9:
+                return dfRF.format(reserveFactor.getMinimalReserveFactor());
+            case 10:
+                return reserveFactor.getFailureName();
+            default:
+                return 0.0;
+        }
+    }
+
+    /** @return maßgebendes Kriterium, bei einem Bruchteil der Last mit dem Lastniveau */
+    static String getCriterionText(Layer layer, ReserveFactor reserveFactor) {
+        // Nicht berechenbare Ergebnisse stammen von keinem Kriterium
+        String name = (reserveFactor.getCriterion() == null ? layer.getCriterion() : reserveFactor.getCriterion()).getDisplayName();
+        return reserveFactor.getLevel() == 1.0 ? name
+                : NbBundle.getMessage(ResultTableModel.class, CLASS_PREFIX + "level", name, GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(reserveFactor.getLevel()));
+    }
+
+    /** @return Index der Lage, zu der die Zeile gehört */
+    public int getLayerIndex(int row) {
+        return row / getRowsPerLayer();
+    }
+
+    private int getRowsPerLayer() {
+        return layerResults.length > 0 && layerResults[0].hasMiddle() && showMiddle ? 3 : 2;
+    }
+
+    public boolean isShowMiddle() {
+        return showMiddle;
+    }
+
+    /** @param showMiddle ob auch die Schichtmitte gezeigt wird, sofern die Ergebnisse sie enthalten */
+    public void setShowMiddle(boolean showMiddle) {
+        this.showMiddle = showMiddle;
     }
 
     /*
@@ -279,7 +296,7 @@ public class ResultTableModel extends DefaultTableModel {
         return layerResults[index/2];
     }*/
     public LayerResultContainer getLayerResultContainerForRow(int index) {
-        CLT_Layer l = layerResults[index / 2].getClt_layer();
+        CLT_Layer l = layerResults[getLayerIndex(index)].getClt_layer();
         return containerMap.get(l);
     }
 

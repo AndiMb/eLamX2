@@ -32,6 +32,7 @@ import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.SavedClass;
 import de.elamx.laminate.ELamXObject;
 import de.elamx.laminate.eLamXLookup;
+import de.elamx.reducedinput.dataobjects.CriteriaData;
 import de.elamx.reducedinput.dataobjects.LoadCaseData;
 import de.elamx.reducedinput.dataobjects.BucklingData;
 import de.elamx.reducedinput.dataobjects.LayerData;
@@ -48,6 +49,7 @@ import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
+import de.elamx.laminate.Interlaminar;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.failure.Criterion;
@@ -88,6 +90,7 @@ public class ReducedInputHandler extends DefaultHandler {
     private HashMap<String, LoadCaseData> loadCaseNames;
     private HashMap<DefaultMaterial, Double> materialThicknesses;
     private HashMap<DefaultMaterial, Criterion> materialCriteria;
+    private final HashMap<DefaultMaterial, CriteriaData> materialCriteriaData = new HashMap<>();
     private HashMap<DefaultMaterial, DefaultMaterial> bucklingMaterials;
     private HashMap<String, Criterion> criterionMap;
 
@@ -208,6 +211,14 @@ public class ReducedInputHandler extends DefaultHandler {
             throw error("ReducedInput.unknown", "criterion", text());
         }
         return criterion;
+    }
+
+    private Double level() throws SAXException {
+        Double level = number();
+        if (level > 0.0 && level <= DataLayer.MAX_LEVEL) {
+            return level;
+        }
+        throw error("ReducedInput.unreadable", text());
     }
 
     private <T> T required(T value, String tag) throws SAXException {
@@ -471,6 +482,24 @@ public class ReducedInputHandler extends DefaultHandler {
             case "criterion":
                 materialData.setCriterion(criterion());
                 break;
+            case "criterion_level":
+                materialData.getCriteria().setLevel(level());
+                break;
+            case "criterion2":
+                materialData.getCriteria().setSecond(criterion());
+                break;
+            case "criterion2_level":
+                materialData.getCriteria().setSecondLevel(level());
+                break;
+            case "r13":
+                materialData.getInterlaminarStrengths().put(Interlaminar.R13, number());
+                break;
+            case "r23":
+                materialData.getInterlaminarStrengths().put(Interlaminar.R23, number());
+                break;
+            case "r33t":
+                materialData.getInterlaminarStrengths().put(Interlaminar.R33T, number());
+                break;
             case KEY_MATERIAL:
                 DefaultMaterial material = new DefaultMaterial(UUID.randomUUID().toString(), required(materialData.getName(), ARG_NAME),
                         required(materialData.getEpar(), "Epar"), required(materialData.getEnor(), "Enor"), required(materialData.getNue12(), "nue12"),
@@ -530,9 +559,11 @@ public class ReducedInputHandler extends DefaultHandler {
                 if (materialData.getTsaiWu_f12star() != null) {
                     material.putAdditionalValue("de.elamx.laminate.addFailureCriteria.TsaiWu.f12star", materialData.getTsaiWu_f12star());
                 }
+                materialData.getInterlaminarStrengths().forEach(material::putAdditionalValue);
                 materialNames.put(materialData.getName().trim(), material);
                 materialThicknesses.put(material, materialData.getThickness());
                 materialCriteria.put(material, materialData.getCriterion());
+                materialCriteriaData.put(material, materialData.getCriteria());
 
                 if (materialDataBuckling != null) {
                     DefaultMaterial bMaterial = new DefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false);
@@ -582,6 +613,15 @@ public class ReducedInputHandler extends DefaultHandler {
             case "criterion":
                 layerData.setCriterion(criterion());
                 break;
+            case "criterion_level":
+                layerData.getCriteria().setLevel(level());
+                break;
+            case "criterion2":
+                layerData.getCriteria().setSecond(criterion());
+                break;
+            case "criterion2_level":
+                layerData.getCriteria().setSecondLevel(level());
+                break;
             case KEY_LAYER:
                 DefaultMaterial material = materialNames.get(required(layerData.getMaterialName(), KEY_MATERIAL));
                 if (material == null) {
@@ -606,6 +646,8 @@ public class ReducedInputHandler extends DefaultHandler {
                 if (criterion != null) {
                     layer.setCriterion(criterion);
                 }
+                materialCriteriaData.get(material).applyTo(layer);
+                layerData.getCriteria().applyTo(layer);
                 laminate.addLayer(layer);
                 currentProcess = null;
                 break;
@@ -634,6 +676,12 @@ public class ReducedInputHandler extends DefaultHandler {
                 break;
             case "m_xy":
                 loadcase.setM_xy(number());
+                break;
+            case "q_x":
+                loadcase.setQ_x(number());
+                break;
+            case "q_y":
+                loadcase.setQ_y(number());
                 break;
             case "deltat":
                 loadcase.setDelta_t(number());
@@ -667,6 +715,8 @@ public class ReducedInputHandler extends DefaultHandler {
                 LoadCaseData calculationCase = findLoadCase(calculation.getLoadcase());
                 setLoads(inputData.getLoad(), calculationCase);
                 inputData.setKeepHygrothermalConstant(calculationCase.isKeepHygrothermalConstant());
+                inputData.setQ_x(calculationCase.getQ_x());
+                inputData.setQ_y(calculationCase.getQ_y());
                 boolean[] useStrains = {false, false, false, false, false, false};
                 inputData.setUseStrains(useStrains);
                 CalculationModuleData calcModuleData = new CalculationModuleData(laminate, inputData);
