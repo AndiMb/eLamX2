@@ -53,6 +53,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
@@ -156,7 +157,10 @@ public class CouponTestWindowTest {
         String values = "137.412 139.503 150.891";
         GlobalProperties properties = GlobalProperties.getDefault();
         boolean before = properties.isUseENUS();
+        Locale system = Locale.getDefault();
         try {
+            // Ohne US-Format gilt das System, und das ist nicht überall deutsch
+            Locale.setDefault(Locale.GERMANY);
             for (boolean english : new boolean[]{false, true}) {
                 properties.useUSLocale(english);
                 CouponTestData loaded = load(values);
@@ -178,6 +182,7 @@ public class CouponTestWindowTest {
                 assertEquals(typed.getError(), again.getError());
             }
         } finally {
+            Locale.setDefault(system);
             properties.useUSLocale(before);
         }
     }
@@ -201,7 +206,10 @@ public class CouponTestWindowTest {
                 """;
         GlobalProperties properties = GlobalProperties.getDefault();
         boolean before = properties.isUseENUS();
+        Locale system = Locale.getDefault();
         try {
+            // Ohne US-Format gilt das System, und das ist nicht überall deutsch
+            Locale.setDefault(Locale.GERMANY);
             for (boolean english : new boolean[]{false, true}) {
                 properties.useUSLocale(english);
                 eLamXLookup.getDefault().clear();
@@ -230,6 +238,7 @@ public class CouponTestWindowTest {
                 }
             }
         } finally {
+            Locale.setDefault(system);
             properties.useUSLocale(before);
         }
     }
