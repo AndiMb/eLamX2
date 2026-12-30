@@ -34,6 +34,8 @@ import de.elamx.laminate.Laminat;
  */
 public class SimpleGeometryCalculator extends GeometryCalculator{
     
+    private static final int MAX_SEGMENTS = 1000;
+
     private int numPointsForNinetyDegree;
     
     public SimpleGeometryCalculator(){
@@ -62,7 +64,7 @@ public class SimpleGeometryCalculator extends GeometryCalculator{
         double thickness = laminate.getThickness();
         double radius = result.getInput().getRadius();
         
-        int numSegments = (int)(angle/baseDeltaAngle) + 1;
+        int numSegments = (int) Math.min(Math.abs(angle) / baseDeltaAngle, MAX_SEGMENTS) + 1; // auch negative Winkel
         double deltaAngle = angle / numSegments;
         
         double[][] points = new double[7 + 2*numSegments][2];

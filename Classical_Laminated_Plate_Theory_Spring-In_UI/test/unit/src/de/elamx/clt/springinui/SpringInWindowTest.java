@@ -35,6 +35,9 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.springin.SimpleRadfordSpringInModel;
 import de.elamx.clt.springin.SpringInModel;
+import de.elamx.clt.springin.SpringInInput;
+import de.elamx.clt.springin.SpringInResult;
+import de.elamx.clt.springinui.geometrycalculators.SimpleGeometryCalculator;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
@@ -192,6 +195,18 @@ public class SpringInWindowTest {
     public void actionIsRegisteredUnderItsOwnName() throws Exception {
         try (InputStream in = getClass().getResourceAsStream("/META-INF/generated-layer.xml")) {
             assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("de-elamx-clt-springinui-actions-AddSpringInAction.instance"));
+        }
+    }
+
+    /** Auch ein negativer oder riesiger Winkel lässt sich zeichnen. */
+    @Test
+    public void anyAngleHasAGeometry() {
+        for (double angle : new double[]{-1.0E9, -100.0, -3.0, 0.0, 1.0E9}) {
+            SpringInInput input = new SpringInInput();
+            input.setAngle(angle);
+            for (double[] point : new SimpleGeometryCalculator().getUndeformedGeometry(new SpringInResult(null, input, 0.0), laminat)) {
+                assertTrue(Double.isFinite(point[0]) && Double.isFinite(point[1]));
+            }
         }
     }
 }
