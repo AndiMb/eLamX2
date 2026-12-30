@@ -557,9 +557,11 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         numConstEvalLabel.setText("" + progress.constraintEvaluations);
         numLayersLabel.setText("" + progress.numberOfLayers);
         bestLaminateLabel.setText("<html>" + progress.laminate + "</html>");
-        minResFacLabel.setText(reserveFactorFormat.format(progress.minReserveFactor));
+        // Ohne Last bleibt der größte darstellbare Wert stehen; das Diagramm kann ihn nicht zeichnen
+        boolean unlimited = progress.minReserveFactor >= Double.MAX_VALUE;
+        minResFacLabel.setText(reserveFactorFormat.format(unlimited ? Double.POSITIVE_INFINITY : progress.minReserveFactor));
         numLayersDataset.getSeries(0).add(progress.constraintEvaluations, progress.numberOfLayers);
-        minResFacDataset.getSeries(0).add(progress.constraintEvaluations, progress.minReserveFactor);
+        minResFacDataset.getSeries(0).add(progress.constraintEvaluations, unlimited ? null : progress.minReserveFactor);
     }
 
     /**

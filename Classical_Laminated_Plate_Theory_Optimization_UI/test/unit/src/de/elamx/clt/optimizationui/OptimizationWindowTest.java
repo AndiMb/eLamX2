@@ -37,6 +37,7 @@ import static org.junit.Assert.assertTrue;
 import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.Optimizer;
 import de.elamx.clt.optimization.sda.SequentialDecisionApproach;
+import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
@@ -55,6 +56,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JFormattedTextField;
+import javax.swing.JLabel;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.data.Range;
+import org.jfree.data.general.DatasetUtils;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -228,13 +234,11 @@ public class OptimizationWindowTest {
         assertEquals(30.0, layer.getAngle(), 0.0);
     }
 
-    /** Der Startwert der Suche ist kein Ergebnis, das Diagramm lässt sich mit ihm nicht zeichnen. */
-    @Test
-    public void startValueIsNoProgress() {
-        MinimalReserveFactorCalculator constraint = new MinimalReserveFactorCalculator() {
+    private static MinimalReserveFactorCalculator constraint(double perLayer) {
+        return new MinimalReserveFactorCalculator() {
             @Override
             public double getMinimalReserveFactor(Laminat laminat) {
-                return 0.6 * laminat.getNumberofLayers();
+                return perLayer * laminat.getNumberofLayers();
             }
 
             @Override
@@ -252,7 +256,12 @@ public class OptimizationWindowTest {
                 return "";
             }
         };
-        data.getOptimizationInput().getCalculators().add(constraint);
+    }
+
+    /** Der Startwert der Suche ist kein Ergebnis, das Diagramm lässt sich mit ihm nicht zeichnen. */
+    @Test
+    public void startValueIsNoProgress() {
+        data.getOptimizationInput().getCalculators().add(constraint(0.6));
         data.setOptimizer(new SequentialDecisionApproach());
         List<Double> reserveFactors = new ArrayList<>();
         new OptimizationRun(data, progress -> reserveFactors.add(progress.minReserveFactor)).call();
@@ -366,5 +375,80 @@ public class OptimizationWindowTest {
             field.setText("2");
             assertEquals(2.0, panel.getComponent().getThickness(), 0.0);
         });
+    }
+
+    /** „1.250“ wurde bei deutschem Format still zu 1,0 mm, wenn das Feld beim Weitergehen den Fokus behielt (Alt+W). */
+    @Test
+    public void thicknessIsAWholeNumber() throws Exception {
+        char decimal = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS).getDecimalFormatSymbols().getDecimalSeparator();
+        String other = decimal == ',' ? "." : ",";
+        EventQueue.invokeAndWait(() -> {
+            OptimizationWizardPanel1 step = new OptimizationWizardPanel1();
+            JFormattedTextField field = field(step.getComponent());
+            for (String text : new String[]{"1" + other + "250", "4" + other + "800", "1" + other + "000" + decimal + "5", "0" + other + "125", "1 mm", "abc"}) {
+                field.setText(text);
+                assertNull(text, step.getComponent().getThickness());
+                assertThrows(text, WizardValidationException.class, step::validate);
+            }
+            field.setText("0" + decimal + "25");
+            assertEquals(0.25, step.getComponent().getThickness(), 0.0);
+        });
+    }
+
+    /** Ohne Last ist der Reservefaktor unendlich; das Feld zeigte eine Zahl mit 309 Stellen. */
+    @Test
+    public void noLoadGivesAnInfiniteReserveFactor() throws Exception {
+        data.getOptimizationInput().getCalculators().add(constraint(Double.POSITIVE_INFINITY));
+        data.setOptimizer(new SequentialDecisionApproach());
+        EventQueue.invokeAndWait(() -> {
+            window = new OptimizationTopComponent(data);
+            button("optimizationButton").doClick();
+        });
+        release.countDown();
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        while (laminates().isEmpty() && System.nanoTime() < end) {
+            Thread.sleep(20);
+        }
+        EventQueue.invokeAndWait(() -> {
+            assertTrue(hasLabel(window, "\u221e"));
+            assertTrue(isDrawable(window));
+        });
+    }
+
+    /** @return ob alle Werte der Diagramme in eine Achse passen */
+    private static boolean isDrawable(Container parent) {
+        for (Component c : parent.getComponents()) {
+            if (c instanceof ChartPanel panel) {
+                XYPlot plot = panel.getChart().getXYPlot();
+                for (int i = 0; i < plot.getDatasetCount(); i++) {
+                    Range range = DatasetUtils.findRangeBounds(plot.getDataset(i));
+                    if (range != null && range.getUpperBound() > 1.0E100) {
+                        return false;
+                    }
+                }
+            } else if (c instanceof Container container && !isDrawable(container)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasLabel(Container parent, String text) {
+        for (Component c : parent.getComponents()) {
+            if (c instanceof JLabel label && text.equals(label.getText()) || c instanceof Container container && hasLabel(container, text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static JFormattedTextField field(Container parent) {
+        for (Component c : parent.getComponents()) {
+            JFormattedTextField found = c instanceof JFormattedTextField field ? field : c instanceof Container container ? field(container) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 }

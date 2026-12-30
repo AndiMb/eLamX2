@@ -152,6 +152,12 @@ final class TubePanel extends JPanel {
         return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value);
     }
 
+    /** Ohne Last ist der Reservefaktor unendlich und nichts maßgebend. */
+    private static String formatReserve(double value, String cause) {
+        String text = format(GlobalProperties.FORMAT_RESERVE_FACTOR, value);
+        return Double.isInfinite(value) ? text : text + " (" + cause + ")";
+    }
+
     /** @param result {@code null}, wenn es keines gibt */
     void show(TubeResult result) {
         List<List<Cell>> rows = new ArrayList<>();
@@ -164,9 +170,9 @@ final class TubePanel extends JPanel {
             String reserve = GlobalProperties.FORMAT_RESERVE_FACTOR;
             TubeResult.Side side = result.critical();
             String place = result.compression() == null ? text("layer") : side == result.tension() ? text("layerTension") : text("layerCompression");
-            strength.setText(format(reserve, side.reserveFactor()) + " (" + place.replace("{0}", Integer.toString(side.layer())) + ")");
+            strength.setText(formatReserve(side.reserveFactor(), place.replace("{0}", Integer.toString(side.layer()))));
             buckling.setText(format(reserve, result.bucklingReserveFactor()));
-            critical.setText(format(reserve, result.reserveFactor()) + " (" + text(result.isBucklingCritical() ? "isBuckling" : "isStrength") + ")");
+            critical.setText(formatReserve(result.reserveFactor(), text(result.isBucklingCritical() ? "isBuckling" : "isStrength")));
             ea.setText(format(GlobalProperties.FORMAT_STIFFNESS, result.ea()));
             ei.setText(format(GlobalProperties.FORMAT_STIFFNESS, result.ei()));
             gj.setText(format(GlobalProperties.FORMAT_STIFFNESS, result.gj()));

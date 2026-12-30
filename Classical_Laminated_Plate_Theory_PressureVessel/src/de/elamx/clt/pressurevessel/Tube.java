@@ -127,7 +127,7 @@ public final class Tube {
         Strains strains = new Strains();
         CLT_Calculator.determineValues(laminate, loads, strains, input.isUseStrains());
         CLT_LayerResult[] layers = CLT_Calculator.getLayerResults_radial(laminate, loads, strains, input.getMeanRadius(t));
-        double min = Double.MAX_VALUE;
+        double min = Double.POSITIVE_INFINITY;
         int layer = 0;
         for (int i = 0; i < layers.length; i++) {
             for (double value : new double[]{layers[i].getRr_lower().getMinimalReserveFactor(), layers[i].getRr_upper().getMinimalReserveFactor()}) {

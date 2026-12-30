@@ -48,8 +48,8 @@ public record TubeResult(Side tension, Side compression, double ea, double ei, d
     /**
      * Lagenergebnisse einer Seite des Rohres.
      *
-     * @param reserveFactor kleinster Wert, {@code NaN}, wenn einer nicht bestimmbar ist
-     * @param layer Nummer der maßgebenden Lage ab 1
+     * @param reserveFactor kleinster Wert, {@code NaN}, wenn einer nicht bestimmbar ist, ohne Last unendlich
+     * @param layer Nummer der maßgebenden Lage ab 1, ohne Last 0
      */
     public record Side(double nx, double ny, double nxy, double epsilonX, double epsilonY, CLT_LayerResult[] layers, double reserveFactor, int layer) {
     }

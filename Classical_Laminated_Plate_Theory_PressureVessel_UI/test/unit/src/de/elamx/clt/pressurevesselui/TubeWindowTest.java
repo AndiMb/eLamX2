@@ -295,4 +295,16 @@ public class TubeWindowTest {
         input.setPressure(-1.0);
         assertTrue(node.getDisplayName(), node.getDisplayName().startsWith(name + " "));
     }
+
+    /** Ohne Last ist der Reservefaktor unendlich; das Feld zeigte eine Zahl mit 309 Stellen und die Lage 0. */
+    @Test
+    public void noLoadGivesAnInfiniteReserveFactor() throws Exception {
+        data.getPressureVesselInput().setPressure(0.0);
+        open();
+        EventQueue.invokeAndWait(() -> {
+            assertEquals("\u221e", find(window, JLabel.class, "critical").getText());
+            assertEquals("\u221e", find(window, JLabel.class, "strength").getText());
+        });
+        assertFalse(export().contains("E308"));
+    }
 }
