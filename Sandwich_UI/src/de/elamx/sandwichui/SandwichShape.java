@@ -25,12 +25,22 @@
  */
 package de.elamx.sandwichui;
 
+import de.elamx.core.GlobalProperties;
 import de.elamx.sandwich.Quantity;
 import de.elamx.sandwich.SandwichInput;
 import de.elamx.sandwich.SandwichResult;
+import de.elamx.sandwich.Structure;
+import de.view3d.Arrow;
+import de.view3d.ArrowData;
 import de.view3d.scene.ColorRGBA;
+import de.view3d.scene.Label;
 import de.view3d.scene.Mesh;
+import de.view3d.scene.Node;
 import de.view3d.scene.Vector3;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.font.TextAttribute;
+import java.text.AttributedString;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -86,13 +96,13 @@ final class SandwichShape {
     }
 
     /** Struktur ohne Ergebnis */
-    static List<Mesh> undeformed(SandwichInput input, double lower, double upper) {
+    static SandwichShape undeformed(SandwichInput input, double lower, double upper) {
         double l = input.get(Quantity.LENGTH) / 2.0;
         double w = input.get(Quantity.WIDTH) / 2.0;
         double[] thickness = {lower, input.get(Quantity.CORE_THICKNESS), upper};
         SandwichShape shape = new SandwichShape(new double[]{-l, 0.0, l}, new double[]{-w, 0.0, w}, thickness, (s, i, j, d) -> 0.0, 1.0);
         shape.build((i, j) -> FACE);
-        return shape.getMeshes();
+        return shape;
     }
 
     /**
@@ -110,6 +120,54 @@ final class SandwichShape {
         Mesh mesh = new Mesh(vertices.toArray(new Vector3[0]));
         mesh.setColors(colors.toArray(new ColorRGBA[0]));
         return new ArrayList<>(List.of(mesh));
+    }
+
+    /**
+     * Auflagerkräfte und Lasten der Biegeprobe als Pfeile an der verformten Probe, wie bei den Platten.
+     *
+     * @return {@code null}, wenn es keine gibt
+     */
+    Node getForces(SandwichInput input) {
+        double force = input.get(Quantity.FORCE);
+        if (input.getStructure() != Structure.BENDING || force == 0.0) {
+            return null;
+        }
+        Node group = new Node();
+        double support = input.get(Quantity.SUPPORT_SPAN) / 2.0;
+        double load = input.get(Quantity.LOAD_SPAN) / 2.0;
+        addForce(group, -support, 0, force / 2.0);
+        addForce(group, support, 0, force / 2.0);
+        if (load > 0.0) {
+            addForce(group, -load, z.length - 1, -force / 2.0);
+            addForce(group, load, z.length - 1, -force / 2.0);
+        } else {
+            addForce(group, 0.0, z.length - 1, -force);
+        }
+        return group;
+    }
+
+    /** Eine Linienlast über die Breite: je ein Pfeil an den Rändern, dazwischen der Betrag der ganzen Linie. */
+    private void addForce(Node group, double position, int level, double force) {
+        int column = 0;
+        for (int i = 1; i < x.length; i++) {
+            column = Math.abs(x[i] - position) < Math.abs(x[column] - position) ? i : column;
+        }
+        // Ohne Ergebnis ist das Gitter grob, die Stelle stimmt trotzdem
+        double shift = (position - x[column]) / size;
+        float direction = (float) Math.signum(force);
+        // Der Pfeil liegt immer außerhalb der Probe
+        int reference = (level == 0) == (force > 0.0) ? ArrowData.POSREF_TIP : ArrowData.POSREF_TAIL;
+        for (int j : new int[]{0, y.length - 1}) {
+            Vector3 point = point(column, j, level);
+            group.attachChild(new Arrow(new ArrowData(new float[]{(float) (point.x() + shift), (float) point.y(), (float) point.z()},
+                    new float[]{0.0f, 0.0f, direction}, 1.0f, reference, 1)));
+        }
+        Vector3 point = point(column, y.length / 2, level);
+        AttributedString caption = new AttributedString(GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(Math.abs(force)));
+        caption.addAttribute(TextAttribute.SIZE, 16);
+        caption.addAttribute(TextAttribute.FAMILY, Font.SANS_SERIF);
+        double outside = (level == 0 ? -1.0 : 1.0) * (Arrow.getLength() + 0.01);
+        group.attachChild(new Label(caption, Color.BLACK, new Vector3(point.x() + shift, point.y(), point.z() + outside)));
     }
 
     /** @return kleinster dargestellter Wert, {@code NaN} ohne Werte */

@@ -37,6 +37,7 @@ import de.elamx.sandwich.SandwichResult;
 import de.elamx.sandwich.Structure;
 import de.view3d.View3D;
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.text.DecimalFormat;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -44,9 +45,12 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JToolBar;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
+import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
+import org.openide.util.NbPreferences;
 
 /** Zahlen und Nachweise, dazu die Auswahl der Darstellung; zeichnet die 3D-Ansicht. */
 final class ResultPanel extends FormPanel {
@@ -64,6 +68,7 @@ final class ResultPanel extends FormPanel {
     private final JLabel detail = createValueLabel();
     private final JComboBox<Object> field = new JComboBox<>();
     private final JSpinner factor = new JSpinner(new SpinnerNumberModel(1.0, 0.0, 50.0, 0.1));
+    private final View3D.AdditionalGeometryButton forces;
     private boolean updating;
 
     ResultPanel(SandwichModuleData data, View3D view3D) {
@@ -90,8 +95,24 @@ final class ResultPanel extends FormPanel {
         addWide(new JLabel(text("factor")));
         addWide(factor);
         arrange();
+        forces = createForcesButton(view3D);
         View3DLegend.addButton(view3D, "Sandwich.legendButton.selected");
         update();
+    }
+
+    private static View3D.AdditionalGeometryButton createForcesButton(View3D view3D) {
+        String preference = "Sandwich.forcesButton.selected";
+        View3D.AdditionalGeometryButton button = new View3D.AdditionalGeometryButton(view3D);
+        button.setName("forces");
+        button.setMargin(new Insets(0, 0, 0, 0));
+        button.setIcon(ImageUtilities.loadImageIcon("de/elamx/clt/plateui/resources/force.png", false));
+        button.setToolTipText(text("forces.tip"));
+        button.setSelected(NbPreferences.forModule(ResultPanel.class).getBoolean(preference, true));
+        button.addActionListener(e -> NbPreferences.forModule(ResultPanel.class).putBoolean(preference, button.isSelected()));
+        JToolBar bar = new JToolBar();
+        bar.add(button);
+        view3D.addAdditionalButtonBar(bar);
+        return button;
     }
 
     private static String text(String key, Object... parameters) {
@@ -162,8 +183,10 @@ final class ResultPanel extends FormPanel {
         }
         SandwichResult result = data.getResult();
         if (result == null) {
-            view3D.setShape3D(SandwichShape.undeformed(data.getInput(), getThickness(data.isMirrored() ? data.getUpperLaminate() : data.getLowerLaminate()),
-                    getThickness(data.getUpperLaminate())), 1.0);
+            SandwichShape shape = SandwichShape.undeformed(data.getInput(), getThickness(data.isMirrored() ? data.getUpperLaminate() : data.getLowerLaminate()),
+                    getThickness(data.getUpperLaminate()));
+            view3D.setShape3D(shape.getMeshes(), 1.0);
+            forces.setGeo(shape.getForces(data.getInput()));
             view3D.setHUDImage(null);
             return;
         }
@@ -171,6 +194,7 @@ final class ResultPanel extends FormPanel {
         ResultField shown = mode == null ? (ResultField) field.getSelectedItem() : ResultField.MODE;
         SandwichShape shape = SandwichShape.of(result, shown, mode == null ? 0 : mode.number(), ((Number) factor.getValue()).doubleValue());
         view3D.setShape3D(shape.getMeshes(), 1.0);
+        forces.setGeo(shape.getForces(result.getInput()));
         View3DLegend.show(view3D, NbBundle.getMessage(ResultPanel.class, "SandwichModuleData.name"), getLegend(result.getInput(), shown, shape));
     }
 

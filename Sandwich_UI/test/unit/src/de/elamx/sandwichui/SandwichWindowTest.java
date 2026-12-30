@@ -171,6 +171,24 @@ public class SandwichWindowTest {
         EventQueue.invokeAndWait(() -> assertTrue(find(window, "calculate").isEnabled()));
     }
 
+    /** Pfeile für Auflager und Stempel gibt es nur bei der Biegeprobe mit einer Kraft. */
+    @Test
+    public void bendingSpecimenShowsItsForces() throws Exception {
+        assumeTrue("Rust-Kern nicht gebaut", SandwichCalculator.isAvailable() || System.getenv("CI") != null);
+        EventQueue.invokeAndWait(() -> {
+            window = new SandwichTopComponent(data);
+            assertFalse(find(window, "forces").isEnabled());
+            data.getInput().setStructure(Structure.BENDING);
+            assertTrue(find(window, "forces").isEnabled());
+            data.getInput().set(Quantity.FORCE, 0.0);
+            assertFalse(find(window, "forces").isEnabled());
+            data.getInput().set(Quantity.FORCE, 500.0);
+            data.getInput().set(Quantity.LOAD_SPAN, 0.0);
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> assertTrue(find(window, "forces").isEnabled()));
+    }
+
     @Test
     public void resultExpiresWithItsInput() throws Exception {
         assumeTrue("Rust-Kern nicht gebaut", SandwichCalculator.isAvailable() || System.getenv("CI") != null);
