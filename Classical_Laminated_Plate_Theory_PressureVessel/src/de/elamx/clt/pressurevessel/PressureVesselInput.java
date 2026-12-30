@@ -28,6 +28,7 @@ package de.elamx.clt.pressurevessel;
 import de.elamx.clt.*;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -94,6 +95,16 @@ public class PressureVesselInput {
         return meanRadius;
     }
     
+    /**
+     * @throws ArithmeticException mit einer Meldung, wenn die Wand dicker ist als
+     * der Radius. Lasten und Dehnungen wären sonst sinnlos oder unendlich.
+     */
+    public void checkInput(double thickness){
+        if (!(getMeanRadius(thickness) > thickness/2.0 && Double.isFinite(radius) && Double.isFinite(pressure))){
+            throw new ArithmeticException(NbBundle.getMessage(PressureVesselInput.class, "PressureVesselInput.error.radius"));
+        }
+    }
+
     private void recalcLoads(double thickness){
         double meanRadius = getMeanRadius(thickness);        
         load.setN_x((pressure * meanRadius)/2.0);
