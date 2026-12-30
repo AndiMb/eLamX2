@@ -35,7 +35,7 @@ import org.openide.awt.ActionReference;
 import org.openide.awt.ActionRegistration;
 import org.openide.util.Exceptions;
 
-/** Öffnet die Seite von eLamX Web, einem eigenen Programm für Browser, Handy und Desktop. */
+/** Öffnet eLamX Web, ein eigenes Programm, das ohne Installation im Browser läuft. */
 @ActionID(
         category = "Help",
         id = "de.elamx.core.OpenWebVersionAction"
@@ -49,7 +49,7 @@ public final class OpenWebVersionAction implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         try {
-            BrowserLauncher.browse("https://github.com/AndiMb/eLamX");
+            BrowserLauncher.browse("https://andimb.github.io/eLamX/");
         } catch (IOException | URISyntaxException ex) {
             Exceptions.printStackTrace(ex);
         }

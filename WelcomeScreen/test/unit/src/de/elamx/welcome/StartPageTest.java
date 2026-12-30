@@ -51,7 +51,7 @@ public class StartPageTest {
         for (Locale locale : new Locale[]{Locale.ROOT, Locale.GERMAN}) {
             String hints = text(locale, "HintsPanel.hintsPane.text");
             assertTrue(hints, hints.contains("\"https://github.com/AndiMb/eLamX2/wiki/"));
-            assertTrue(hints, hints.contains("\"https://github.com/AndiMb/eLamX\""));
+            assertTrue(hints, hints.contains("\"https://andimb.github.io/eLamX/\""));
         }
     }
 
