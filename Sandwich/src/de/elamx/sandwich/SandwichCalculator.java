@@ -123,6 +123,9 @@ public final class SandwichCalculator {
     private SandwichResult calculate() {
         structure = model.structure();
         output = kernel.solve(structure);
+        if (input.getStructure() == Structure.BENDING) {
+            restOnSupports();
+        }
         List<String> warnings = new ArrayList<>();
         int cells = output.faceStrain().length / 2 / STATIONS / 3;
         double[][] fields = {new double[cells], new double[cells], new double[cells]};
@@ -145,6 +148,41 @@ public final class SandwichCalculator {
         return result;
     }
 
+    /**
+     * Zählt die Verschiebungen der Biegeprobe ab den Auflagern. Der Kern hält die Probe an drei Ecken des Überstands,
+     * das legt nur eine Starrkörperbewegung fest; die Dehnungen hängen nicht davon ab.
+     */
+    private void restOnSupports() {
+        double[] x = refine(structure.x());
+        double[] y = refine(structure.y());
+        double[] u = output.displacement();
+        int nj = y.length;
+        int middle = SandwichResult.MIDDLE * x.length;
+        double half = input.get(Quantity.SUPPORT_SPAN) / 2.0;
+        int[] at = {nearest(x, -half), nearest(x, half)};
+        double left = u[((middle + at[0]) * nj + nj / 2) * 3 + 2];
+        double right = u[((middle + at[1]) * nj + nj / 2) * 3 + 2];
+        double b = (right - left) / (x[at[1]] - x[at[0]]);
+        double a = left - b * x[at[0]];
+        double c = 0.0;
+        for (int i : at) {
+            c += (u[((middle + i) * nj + nj - 1) * 3 + 2] - u[(middle + i) * nj * 3 + 2]) / 2.0 / (y[nj - 1] - y[0]);
+        }
+        double halfCore = input.get(Quantity.CORE_THICKNESS) / 2.0;
+        double[] z = {-halfCore - bottom.thickness, 0.0, halfCore + top.thickness};
+        for (int q = 0; q < u.length / 3; q++) {
+            int column = q / nj;
+            double height = z[column / x.length];
+            u[3 * q] += b * height;
+            u[3 * q + 1] += c * height;
+            u[3 * q + 2] -= a + b * x[column % x.length] + c * y[q % nj];
+        }
+    }
+
+    private static int nearest(double[] lines, double position) {
+        return IntStream.range(0, lines.length).boxed().min(java.util.Comparator.comparingDouble(i -> Math.abs(lines[i] - position))).orElseThrow();
+    }
+
     /** Gitter mit den Elementmitten, dort liegen die Verschiebungen vor */
     private static double[] refine(double[] lines) {
         double[] fine = new double[2 * lines.length - 1];
@@ -161,15 +199,8 @@ public final class SandwichCalculator {
         double[] u = output.displacement();
         int middle = SandwichResult.MIDDLE * ni;
         if (input.getStructure() == Structure.BENDING) {
-            double[] x = refine(structure.x());
-            double half = input.get(Quantity.SUPPORT_SPAN) / 2.0;
-            double sum = 0.0;
-            for (double position : new double[]{-half, half}) {
-                int nearest = IntStream.range(0, ni).boxed().min(java.util.Comparator.comparingDouble(i -> Math.abs(x[i] - position))).orElseThrow();
-                sum += u[((middle + nearest) * nj + nj / 2) * 3 + 2] / 2.0;
-            }
-            int center = IntStream.range(0, ni).boxed().min(java.util.Comparator.comparingDouble(i -> Math.abs(x[i]))).orElseThrow();
-            return u[((middle + center) * nj + nj / 2) * 3 + 2] - sum;
+            // Die Verschiebungen zählen schon ab den Auflagern
+            return u[((middle + nearest(refine(structure.x()), 0.0)) * nj + nj / 2) * 3 + 2];
         }
         double largest = 0.0;
         for (int q = middle * nj; q < (middle + ni) * nj; q++) {

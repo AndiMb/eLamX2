@@ -204,6 +204,46 @@ public class SandwichCalculatorTest {
         assertFalse(result.getReserves().containsKey(Check.BUCKLING));
     }
 
+    /** Bild und Legende zeigten die Verschiebung ab den Ecken der Probe, nicht ab den Auflagern. */
+    @Test
+    public void bendingSpecimenRestsOnItsSupports() {
+        input.setStructure(Structure.BENDING);
+        input.set(Quantity.WIDTH, 60.0);
+        input.set(Quantity.SUPPORT_SPAN, 400.0);
+        input.set(Quantity.LOAD_SPAN, 200.0);
+        input.set(Quantity.FORCE, 400.0);
+        SandwichResult result = SandwichCalculator.calculate(input, laminate(carbon(), 0.25, 0.0, 45.0), laminate(carbon(), 0.25, 0.0, 90.0));
+        double[] x = result.getX();
+        double[] y = result.getY();
+        int middle = y.length / 2;
+        double deflection = result.getDeflection();
+        assertTrue(deflection < -0.1);
+        double small = 1.0E-9 * Math.abs(deflection);
+        double smallest = 0.0;
+        for (int i = 0; i < x.length; i++) {
+            double w = result.getDisplacement(SandwichResult.MIDDLE, i, middle, 2);
+            smallest = Math.min(smallest, w);
+            if (Math.abs(Math.abs(x[i]) - 200.0) < 1.0E-9) {
+                assertEquals(0.0, w, small);
+            } else if (x[i] == 0.0) {
+                assertEquals(deflection, w, small);
+            } else if (Math.abs(x[i]) > 200.0) {
+                // Der Überstand hebt sich
+                assertTrue(w > 0.0);
+            }
+        }
+        // Mit diesem Wert beschriftet die Legende die Farben
+        assertEquals(deflection, smallest, 0.01 * Math.abs(deflection));
+        // Die Verschiebung ist eine Starrkörperbewegung: An den Auflagern kippt die Probe im Mittel nicht um die x-Achse
+        double tilt = 0.0;
+        for (int i = 0; i < x.length; i++) {
+            if (Math.abs(Math.abs(x[i]) - 200.0) < 1.0E-9) {
+                tilt += result.getDisplacement(SandwichResult.MIDDLE, i, y.length - 1, 2) - result.getDisplacement(SandwichResult.MIDDLE, i, 0, 2);
+            }
+        }
+        assertEquals(0.0, tilt, small);
+    }
+
     /** Beulwert der schubweichen Platte, Knittern und Zellbeulen unter reinem Druck */
     @Test
     public void stabilityOfACompressedPlate() {
