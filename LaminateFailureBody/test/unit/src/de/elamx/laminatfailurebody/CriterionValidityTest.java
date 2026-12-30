@@ -115,8 +115,19 @@ public class CriterionValidityTest {
         checkParameter("LSDYNAChangChang", PACKAGE + "LSDYNA.LSDYNAChangChang.beta", -1.0);
         checkParameter("LSDYNATsaiWu", PACKAGE + "LSDYNA.LSDYNATsaiWu.beta", Double.NaN);
         checkParameter("AutodeskHashin", PACKAGE + "Autodesk.AutodeskHashin.R23", 0.0);
-        DefaultMaterial m = material(1500.0, 900.0, 291.76, 300.0, 5.0144);
-        checkRejected("Puck", m, 0.0, 291.76, 0.0);
+    }
+
+    /**
+     * Puck gilt nicht für Gewebe: Mit p*Yt/S über 1 versagt die Lage quer vor der
+     * Festigkeit. Der Wert liegt auf der sicheren Seite, vorhandene Projekte
+     * rechnen damit und bekommen ihn weiter.
+     */
+    @Test
+    public void puckForFabricsStaysOnTheSafeSide() {
+        DefaultMaterial m = material(600.0, 550.0, 580.0, 540.0, 90.0);
+        double slope = m.getAdditionalValue(de.elamx.laminate.failure.Puck.PSPZ) * 580.0 / 90.0;
+        assertTrue(slope > 1.0);
+        assertEquals(1.0 / (2.0 * slope - 1.0), rf("Puck", m, 0.0, 580.0, 0.0), 1.0e-9);
     }
 
     /** Mit G1c = 0 blieb von der Zugbedingung quer 0/0 übrig, die Matrix versagte nie. */

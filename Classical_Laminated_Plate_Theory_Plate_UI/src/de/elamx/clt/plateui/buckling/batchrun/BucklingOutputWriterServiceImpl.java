@@ -26,6 +26,7 @@
 package de.elamx.clt.plateui.buckling.batchrun;
 
 import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
@@ -97,7 +98,8 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         out.println();
         if (!Double.isNaN(result.getRefinementChange())) {
             out.println("Accuracy (the error is at least this large):");
-            out.printf(lo,"  %d x %d terms: critical load %.2f %% lower%n", result.getRefinedM(), result.getRefinedN(), 100.0 * result.getRefinementChange());
+            out.printf(lo,"  %d x %d terms%s: critical load %.2f %% lower%n", result.getRefinedM(), result.getRefinedN(),
+                    result.getRefinedAnsatz() == ((BucklingInput) result.getInput()).getAnsatz() ? "" : " (Legendre polynomials)", 100.0 * result.getRefinementChange());
             out.println();
         }
         if (result.isInaccurate()) {
@@ -118,6 +120,10 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         String lower = result.getRefinementChange() > 0.0
                 ? String.format(Locale.ENGLISH, "at least %.1f %% lower", 100.0 * result.getRefinementChange())
                 : String.format(Locale.ENGLISH, "at most %.4E times the given load", result.getRefinedEigenValue());
+        if (((BucklingInput) result.getInput()).getAnsatz() == Ansatz.BEAM) {
+            return "Beam mode shapes are too inaccurate here, the critical load is not reliable. The true value is " + lower
+                    + ". Use Legendre polynomials (<ansatz>LEGENDRE</ansatz>).";
+        }
         return "Too few terms, the critical load is not reliable. The true value is " + lower + ". Increase the number of terms.";
     }
 }
