@@ -50,7 +50,7 @@ A documentation of the theory and usage of eLamX² can be found in the [wiki](ht
 The update center of eLamX² loads its packages from the latest GitHub release. The CI builds them with `ant update-center` for every tag `v*`. The catalog with the address and the SHA-512 checksum of each package is attached to the release itself, the packages (one NBM file per module) to the pre-release `updates-<version>`, so that they do not hide the downloads. eLamX² does not install a package that does not match its checksum.
 
 - A module is only offered as an update if its `OpenIDE-Module-Specification-Version` was raised.
-- A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `Draping_UI` and `Sandwich_UI`; add further new modules there.
+- A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `Draping_UI`, `Joints_UI`, `Profile_UI` and `Sandwich_UI`; add further new modules there.
 - If a module uses something new in another module, raise the `specification-version` of that dependency in `nbproject/project.xml`. Otherwise eLamX² may combine an updated module with an old one.
 - All outputs name the version of the module `Core`, so raise it with every release. The branding belongs to no module and keeps its old state after an update; only the title of the splash screen window still shows it.
 - If the installation folder is write-protected, updates go to the user folder and stay there when a newer version is installed. eLamX² then loads the newer JAR of each module, but `InstalledFileLocator` prefers the user folder. Look for native libraries next to the module, therefore, as `NativeKernel` does.
