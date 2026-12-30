@@ -33,7 +33,7 @@ The [wiki](https://github.com/AndiMb/eLamX2/wiki) explains the theory and the li
 | `couponexample1.elamx` | basis values of test series, ply thickness |
 | `sandwichexample1.elamx` | compressed sandwich plate and four-point bending test |
 
-eLamX² up to 3.3 opens projects with a second failure criterion or a load level, but only applies the first criterion at full load. Its reserve factor can then be too large.
+eLamX² up to 3.3 opens projects with a second failure criterion or a load level, but only applies the first criterion at full load. Its reserve factor can then be too large. Saving a project there deletes the inputs of the new functions, except test series and material values.
 
 ## eLamX Web
 
