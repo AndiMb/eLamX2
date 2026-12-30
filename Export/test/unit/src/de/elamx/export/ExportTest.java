@@ -35,6 +35,9 @@ import de.elamx.export.Ansys.AnsysExport;
 import de.elamx.export.Ansys.AnsysExportOptions;
 import de.elamx.export.Nastran.NastranCardCreator;
 import de.elamx.export.Nastran.NastranExport;
+import de.elamx.export.lsdyna.LS_Dyna_Mat22_Writer;
+import de.elamx.export.lsdyna.LS_Dyna_Mat54_55_Writer;
+import de.elamx.export.lsdyna.LS_Dyna_Mat58_Writer;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
@@ -186,6 +189,55 @@ public class ExportTest {
             } else {
                 assertTrue(text, text.contains("! WARNING"));
             }
+        }
+    }
+
+    private static Laminat createLaminateWithStrengths() {
+        Laminat laminate = new Laminat("1", "Laminat", false);
+        DefaultMaterial cfk = new DefaultMaterial("2", "CFK", 141000.0, 9340.0, 0.35, 4500.0, 1.7E-9, false);
+        cfk.setRParTen(1900.0);
+        cfk.setRParCom(1250.0);
+        cfk.setRNorTen(62.0);
+        cfk.setRNorCom(210.0);
+        cfk.setRShear(95.0);
+        cfk.setBetaPar(0.01);
+        cfk.setBetaNor(0.5);
+        laminate.addLayer(new DataLayer("L", "Lage", cfk, 0.0, 0.125));
+        return laminate;
+    }
+
+    /** Abaqus Analysis User's Guide 22.2.3: Druckwerte müssen negativ sein. */
+    @Test
+    public void abaqusExpectsNegativeCompressiveStrengths() {
+        AbaqusExport abaqus = new AbaqusExport(createLaminateWithStrengths());
+        abaqus.getOptions().setStrength(true);
+        String text = abaqus.exportMaterials();
+        assertTrue(text, text.contains("*FAIL STRESS\n1900.0, -1250.0, 62.0, -210.0, 95.0\n"));
+    }
+
+    /** MP kennt BETX und BETY (coefficient of diffusion expansion); FC erwartet Druckwerte negativ. */
+    @Test
+    public void ansysKnowsTheLabels() {
+        AnsysExport ansys = new AnsysExport(createLaminateWithStrengths());
+        ansys.getOptions().setHygrothermal(true);
+        ansys.getOptions().setStrength(true);
+        String text = ansys.exportMaterials();
+        assertTrue(text, text.contains("MP, BETX,1,0.01\n") && text.contains("MP, BETY,1,0.5\n"));
+        assertTrue(text, text.contains("XCMP, -1250.0\n") && text.contains("YCMP, -210.0\n"));
+        Matcher labels = Pattern.compile("MP, (\\w+),").matcher(text);
+        while (labels.find()) {
+            assertTrue(labels.group(1), List.of("EX", "EY", "PRXY", "GXY", "GXZ", "GYZ", "BETX", "BETY", "CTEX", "CTEY", "DENS").contains(labels.group(1)));
+        }
+    }
+
+    @Test
+    public void keywordsOfLSDynaHaveNoSpaces() {
+        Laminat laminate = createLaminateWithStrengths();
+        String text = new LS_Dyna_Mat22_Writer(laminate, 1.0, 1.0, 1.0).exportMaterials();
+        assertTrue(text, text.startsWith("*MAT_COMPOSITE_DAMAGE\n"));
+        text += new LS_Dyna_Mat54_55_Writer(laminate, 1.0, 1.0, 1.0, "54").exportMaterials() + new LS_Dyna_Mat58_Writer(laminate, 1.0, 1.0, 1.0).exportMaterials();
+        for (String line : text.split("\n")) {
+            assertTrue(line, !line.startsWith("*") || line.matches("\\*[A-Z_]+"));
         }
     }
 }
