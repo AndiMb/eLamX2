@@ -11,6 +11,30 @@ eLamX is an OpenSource, Java-written composite calculator, which is being develo
 
 You can download the latest release [here](https://github.com/AndiMb/eLamX2/releases).
 
+## What eLamX² calculates
+
+- **Laminate:** ABD matrix, engineering constants, stresses, strains and reserve factors of each layer with two failure criteria at their own load levels, interlaminar shear from transverse forces, last ply failure
+- **Plates:** buckling, natural frequencies and deflection with stiffeners and cutouts, sandwich structures with finite elements
+- **Holes and joints:** stresses around holes, notched strength (Whitney/Nuismer), bolted joints, bonded joints
+- **Beams and tubes:** thin-walled profiles with column and local buckling, pressure vessels, tubes under axial force, bending, torsion and pressure with buckling
+- **Manufacturing:** spring-in and corner unfolding, draping, ply thickness from the fibre areal weight
+- **Materials:** micromechanics, material database, A- and B-basis values of test series
+- **Optimization** of the stacking sequence, batch mode and export to finite element programs
+
+The [wiki](https://github.com/AndiMb/eLamX2/wiki) explains the theory and the limits of each calculation. The folder `Example_Files` contains a project for many of them:
+
+| File | Content |
+|---|---|
+| `strengthexample1.elamx` | two failure criteria, interlaminar shear, corner unfolding |
+| `notchexample1.elamx` | notched strength |
+| `boltedjointexample1.elamx`, `bondedjointexample1.elamx` | joints |
+| `profileexample1.elamx` | I section and hat section |
+| `tubeexample1.elamx` | tubes under axial force, bending, torsion and external pressure |
+| `couponexample1.elamx` | basis values of test series, ply thickness |
+| `sandwichexample1.elamx` | compressed sandwich plate and four-point bending test |
+
+eLamX² up to 3.3 opens projects with a second failure criterion or a load level, but only applies the first criterion at full load. Its reserve factor can then be too large.
+
 ## eLamX Web
 
 [eLamX Web](https://github.com/AndiMb/eLamX) is a separate program, rewritten from scratch, for browser, phone and desktop. It reads and writes the same project files (`.elamx`).
@@ -32,9 +56,10 @@ The module `Sandwich` calls a finite element kernel written in Rust (`Sandwich/k
 - `cargo test --release` in `Sandwich/kernel` compares the kernel with analytical solutions.
 - The CI builds the kernel for Windows, Linux and macOS and passes `-Dkernel.prebuilt=true`, so that Ant uses these files from `Sandwich/release/modules/lib`.
 - `Example_Files/sandwichexample1.elamx` contains a compressed plate and a four-point bending test.
-- `notchexample1.elamx`, `boltedjointexample1.elamx`, `bondedjointexample1.elamx` and `profileexample1.elamx` in the same folder show the notched strength, the joints and the profiles.
-- `strengthexample1.elamx` checks two failure criteria at different load levels, the interlaminar shear under a transverse force and the opening of a corner. `tubeexample1.elamx` shows tubes under axial force, bending, torsion and external pressure, `couponexample1.elamx` the basis values of test series.
-- eLamX² up to 3.3 opens projects with these inputs but ignores them: It only applies the first failure criterion at full load, so its reserve factor can be too large.
+
+### Reference values for the buckling of tubes
+
+`TubeReferenceTest` compares the buckling loads of tubes with `tubes.csv`. These 30 cases, 20 of them random, come from `ring_elements.py` in `Classical_Laminated_Plate_Theory_PressureVessel/test/ringelements`, an independent calculation with ring elements. The script needs Python with NumPy and SciPy and runs for about two minutes. The build does not need it.
 
 ### Conventions
 
