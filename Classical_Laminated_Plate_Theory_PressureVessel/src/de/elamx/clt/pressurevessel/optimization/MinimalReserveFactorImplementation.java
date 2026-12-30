@@ -30,6 +30,7 @@ import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
+import de.elamx.clt.pressurevessel.Tube;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.Laminat;
@@ -62,6 +63,9 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
         }
         
         input.checkInput(clt_lam.getTges());
+        if (input.getTube().isUsed()) {
+            return Tube.calc(clt_lam, input).reserveFactor();
+        }
         Loads loads = input.getLoad(clt_lam.getTges());
 
         CLT_Calculator.determineValues(clt_lam, loads, input.getStrains(), input.isUseStrains());
