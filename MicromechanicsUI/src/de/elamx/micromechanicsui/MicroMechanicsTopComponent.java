@@ -38,6 +38,7 @@ import de.elamx.utilities.AutoRowHeightTable;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.font.TextAttribute;
@@ -181,7 +182,10 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
         ply.setBorder(BorderFactory.createTitledBorder(PlyInput.text("title")));
         ply.add(new PlyThicknessPanel(plyInput, 230), BorderLayout.CENTER);
         ply.add(buttons, BorderLayout.SOUTH);
-        add(ControlColumn.create(rightPanel, ply), BorderLayout.LINE_END);
+        // Alle Felder gleich breit; die Tabelle zeigt alle Modelle
+        remove(rightPanel);
+        mmModelPanel.setPreferredSize(new Dimension(100, 200));
+        add(ControlColumn.create(jPanel1, jPanel2, mmModelPanel, ply), BorderLayout.LINE_END);
         updateDensities();
         thickness.setEnabled(plyInput.isUsable());
         phi.setEnabled(plyInput.isUsable());

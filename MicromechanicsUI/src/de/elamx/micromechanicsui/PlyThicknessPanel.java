@@ -60,6 +60,7 @@ final class PlyThicknessPanel extends JPanel {
         form = new InputForm<>(PlyThicknessPanel.class, input, PlyQuantity.class);
         JComboBox<Boolean> mode = InputForm.choice(new Boolean[]{false, true}, input.isFromPhi(), phi -> text("mode." + phi), input::setFromPhi);
         form.add(PlyQuantity.AREAL_WEIGHT).add("mode", mode).add(PlyQuantity.RESIN_CONTENT, PlyQuantity.PHI, PlyQuantity.FIBRE_DENSITY, PlyQuantity.MATRIX_DENSITY).arranged();
+        mode.setPreferredSize(new Dimension(155, mode.getPreferredSize().height));
         FormPanel result = new FormPanel();
         thickness.setName("thickness");
         result.addWideRow(fraction, fractionValue);
@@ -80,7 +81,7 @@ final class PlyThicknessPanel extends JPanel {
         form.setUsed(PlyQuantity.RESIN_CONTENT, !phi);
         fraction.setText(text(phi ? "resin" : "phi"));
         fractionValue.setText(ply == null ? " " : format(GlobalProperties.FORMAT_PERCENT, 100.0 * (phi ? ply.resinContent() : ply.phi()), "%"));
-        thickness.setText(ply == null ? " " : format(GlobalProperties.FORMAT_THICKNESS, ply.thickness(), "mm"));
+        thickness.setText(ply == null ? " " : format(GlobalProperties.FORMAT_DOUBLE, ply.thickness(), "mm"));
         density.setText(ply == null ? " " : format(GlobalProperties.FORMAT_DENSITY, ply.density(), "t/mm³"));
         notes.show(input.getNotes());
         revalidate();
