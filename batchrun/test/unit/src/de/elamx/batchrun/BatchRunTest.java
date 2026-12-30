@@ -152,14 +152,16 @@ public class BatchRunTest {
         assertTrue(hdf5.contains("core_shear"));
     }
 
-    /** Je Beispiel zwei Berechnungen am ersten Laminat, mit allen Zwischengrößen */
+    /** Je Beispiel zwei Berechnungen, mit allen Zwischengrößen */
     @Test
     public void calculatesJointsProfilesAndNotches() throws Exception {
         String[][] examples = {
             {"notchexample1.elamx", "NOTCHED STRENGTH", "notch.sigma_n", "notched strength"},
             {"boltedjointexample1.elamx", "BOLTED JOINT", "bolt.flexibility", "bolted joint"},
             {"bondedjointexample1.elamx", "BONDED JOINT", "bond.tau_max", "bonded joint"},
-            {"profileexample1.elamx", "PROFILE", "profile.p_column", "profile"}};
+            {"profileexample1.elamx", "PROFILE", "profile.p_column", "profile"},
+            {"couponexample1.elamx", "TEST DATA EVALUATION", "coupon.b_basis", "coupon tests"},
+            {"strengthexample1.elamx", "CORNER UNFOLDING", "corner.e_theta", "corner unfolding"}};
         for (String[] example : examples) {
             resetExits();
             String text = runExample(example[0], "-haus.h5");
@@ -168,6 +170,26 @@ public class BatchRunTest {
             String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
             assertTrue(example[0], hdf5.contains(example[2]) && hdf5.contains(example[3]));
             assertEquals("", errors.toString());
+        }
+    }
+
+    @Test
+    public void strengthWithTwoCriteriaAndTransverseForce() throws Exception {
+        String text = runExample("strengthexample1.elamx", "-haus.h5");
+        assertEquals(3, count(text, "*STRENGTH*"));
+        assertEquals(1, count(text, "*INTERLAMINAR SHEAR*"));
+        assertEquals(1, count(text, "  ilss.tau_xz ["));
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        assertTrue(hdf5.contains("strength.rf_min") && hdf5.contains("ilss.rf"));
+        assertEquals("", errors.toString());
+    }
+
+    /** Ohne die neuen Eingaben erscheint nichts davon. */
+    @Test
+    public void ordinaryProjectsHaveNoExtendedOutput() throws Exception {
+        String text = runExample("batchexample1.elamx");
+        for (String part : new String[]{"*STRENGTH*", "INTERLAMINAR", "UNFOLDING", "Crit. 2", "R13"}) {
+            assertEquals(part, 0, count(text, part));
         }
     }
 
