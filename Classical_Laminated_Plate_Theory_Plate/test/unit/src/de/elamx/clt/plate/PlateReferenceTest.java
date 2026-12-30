@@ -30,6 +30,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plate.Stiffener.Properties.DefaultStiffenerProperties;
+import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.laminate.DefaultMaterial;
 import org.junit.Test;
@@ -84,16 +87,45 @@ public class PlateReferenceTest {
         assertEquals(expected, result.getSmallestPositiveEigenValue(), 1e-9 * expected);
     }
 
-    /** Mit doppelt so vielen Termen nachgerechnet: gleich dem vollen Lösen, null bei einer exakten Lösung. */
+    /**
+     * Balken-Eigenformen konvergieren mit D16 und D26 so langsam, dass die
+     * doppelte Termzahl nur 4 % Änderung zeigt, wo das Ergebnis 13 % zu hoch ist.
+     */
+    @Test
+    public void beamFunctionsAreComparedWithLegendrePolynomials() {
+        BucklingInput input = new BucklingInput(500.0, 500.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), SS, SS, 10, 10);
+        BucklingResult result = Buckling.calcWithAccuracy(TestLaminates.carbon(false, 1.0, 45.0), input);
+        assertTrue("" + result.getRefinementChange(), result.isInaccurate());
+        assertTrue("" + result.getRefinementChange(), result.getRefinementChange() > 0.1);
+        assertEquals(Ansatz.BEAM, input.getAnsatz());
+        assertEquals(10, input.getM());
+        // Verglichen wird mit denselben Steifen
+        input.addStiffenerProperty(new DefaultStiffenerProperties("s", StiffenerProperties.X_DIRECTION, 50.0, 70000.0, 30.0, 27000.0, 10.0, 0.0, 20.0, 2.7e-9));
+        input.setStiffenerLoad(true);
+        result = Buckling.calcWithAccuracy(TestLaminates.carbon(false, 1.0, 45.0), input);
+        BucklingInput legendre = (BucklingInput) input.copy();
+        legendre.setAnsatz(Ansatz.LEGENDRE);
+        legendre.setM(20);
+        legendre.setN(20);
+        double expected = Buckling.calc(TestLaminates.carbon(false, 1.0, 45.0), legendre).getSmallestPositiveEigenValue();
+        assertEquals(expected, result.getRefinedEigenValue(), 1e-7 * expected);
+        // SF-FF lässt sich ohne Verformung bewegen, das geht nur mit Balken-Eigenformen
+        result = Buckling.calcWithAccuracy(TestLaminates.carbon(false, 1.0, 45.0), new BucklingInput(500.0, 500.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), 5, 3, 10, 10));
+        assertEquals(20, result.getRefinedM());
+    }
+
+    /** Nachgerechnet: gleich dem vollen Lösen mit dem besseren Ansatz, null bei einer exakten Lösung. */
     @Test
     public void accuracyOfTheBucklingLoad() {
         CLT_Laminate angle = TestLaminates.carbon(false, 2.0, 45.0);
         for (double[] load : new double[][]{{-1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {1.0, -0.5, 0.3}}) {
             for (int bc : new int[]{SS, CC, CF}) {
                 BucklingResult result = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, load[0], load[1], load[2], new StandardDMatrixServiceImpl(), bc, SS, 4, 5));
-                double expected = Buckling.calc(angle, new BucklingInput(500.0, 400.0, load[0], load[1], load[2], new StandardDMatrixServiceImpl(), bc, SS, 8, 10)).getSmallestPositiveEigenValue();
-                assertEquals(8, result.getRefinedM());
-                assertEquals(10, result.getRefinedN());
+                BucklingInput legendre = new BucklingInput(500.0, 400.0, load[0], load[1], load[2], new StandardDMatrixServiceImpl(), bc, SS, 20, 20);
+                legendre.setAnsatz(Ansatz.LEGENDRE);
+                double expected = Buckling.calc(angle, legendre).getSmallestPositiveEigenValue();
+                assertEquals(20, result.getRefinedM());
+                assertEquals(20, result.getRefinedN());
                 assertEquals(expected, result.getRefinedEigenValue(), 1e-7 * expected);
                 assertEquals(1.0 - expected / result.getSmallestPositiveEigenValue(), result.getRefinementChange(), 1e-7);
                 assertTrue(result.getRefinementChange() > 0.001);
@@ -113,12 +145,15 @@ public class PlateReferenceTest {
         for (int bc = 0; bc < 6; bc++) {
             int terms = bc == 4 ? 20 : 40;
             BucklingResult x = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), bc, SS, 20, 2));
-            assertEquals(terms, x.getRefinedM());
-            assertEquals(4, x.getRefinedN());
+            assertTrue(x.getRefinedEigenValue() <= doubled(angle, bc, SS, terms, 4));
             BucklingResult y = Buckling.calcWithAccuracy(angle, new BucklingInput(500.0, 400.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), SS, bc, 2, 20));
-            assertEquals(4, y.getRefinedM());
-            assertEquals(terms, y.getRefinedN());
+            assertTrue(y.getRefinedEigenValue() <= doubled(angle, SS, bc, 4, terms));
         }
+    }
+
+    private static double doubled(CLT_Laminate laminate, int bcx, int bcy, int m, int n) {
+        BucklingInput input = new BucklingInput(500.0, 400.0, -1.0, 0.0, 0.0, new StandardDMatrixServiceImpl(), bcx, bcy, m, n);
+        return Buckling.calcSmallestPositiveEigenValue(laminate, input) * (1.0 + 1e-9);
     }
 
     /** Eigenkreisfrequenzen mal a^2*sqrt(rho*t/D) nach Leissa für die quadratische Platte. */

@@ -26,6 +26,7 @@
 package de.elamx.clt.plate;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 
 /**
  *
@@ -41,6 +42,7 @@ public class BucklingResult extends Result{
     private double       refinedEigenValue = Double.NaN;
     private int          refinedM;
     private int          refinedN;
+    private Ansatz       refinedAnsatz;
     private double[]     eigenvalues_;
     private double[][][] eigenvectors_;
     
@@ -66,7 +68,7 @@ public class BucklingResult extends Result{
     
     /**
      * Kleinster positiver Eigenwert mit {@link #getRefinedM} x {@link #getRefinedN}
-     * statt der eingegebenen Terme. Der Ritz-Ansatz nähert sich dem wahren Wert
+     * Termen und {@link #getRefinedAnsatz} statt der Eingaben. Der Ritz-Ansatz nähert sich dem wahren Wert
      * von oben, dieser Wert ist also der bessere, aber noch nicht der wahre.
      *
      * @return NaN, wenn er nicht berechnet wurde
@@ -83,14 +85,20 @@ public class BucklingResult extends Result{
         return refinedN;
     }
 
-    void setRefinedEigenValue(double refinedEigenValue, int m, int n) {
+    /** Kann bei Balken-Eigenformen ein anderer sein als in den Eingaben. */
+    public Ansatz getRefinedAnsatz() {
+        return refinedAnsatz;
+    }
+
+    void setRefinedEigenValue(double refinedEigenValue, int m, int n, Ansatz ansatz) {
         this.refinedEigenValue = refinedEigenValue;
         refinedM = m;
         refinedN = n;
+        refinedAnsatz = ansatz;
     }
 
     /**
-     * Anteil, um den die Beullast mit den zusätzlichen Termen sinkt. Der Fehler
+     * Anteil, um den die Beullast bei der Nachrechnung sinkt. Der Fehler
      * des Ergebnisses ist mindestens so groß.
      *
      * @return NaN, wenn er nicht bekannt ist
@@ -103,7 +111,7 @@ public class BucklingResult extends Result{
     }
 
     /**
-     * Die Terme reichen nicht: Mit mehr Termen sinkt die Beullast um mehr als 5 %
+     * Die Terme reichen nicht: Bei der Nachrechnung sinkt die Beullast um mehr als 5 %
      * oder die Platte beult überhaupt erst.
      */
     public boolean isInaccurate() {
