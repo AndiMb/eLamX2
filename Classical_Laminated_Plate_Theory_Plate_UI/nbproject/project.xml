@@ -190,6 +190,8 @@
                 <package>de.elamx.clt.plateui</package>
                 <package>de.elamx.clt.plateui.buckling</package>
                 <package>de.elamx.clt.plateui.buckling.batchrun</package>
+                <package>de.elamx.clt.plateui.deformation</package>
+                <package>de.elamx.clt.plateui.vibration</package>
                 <package>de.elamx.clt.plateui.stiffenerui</package>
             </public-packages>
         </data>
