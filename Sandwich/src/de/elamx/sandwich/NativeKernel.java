@@ -36,6 +36,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.VarHandle;
 import java.net.URI;
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -115,7 +116,7 @@ final class NativeKernel {
      */
     static File findNextTo(URL module, String name) {
         String address = module.toExternalForm().replaceFirst("^jar:", "").replaceFirst("!/$", "");
-        File file = new File(new File(URI.create(address)).getParentFile(), "lib/" + name);
+        File file = new File(Path.of(URI.create(address)).toFile().getParentFile(), "lib/" + name);
         return file.isFile() ? file : null;
     }
 

@@ -25,6 +25,7 @@
  */
 package de.elamx.sandwich;
 
+import org.junit.Assume;
 import java.io.File;
 import java.net.URI;
 import java.net.URL;
@@ -50,5 +51,12 @@ public class NativeKernelTest {
         assertTrue(library.createNewFile());
         assertEquals(library, NativeKernel.findNextTo(jar, "windows-x64/kern.dll"));
         assertEquals(library, NativeKernel.findNextTo(URI.create("jar:" + jar + "!/").toURL(), "windows-x64/kern.dll"));
+    }
+
+    /** Bei einer Installation auf einem Netzlaufwerk nennt NetBeans den Rechner in der Adresse. */
+    @Test
+    public void acceptsModulesOnNetworkDrives() throws Exception {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows"));
+        assertNull(NativeKernel.findNextTo(URI.create("jar:file://localhost/fehlt/modules/de-elamx-sandwich.jar!/").toURL(), "fehlt.dll"));
     }
 }
