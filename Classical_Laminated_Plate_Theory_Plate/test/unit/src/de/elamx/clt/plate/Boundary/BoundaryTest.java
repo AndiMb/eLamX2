@@ -41,6 +41,7 @@ public class BoundaryTest {
 
     private static final double A = 250.0;
     private static final int TERMS = 20;
+    private static final int STEPS = 5000;
 
     private static Boundary[] boundaries() {
         return new Boundary[]{new Boundary_SS_200(A, TERMS), new Boundary_CC_200(A, TERMS), new Boundary_CF_200(A, TERMS),
@@ -65,33 +66,42 @@ public class BoundaryTest {
         }
     }
 
-    /** Legendre-Polynome auf einem Abschnitt, mit einer inneren Grenze und mit schmalen Randabschnitten. */
+    /** Legendre-Polynome allein, mit Funktionen an einer oder zwei Stellen und an den Rändern. */
     @Test
     public void legendreMatchesItsIntegrals() {
-        double[][] sections = {{}, {0.3}, {0.02, 0.98}};
+        double[][] nodes = {{}, {0.3}, {0.2, 0.8}, {}};
+        int m = 14;
         for (int bc = 0; bc < 6; bc++) {
-            for (double[] interior : sections) {
-                Boundary b = new Boundary_Legendre(A, 9, bc, interior, interior.length == 2);
-                for (int i = 0; i < 9; i++) {
+            for (int variant = 0; variant < nodes.length; variant++) {
+                Boundary b = new Boundary_Legendre(A, m, bc, nodes[variant], variant == 3 ? 5 : Boundary_Legendre.NO_EDGES);
+                // Auf den schmalen Randfunktionen ist die Vergleichsrechnung gröber
+                double tolerance = variant == 3 ? 1e-5 : 1e-7;
+                double[][][] f = new double[3][m][];
+                for (int i = 0; i < m; i++) {
                     int term = i;
-                    String name = "Randbedingung " + bc + ", " + interior.length + " Grenzen, Term " + (i + 1);
-                    check(name, gauss(x -> b.wx(term, x)), b.IX(i), 1e-7 * Math.sqrt(A * b.IXX(i, i)));
+                    f[0][i] = values(x -> b.wx(term, x));
+                    f[1][i] = values(x -> b.wdx(term, x));
+                    f[2][i] = values(x -> b.wdx2(term, x));
+                }
+                double[] one = values(x -> 1.0);
+                for (int i = 0; i < m; i++) {
+                    String name = "Randbedingung " + bc + ", Variante " + variant + ", Term " + (i + 1);
+                    check(name, gauss(f[0][i], one), b.IX(i), tolerance * Math.sqrt(A * b.IXX(i, i)));
                     check(name, b.IX(i), b.IX(i, A, 0.0), 1e-9 * Math.sqrt(A * b.IXX(i, i)));
                     double h = 1e-4 * A;
                     double x = 0.47 * A;
                     check(name, (b.wx(i, x + h) - b.wx(i, x - h)) / 2.0 / h, b.wdx(i, x), 1e-5 * (1e-12 + Math.sqrt(b.IdXdX(i, i))));
                     check(name, (b.wdx(i, x + h) - b.wdx(i, x - h)) / 2.0 / h, b.wdx2(i, x), 1e-5 * (1e-12 + Math.sqrt(b.IdX2dX2(i, i))));
                     check(name, (b.wdx2(i, x + h) - b.wdx2(i, x - h)) / 2.0 / h, b.wdx3(i, x), 1e-4 * (1e-12 + Math.sqrt(b.IdX2dX2(i, i))));
-                    for (int p = 0; p < 9; p++) {
-                        int other = p;
+                    for (int p = 0; p < m; p++) {
                         double scale = Math.sqrt(b.IXX(i, i) * b.IXX(p, p));
-                        check(name, gauss(s -> b.wx(term, s) * b.wx(other, s)), b.IXX(i, p), 1e-7 * scale);
+                        check(name, gauss(f[0][i], f[0][p]), b.IXX(i, p), tolerance * scale);
                         double slope = Math.sqrt(b.IXX(i, i) * b.IdXdX(p, p));
-                        check(name, gauss(s -> b.wx(term, s) * b.wdx(other, s)), b.IXdX(i, p), 1e-7 * slope);
-                        check(name, gauss(s -> b.wdx(term, s) * b.wdx(other, s)), b.IdXdX(i, p), 1e-7 * Math.sqrt(b.IdXdX(i, i) * b.IdXdX(p, p)));
-                        check(name, gauss(s -> b.wx(term, s) * b.wdx2(other, s)), b.IXdX2(i, p), 1e-7 * Math.sqrt(b.IXX(i, i) * b.IdX2dX2(p, p)));
-                        check(name, gauss(s -> b.wdx(term, s) * b.wdx2(other, s)), b.IdXdX2(i, p), 1e-7 * Math.sqrt(b.IdXdX(i, i) * b.IdX2dX2(p, p)));
-                        check(name, gauss(s -> b.wdx2(term, s) * b.wdx2(other, s)), b.IdX2dX2(i, p), 1e-7 * Math.sqrt(b.IdX2dX2(i, i) * b.IdX2dX2(p, p)));
+                        check(name, gauss(f[0][i], f[1][p]), b.IXdX(i, p), tolerance * slope);
+                        check(name, gauss(f[1][i], f[1][p]), b.IdXdX(i, p), tolerance * Math.sqrt(b.IdXdX(i, i) * b.IdXdX(p, p)));
+                        check(name, gauss(f[0][i], f[2][p]), b.IXdX2(i, p), tolerance * Math.sqrt(b.IXX(i, i) * b.IdX2dX2(p, p)));
+                        check(name, gauss(f[1][i], f[2][p]), b.IdXdX2(i, p), tolerance * Math.sqrt(b.IdXdX(i, i) * b.IdX2dX2(p, p)));
+                        check(name, gauss(f[2][i], f[2][p]), b.IdX2dX2(i, p), tolerance * Math.sqrt(b.IdX2dX2(i, i) * b.IdX2dX2(p, p)));
                     }
                     boolean startFree = bc == 3, endFree = bc == 2 || bc == 3 || bc == 5;
                     boolean startClamped = bc == 1 || bc == 2, endClamped = bc == 1 || bc == 4;
@@ -149,15 +159,22 @@ public class BoundaryTest {
         assertEquals(name, expected, actual, tolerance);
     }
 
-    /** Gauß mit zwei Punkten je Schritt. Die zweite Ableitung springt an den Grenzen, dort liegt so kein Punkt. */
-    private static double gauss(DoubleUnaryOperator f) {
-        int steps = 5000;
-        double h = A / steps;
-        double sum = 0.0;
-        for (int i = 0; i < steps; i++) {
-            sum += f.applyAsDouble((i + 0.5 - 0.5 / Math.sqrt(3.0)) * h) + f.applyAsDouble((i + 0.5 + 0.5 / Math.sqrt(3.0)) * h);
+    /** Werte an den Gaußpunkten, zwei je Schritt. Die zweite Ableitung springt an den Grenzen, dort liegt so kein Punkt. */
+    private static double[] values(DoubleUnaryOperator f) {
+        double[] values = new double[2 * STEPS];
+        for (int i = 0; i < STEPS; i++) {
+            values[2 * i] = f.applyAsDouble((i + 0.5 - 0.5 / Math.sqrt(3.0)) * A / STEPS);
+            values[2 * i + 1] = f.applyAsDouble((i + 0.5 + 0.5 / Math.sqrt(3.0)) * A / STEPS);
         }
-        return 0.5 * h * sum;
+        return values;
+    }
+
+    private static double gauss(double[] f, double[] g) {
+        double sum = 0.0;
+        for (int i = 0; i < f.length; i++) {
+            sum += f[i] * g[i];
+        }
+        return 0.5 * A / STEPS * sum;
     }
 
     /** Simpson */

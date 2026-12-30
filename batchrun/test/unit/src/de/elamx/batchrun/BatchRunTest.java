@@ -138,6 +138,23 @@ public class BatchRunTest {
         }
     }
 
+    /** Sinkt die Beullast mit doppelt so vielen Termen um mehr als 5 %, steht eine Warnung in beiden Ausgaben, sonst nicht. */
+    @Test
+    public void warnsAboutTooFewTerms() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        int plates = count(xml, "<buckling ");
+        for (int terms : new int[]{4, 20}) {
+            File input = folder.newFile("eingabe" + terms + ".elamx");
+            String plate = "<n_x>0</n_x><n_y>0</n_y><n_xy>1</n_xy><length>600</length><width>200</width><bcx>0</bcx><bcy>0</bcy><m>" + terms + "</m><n>" + terms + "</n><ansatz>LEGENDRE</ansatz>";
+            Files.writeString(input.toPath(), xml.replaceAll("(?s)(<buckling [^>]*>).*?</n>(.*?</buckling>)", "$1" + plate + "$2"));
+            run("-i" + input, "-oaus.txt", "-haus.h5");
+            String text = Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+            String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+            assertEquals(terms == 4 ? plates : 0, count(text, "WARNING: Too few terms, the critical load is not reliable. The true value is at least "));
+            assertEquals(terms == 4, hdf5.contains("Too few terms"));
+        }
+    }
+
     /** Sandwiches gehören zu keinem Laminat und folgen am Ende. */
     @Test
     public void calculatesSandwiches() throws Exception {

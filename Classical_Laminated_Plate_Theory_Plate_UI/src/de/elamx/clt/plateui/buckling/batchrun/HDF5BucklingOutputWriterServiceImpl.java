@@ -104,6 +104,10 @@ public class HDF5BucklingOutputWriterServiceImpl implements HDF5BucklingOutputWr
 
         hdf5writer.writeCompound(groupName.concat("/critical load"), criticalLoad);
 
+        if (result.isInaccurate()) {
+            hdf5writer.write(groupName.concat("/warning"), BucklingOutputWriterServiceImpl.getWarning(result));
+        }
+
         double[] eigenvalues = result.getEigenvalues_();
         int numberOfEigenvalues = eigenvalues.length;
         hdf5writer.write(groupName.concat("/eigenvalues"), eigenvalues);
