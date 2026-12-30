@@ -40,6 +40,8 @@ public class CouponLoadSaveHook implements LoadSaveHook {
 
     private static final String LIST = "coupontests";
     private static final String ITEM = "coupontest";
+    /** Die Liste ist nicht lesbar und steht da wie getippt; ohne dieses Attribut würde „4.800“ beim Laden still zu 4,8. */
+    private static final String AS_TYPED = "astyped";
 
     @Override
     public void load(Element eLamXElement) {
@@ -53,7 +55,7 @@ public class CouponLoadSaveHook implements LoadSaveHook {
                 data.setModifiedCv(Boolean.parseBoolean(element.getAttribute("modifiedcv")));
                 String values = XmlValues.getText(element, "values");
                 // Eine nicht lesbare Liste bleibt stehen, das Fenster nennt den Fehler
-                data.setText(values == null ? "" : values);
+                data.setText(values == null ? "" : element.hasAttribute(AS_TYPED) ? values : CouponValues.fromFile(values));
                 eLamXLookup.getDefault().add(data);
             }
         }
@@ -75,16 +77,13 @@ public class CouponLoadSaveHook implements LoadSaveHook {
             element.setAttribute("name", data.getName());
             element.setAttribute("unit", data.getUnit());
             element.setAttribute("modifiedcv", Boolean.toString(data.isModifiedCv()));
-            XmlValues.add(doc, element, "values", toFile(data.getText()));
+            try {
+                XmlValues.add(doc, element, "values", CouponValues.toFile(CouponValues.parse(data.getText())));
+            } catch (IllegalArgumentException ex) {
+                XmlValues.add(doc, element, "values", data.getText().strip());
+                element.setAttribute(AS_TYPED, "true");
+            }
             list.appendChild(element);
-        }
-    }
-
-    private static String toFile(String text) {
-        try {
-            return CouponValues.toText(CouponValues.parse(text));
-        } catch (IllegalArgumentException ex) {
-            return text.strip();
         }
     }
 }

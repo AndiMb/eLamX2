@@ -149,6 +149,57 @@ public class CouponTestWindowTest {
         assertEquals(1, eLamXLookup.getDefault().lookupAll(DefaultMaterial.class).size());
     }
 
+    /** In der Projektdatei ist der Punkt immer das Dezimalzeichen, auch wenn jeder Wert drei Nachkommastellen hat. */
+    @Test
+    public void nothingInTheProjectFileIsAmbiguous() throws Exception {
+        String values = "137.412 139.503 150.891";
+        GlobalProperties properties = GlobalProperties.getDefault();
+        boolean before = properties.isUseENUS();
+        try {
+            for (boolean english : new boolean[]{false, true}) {
+                properties.useUSLocale(english);
+                CouponTestData loaded = load(values);
+                assertNull(loaded.getError(), loaded.getError());
+                assertEquals(427.806 / 3.0, loaded.getResult().mean(), 1.0E-10);
+                assertEquals(values, store(loaded).getElementsByTagName("values").item(0).getTextContent());
+                // Nach dem Löschen eines Werts im Fenster bleibt die Liste lesbar
+                loaded.setText(loaded.getText().replaceAll(" \\S+$", " 140"));
+                assertNull(loaded.getError(), loaded.getError());
+
+                // Eine getippte, noch mehrdeutige Liste darf durch Speichern und Laden nicht eindeutig werden
+                CouponTestData typed = new CouponTestData();
+                typed.setText(english ? "4,812 5,133 4,950" : "4.812 5.133 4.950");
+                assertNotNull(typed.getError());
+                eLamXLookup.getDefault().clear();
+                new CouponLoadSaveHook().load(store(typed));
+                CouponTestData again = eLamXLookup.getDefault().lookup(CouponTestData.class);
+                assertEquals(typed.getText(), again.getText());
+                assertEquals(typed.getError(), again.getError());
+            }
+        } finally {
+            properties.useUSLocale(before);
+        }
+    }
+
+    private static CouponTestData load(String values) throws Exception {
+        CouponTestData data = new CouponTestData();
+        data.setText("1.5 2.5 3.5");
+        Element root = store(data);
+        root.getElementsByTagName("values").item(0).setTextContent(values);
+        eLamXLookup.getDefault().clear();
+        new CouponLoadSaveHook().load(root);
+        return eLamXLookup.getDefault().lookup(CouponTestData.class);
+    }
+
+    private static Element store(CouponTestData data) throws Exception {
+        eLamXLookup.getDefault().clear();
+        eLamXLookup.getDefault().add(data);
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = doc.createElement("elamx");
+        new CouponLoadSaveHook().store(doc, root);
+        return root;
+    }
+
     @Test
     public void savesAndLoads() throws Exception {
         DefaultMaterial copy = takeOver(material, "RNorTen", StrengthBasis.B, 0.8).apply();

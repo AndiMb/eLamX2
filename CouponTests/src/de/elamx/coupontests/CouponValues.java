@@ -28,7 +28,9 @@ package de.elamx.coupontests;
 import de.elamx.core.GlobalProperties;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.openide.util.NbBundle;
 
 /** Liest und schreibt die Zahlenliste einer Versuchsreihe. */
@@ -87,18 +89,25 @@ public final class CouponValues {
         return value > 0.0 && Double.isFinite(value);
     }
 
+    /** @return Werte mit Punkt und voller Genauigkeit, durch Leerzeichen getrennt, wie in der Projektdatei */
+    public static String toFile(double[] values) {
+        return Arrays.stream(values).mapToObj(Double::toString).collect(Collectors.joining(" "));
+    }
+
     /**
-     * @return Werte mit Punkt und voller Genauigkeit, durch Leerzeichen getrennt, wie in der Projektdatei. Könnte jeder
-     * Punkt auch Tausender trennen, macht eine angehängte Null („137.412 139.5030“) die Liste bei jeder Spracheinstellung eindeutig.
+     * Liest eine Liste der Projektdatei. Dort ist der Punkt immer das Dezimalzeichen.
+     *
+     * @return dieselben Werte für das Eingabefeld. Eine angehängte Null („137.4120“) sagt auch dort bei jeder Spracheinstellung, dass
+     * der Punkt keine Tausender trennt. Eine nicht lesbare Liste bleibt, wie sie ist.
      */
-    public static String toText(double[] values) {
-        StringBuilder text = new StringBuilder();
-        boolean ambiguous = values.length > 0;
-        for (double value : values) {
-            String number = Double.toString(value);
-            text.append(text.isEmpty() ? "" : " ").append(number);
-            ambiguous &= number.matches(THOUSANDS);
+    public static String fromFile(String text) {
+        List<String> numbers = new ArrayList<>();
+        for (String part : text.strip().split("\\s+")) {
+            if (!part.matches("\\d+(\\.\\d+)?([eE][+-]?\\d+)?")) {
+                return text;
+            }
+            numbers.add(part.matches(THOUSANDS) ? part + "0" : part);
         }
-        return text.append(ambiguous ? "0" : "").toString();
+        return String.join(" ", numbers);
     }
 }

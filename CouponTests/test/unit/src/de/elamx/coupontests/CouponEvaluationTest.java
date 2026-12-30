@@ -159,7 +159,7 @@ public class CouponEvaluationTest {
         for (String text : List.of("1.234,5", "137.4,139.5", "1,2,3", "abc", "0", "-5", "NaN", "1e999", "137.4 MPa", "0x10")) {
             assertThrows(text, IllegalArgumentException.class, () -> CouponValues.parse(text));
         }
-        assertArrayEquals(DATA, CouponValues.parse(CouponValues.toText(DATA)), 0.0);
+        assertArrayEquals(DATA, CouponValues.parse(CouponValues.fromFile(CouponValues.toFile(DATA))), 0.0);
     }
 
     /** „1.000“ kann bei deutschem Format 1 oder 1000 sein, „1,000“ bei englischem. */
@@ -184,8 +184,10 @@ public class CouponEvaluationTest {
                 assertArrayEquals(new double[]{137.412, 139.5}, CouponValues.parse("137#412 139#5".replace('#', other)), 0.0);
                 assertArrayEquals(new double[]{0.125, 1.25}, CouponValues.parse("0#125 1#250".replace('#', other)), 0.0);
                 assertArrayEquals(new double[]{1234.567, 1.0}, CouponValues.parse("1234#567 1#000".replace('#', other)), 0.0);
-                double[] thousandths = {137.412, 139.503, 1.234};
-                assertArrayEquals(thousandths, CouponValues.parse(CouponValues.toText(thousandths)), 0.0);
+                double[] thousandths = {137.412, 139.503, 1.234, 1.234E-9, 1.0E10};
+                assertEquals("137.412 139.503 1.234 1.234E-9 1.0E10", CouponValues.toFile(thousandths));
+                assertArrayEquals(thousandths, CouponValues.parse(CouponValues.fromFile(CouponValues.toFile(thousandths))), 0.0);
+                assertEquals("1,234 x", CouponValues.fromFile("1,234 x"));
             }
         } finally {
             properties.useUSLocale(before);
