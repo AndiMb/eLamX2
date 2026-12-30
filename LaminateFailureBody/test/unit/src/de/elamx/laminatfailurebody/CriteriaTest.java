@@ -109,7 +109,10 @@ public class CriteriaTest {
             if (v[i + 1] == 0.0f && v[i + 2] == 0.0f) {
                 continue; // Mitte der Stirnflächen und leere Vierecke
             }
-            assertEquals(v[i] + " " + v[i + 1] + " " + v[i + 2], 1.0, Criteria.rf(name, m, v[i], v[i + 1], v[i + 2]), 1e-3);
+            // Sind die Formeln für Zug und Druck in Faserrichtung bei 0 verschieden, hat der Körper dort eine Stufe
+            double side = v[i] == 0.0f && Criteria.rf(name, m, 0.0, v[i + 1], v[i + 2]) < 0.999 ? 1e-3 : 0.0;
+            double rf = Math.max(Criteria.rf(name, m, v[i] + side, v[i + 1], v[i + 2]), Criteria.rf(name, m, v[i] - side, v[i + 1], v[i + 2]));
+            assertEquals(v[i] + " " + v[i + 1] + " " + v[i + 2], 1.0, rf, 1e-3);
             checked++;
         }
         assertTrue(checked > 0);

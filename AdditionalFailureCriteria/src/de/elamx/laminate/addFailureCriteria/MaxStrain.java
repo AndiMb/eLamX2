@@ -32,6 +32,8 @@ import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.ReserveFactor;
 import de.elamx.laminate.failure.Strength;
 import de.elamx.mathtools.MatrixTools;
+import de.view3d.scene.Vector3;
+import de.view3d.scene.Mesh;
 import java.util.Set;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
@@ -137,6 +139,40 @@ public class MaxStrain extends Criterion {
         }
 
         return rf;
+    }
+
+    /** Parallelepiped, seine Ebenen sind die Dehnungsgrenzen. */
+    @Override
+    public Mesh getAsMesh(Material material, double quality) {
+        double[] limit = {material.getAdditionalValue(EPS_X), material.getAdditionalValue(EPS_Y), material.getAdditionalValue(GAMMA_XY)};
+        // Dehnung je Spannung; die Zeilen sind die Normalen der Ebenen
+        double[][] S = {
+            {1.0 / material.getEpar(), -material.getNue12() / material.getEpar(), 0.0},
+            {-material.getNue12() / material.getEpar(), 1.0 / material.getEnor(), 0.0},
+            {0.0, 0.0, 1.0 / material.getG()}};
+        double[][] Q = MatrixTools.getInverse(S);
+        double[][] corners = {{1.0, 1.0}, {-1.0, 1.0}, {-1.0, -1.0}, {1.0, -1.0}};
+
+        Vector3[] vertices = new Vector3[6 * 4];
+        Vector3[] normals = new Vector3[vertices.length];
+        for (int face = 0; face < 6; face++) {
+            int axis = face / 2;
+            double sign = face % 2 == 0 ? 1.0 : -1.0;
+            Vector3 normal = new Vector3(sign * S[axis][0], sign * S[axis][1], sign * S[axis][2]).normalize();
+            for (int ii = 0; ii < 4; ii++) {
+                double[] strain = new double[3];
+                strain[axis] = sign * limit[axis];
+                // auf der Gegenseite andersherum, damit der Umlaufsinn von außen gesehen gleich bleibt
+                strain[(axis + 1) % 3] = sign * corners[ii][0] * limit[(axis + 1) % 3];
+                strain[(axis + 2) % 3] = corners[ii][1] * limit[(axis + 2) % 3];
+                double[] stress = MatrixTools.MatVecMult(Q, strain);
+                vertices[4 * face + ii] = new Vector3(stress[0], stress[1], stress[2]);
+                normals[4 * face + ii] = normal;
+            }
+        }
+        Mesh mesh = new Mesh(vertices);
+        mesh.setNormals(normals);
+        return mesh;
     }
 
     private double[][] getTransMat_eps_glo_to_loc(Layer layer) {

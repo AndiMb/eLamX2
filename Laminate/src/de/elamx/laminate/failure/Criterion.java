@@ -25,12 +25,10 @@
  */
 package de.elamx.laminate.failure;
 
-import de.view3d.scene.Vector3;
 import de.view3d.scene.Mesh;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
 import de.elamx.laminate.StressStrainState;
-import de.elamx.mathtools.MatrixTools;
 import java.awt.Color;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -248,126 +246,14 @@ public abstract class Criterion {
         return getDisplayName();
     }
 
+    /**
+     * Versagenskörper als Netz. Kriterien mit einfach beschreibbaren Flächen
+     * erzeugen es selbst, für alle anderen richtet {@link FailureBodyMesh} es
+     * an den Kanten zwischen den Versagensarten aus.
+     *
+     * @param quality Feinheit des Netzes, 1 ist der Vorgabewert
+     */
     public Mesh getAsMesh(Material material, double quality) {
-
-        int numPoints_phi = (int) (quality * 30);         // Anzahl der Punkte in phi-Richtung
-        int numPoints_theta = 2 * numPoints_phi;           // Anzahl der Punkte in theta-Richtung
-
-        double detlaTheta = Math.PI / (numPoints_theta - 1);
-        double deltaPhi = 2.0 * Math.PI / (numPoints_phi - 1);
-        
-        double scaleX = (material.getRParTen() + material.getRParCom()) / 2.0;
-        double scaleYZ = (material.getRNorTen() + material.getRNorCom() + material.getRShear()) / 3.0;
-        double transX = (material.getRParTen() - material.getRParCom()) / 2.0;
-        
-        double nu21 = material.getNue21();
-
-        double temp = 1.0 / (1.0 - material.getNue12() * nu21);
-        
-        double[][] Qlok = new double[3][3];
-
-        Qlok[0][0] = temp * material.getEpar();
-        Qlok[0][1] = temp * material.getEpar() * nu21;
-        Qlok[0][2] = 0.0;
-        Qlok[1][0] = Qlok[0][1];
-        Qlok[1][1] = temp * material.getEnor();
-        Qlok[1][2] = 0.0;
-        Qlok[2][0] = 0.0;
-        Qlok[2][1] = 0.0;
-        Qlok[2][2] = material.getG();
-        
-        double[][] Slok = MatrixTools.getInverse(Qlok);
-
-        double x, y, z;
-        
-        double[][][] punkte = new double[numPoints_theta][numPoints_phi][3];
-
-        for (int iTheta = 0; iTheta < numPoints_theta; iTheta++) {
-            
-            x = Math.cos(iTheta * detlaTheta);
-            temp = Math.sin(iTheta * detlaTheta);
-            
-            x *= scaleX; x += transX;
-            
-            for (int iPhi = 0; iPhi < numPoints_phi; iPhi++) {
-                y = temp * Math.cos(iPhi * deltaPhi);
-                z = temp * Math.sin(iPhi * deltaPhi);
-                
-                y *= scaleYZ;
-                z *= scaleYZ;
-                
-                double[] stress = new double[]{x,y,z};
-                double[] strain = new double[]{0.0,0.0,0.0};
-                
-                for (int ii = 0; ii < 3; ii++){
-                    for (int jj = 0; jj < 3; jj++){
-                        strain[ii] += Slok[ii][jj] * stress[jj];
-                    }
-                }
-                
-                ReserveFactor rf = getCheckedReserveFactor(material, null, new StressStrainState(stress, strain));
-                double dRF = rf.getMinimalReserveFactor();
-                
-                punkte[iTheta][iPhi][0] = x*dRF;
-                punkte[iTheta][iPhi][1] = y*dRF;
-                punkte[iTheta][iPhi][2] = z*dRF;
-            }
-        }
-
-        Vector3[] vertices = new Vector3[numPoints_phi * numPoints_theta * 4];
-        Vector3[] normals = new Vector3[numPoints_phi * numPoints_theta * 4];
-        
-        double[] p1,p2,p3,p4;
-        Vector3 normal;
-
-        for (int i = 0 ; i < numPoints_theta-1; i++){
-            for (int j = 0 ; j < numPoints_phi-1; j++){
-                // 1. Punkt des Quads
-                p1 = punkte[i][j];
-                p2 = punkte[i][j+1];
-                p3 = punkte[i+1][j+1];
-                p4 = punkte[i+1][j];
-
-                vertices[4*(j+i*numPoints_phi)+3] = new Vector3((float)(p1[0]),(float)(p1[1]),(float)(p1[2]));
-                normal = getNormal(p1,p2,p4);
-                normal = normal.normalize();
-                normals[4*(j+i*numPoints_phi)+3] = normal;
-                // 2. Punkt des Quads
-                vertices[4*(j+i*numPoints_phi)+2] = new Vector3((float)(p2[0]),(float)(p2[1]),(float)(p2[2]));
-                normal = getNormal(p2,p3,p1);
-                normal = normal.normalize();
-                normals[4*(j+i*numPoints_phi)+2] = normal;
-                // 3. Punkt des Quads
-                vertices[4*(j+i*numPoints_phi)+1] = new Vector3((float)(p3[0]),(float)(p3[1]),(float)(p3[2]));
-                normal = getNormal(p3,p4,p2);
-                normal = normal.normalize();
-                normals[4*(j+i*numPoints_phi)+1] = normal;
-                // 4. Punkt des Quads
-                vertices[4*(j+i*numPoints_phi)+0] = new Vector3((float)(p4[0]),(float)(p4[1]),(float)(p4[2]));
-                normal = getNormal(p4,p1,p3);
-                normal = normal.normalize();
-                normals[4*(j+i*numPoints_phi)+0] = normal;
-            }
-        }
-
-        Mesh mesh = new Mesh(vertices);
-        mesh.setNormals(normals);
-
-        return mesh;
-    }
-
-    private Vector3 getNormal(double[] p1, double[] p2, double[] p3){
-        double[] xvec = new double[3];
-        double[] yvec = new double[3];
-        double[] zvec = new double[3];
-
-        for (int i = 0; i < xvec.length; i++) xvec[i] = p2[i]-p1[i];
-        for (int i = 0; i < yvec.length; i++) yvec[i] = p3[i]-p1[i];
-
-        zvec[0] = xvec[1]*yvec[2] - xvec[2]*yvec[1];
-        zvec[1] = xvec[2]*yvec[0] - xvec[0]*yvec[2];
-        zvec[2] = xvec[0]*yvec[1] - xvec[1]*yvec[0];
-
-        return new Vector3((float)(-zvec[0]),(float)(-zvec[1]),(float)(-zvec[2]));
+        return new FailureBodyMesh(this, material, quality).create();
     }
 }
