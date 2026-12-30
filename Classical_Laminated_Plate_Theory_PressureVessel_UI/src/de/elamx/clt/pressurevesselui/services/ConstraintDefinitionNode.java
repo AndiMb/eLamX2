@@ -73,7 +73,9 @@ public class ConstraintDefinitionNode extends AbstractNode implements PropertyCh
 
     @Override
     public String getDisplayName() {
-        return NbBundle.getMessage(PressureVesselModuleData.class, "PressureVesselModule.name");
+        String name = NbBundle.getMessage(PressureVesselModuleData.class, "PressureVesselModule.name");
+        // Ohne Länge gibt es hier keine Beulrechnung, das Laminat könnte zu dünn werden
+        return data.getInput().isBucklingUnchecked() ? NbBundle.getMessage(ConstraintDefinitionNode.class, "PressureVesselConstraint.noBuckling", name) : name;
     }
     
     @Override
@@ -112,6 +114,7 @@ public class ConstraintDefinitionNode extends AbstractNode implements PropertyCh
         if (evt.getPropertyName().equals(PressureVesselInput.PROP_PRESSURE) ||
             evt.getPropertyName().equals(PressureVesselInput.PROP_RADIUS)){
             this.firePropertyChange(evt.getPropertyName(), evt.getOldValue(), evt.getNewValue());
+            fireDisplayNameChange(null, getDisplayName());
         }
     }
     

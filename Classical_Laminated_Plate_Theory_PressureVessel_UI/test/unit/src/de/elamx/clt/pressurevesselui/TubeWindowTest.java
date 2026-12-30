@@ -32,6 +32,11 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.pressurevessel.PressureVesselInput;
 import de.elamx.clt.pressurevessel.TubeQuantity;
+import de.elamx.clt.pressurevessel.optimization.MinimalReserveFactorImplementation;
+import de.elamx.clt.pressurevessel.optimization.TubeReserveFactorImplementation;
+import de.elamx.clt.pressurevesselui.services.ConstraintDefintionServiceImpl;
+import de.elamx.clt.pressurevesselui.services.TubeConstraintService;
+import de.elamx.clt.pressurevesselui.services.TubeModuleDataGenerator;
 import de.elamx.core.RawDataExportService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
@@ -55,6 +60,7 @@ import javax.swing.JToggleButton;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Before;
 import org.junit.Test;
+import org.openide.nodes.Node;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -233,5 +239,60 @@ public class TubeWindowTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         assertEquals(unsolved, new TubeBatchRunService().performBatchTasksAndOutput(laminat, new PrintStream(out, true, StandardCharsets.UTF_8), null, ""));
         return out.toString(StandardCharsets.UTF_8);
+    }
+
+    /** Ältere Versionen kennen die Klasse nicht und übergehen die Optimierung. Als Drucktank läse sie niemand richtig. */
+    @Test
+    public void constraintKeepsAllInputs() throws Exception {
+        addLoads();
+        PressureVesselInput input = data.getPressureVesselInput();
+        input.setPressure(-0.5);
+        input.getTube().setEndCaps(false);
+        TubeReserveFactorImplementation constraint = new TubeReserveFactorImplementation(input);
+        Element element = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument().createElement("minimalReserverFactorCalculator");
+        TubeModuleDataGenerator generator = new TubeModuleDataGenerator();
+        generator.store(element.getOwnerDocument(), element, constraint);
+        assertEquals(0, element.getElementsByTagName("pressure").getLength());
+
+        TubeReserveFactorImplementation loaded = (TubeReserveFactorImplementation) generator.load(element);
+        assertEquals(constraint.getHtmlString(), loaded.getHtmlString());
+        assertFalse(loaded.getInput().getTube().isEndCaps());
+        for (TubeQuantity quantity : TubeQuantity.values()) {
+            assertEquals(input.getTube().get(quantity), loaded.getInput().getTube().get(quantity), 0.0);
+        }
+        assertTrue(generator.generateELamXModuleData(laminat, loaded));
+        assertEquals(1000.0, laminat.getLookup().lookup(PressureVesselModuleData.class).getPressureVesselInput().getTube().get(TubeQuantity.LENGTH), 0.0);
+    }
+
+    @Test
+    public void constraintIsEditedInTheProperties() throws Exception {
+        Node node = new TubeConstraintService().getNewNode();
+        TubeReserveFactorImplementation constraint = node.getLookup().lookup(TubeReserveFactorImplementation.class);
+        int found = 0;
+        for (Node.Property<?> property : node.getPropertySets()[0].getProperties()) {
+            assertFalse(property.getDisplayName().contains("InputPanel"));
+            for (TubeQuantity quantity : TubeQuantity.values()) {
+                if (quantity.name().equals(property.getName())) {
+                    @SuppressWarnings("unchecked")
+                    Node.Property<Double> value = (Node.Property<Double>) property;
+                    value.setValue(7.0);
+                    assertEquals(7.0, constraint.getInput().getTube().get(quantity), 0.0);
+                    assertThrows(IllegalArgumentException.class, () -> value.setValue(Double.NaN));
+                    found++;
+                }
+            }
+        }
+        assertEquals(TubeQuantity.values().length, found);
+    }
+
+    /** Die Nebenbedingung für Drucktanks kennt keine Länge und sagt, wenn das Beulen fehlt. */
+    @Test
+    public void vesselConstraintNamesTheMissingBuckling() {
+        Node node = new ConstraintDefintionServiceImpl().getNewNode();
+        PressureVesselInput input = node.getLookup().lookup(MinimalReserveFactorImplementation.class).getInput();
+        input.setPressure(1.0);
+        String name = node.getDisplayName();
+        input.setPressure(-1.0);
+        assertTrue(node.getDisplayName(), node.getDisplayName().startsWith(name + " "));
     }
 }

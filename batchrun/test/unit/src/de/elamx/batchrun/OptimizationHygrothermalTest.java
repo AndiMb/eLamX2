@@ -35,11 +35,15 @@ import de.elamx.clt.calculation.services.MRFC_ModuleDataGeneratorImpl;
 import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.Optimizer;
 import de.elamx.clt.optimization.sda.SequentialDecisionApproach;
+import de.elamx.clt.pressurevessel.PressureVesselInput;
+import de.elamx.clt.pressurevessel.TubeQuantity;
+import de.elamx.clt.pressurevessel.optimization.TubeReserveFactorImplementation;
 import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.Puck;
+import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.BeforeClass;
@@ -84,5 +88,36 @@ public class OptimizationHygrothermalTest {
             assertTrue(new MRFC_ModuleDataGeneratorImpl().generateELamXModuleData(best, constraint));
             assertEquals(ii == 1, best.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
         }
+    }
+
+    /** Unter Außendruck beult das Rohr, lange bevor die Festigkeit erreicht ist. */
+    @Test
+    public void tubeIsOptimizedWithBuckling() {
+        DefaultMaterial material = new DefaultMaterial("m", "M", 141000.0, 9340.0, 0.35, 4500.0, 0.0, false);
+        material.setRParTen(2080.0);
+        material.setRParCom(1250.0);
+        material.setRNorTen(60.0);
+        material.setRNorCom(140.0);
+        material.setRShear(110.0);
+        Criterion puck = Lookups.forPath("elamx/failurecriteria").lookup(Puck.class);
+        PressureVesselInput input = new PressureVesselInput();
+        input.setRadius(100.0);
+        input.setPressure(-0.3);
+        PressureVesselInput withoutLength = input.copy();
+        input.getTube().set(TubeQuantity.LENGTH, 500.0);
+        TubeReserveFactorImplementation tube = new TubeReserveFactorImplementation(input);
+        int[] layers = new int[2];
+        for (int ii = 0; ii < 2; ii++) {
+            MinimalReserveFactorCalculator constraint = ii == 0 ? new de.elamx.clt.pressurevessel.optimization.MinimalReserveFactorImplementation(withoutLength) : tube;
+            Optimizer optimizer = new SequentialDecisionApproach(new OptimizationInput(new double[]{0.0, 45.0, -45.0, 90.0}, 0.125, material, puck,
+                    new ArrayList<>(List.of(constraint)), true));
+            optimizer.optimize(false);
+            Laminat best = optimizer.getResult().getBestLaminate();
+            layers[ii] = best.getAllLayers().size();
+            if (ii == 1) {
+                assertTrue(tube.getMinimalReserveFactor(best) >= 1.0);
+            }
+        }
+        assertTrue(layers[0] + " " + layers[1], layers[1] > layers[0]);
     }
 }

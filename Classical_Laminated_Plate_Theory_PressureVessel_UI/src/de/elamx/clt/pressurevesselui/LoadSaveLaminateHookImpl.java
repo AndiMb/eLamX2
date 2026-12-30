@@ -75,7 +75,7 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         }
     }
 
-    private static PressureVesselInput loadTube(Element element) {
+    public static PressureVesselInput loadTube(Element element) {
         PressureVesselInput input = new PressureVesselInput();
         input.setPressure(XmlValues.getDouble(element, TUBE_PRESSURE_TAG));
         input.setRadius(XmlValues.getDouble(element, TUBE_RADIUS_TAG));
@@ -117,7 +117,7 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         }
     }
     
-    private static void storeTube(Document doc, Element element, PressureVesselInput input) {
+    public static void storeTube(Document doc, Element element, PressureVesselInput input) {
         XmlValues.add(doc, element, TUBE_PRESSURE_TAG, input.getPressure());
         XmlValues.add(doc, element, TUBE_RADIUS_TAG, input.getRadius());
         XmlValues.add(doc, element, TUBE_RADIUSTYPE_TAG, input.getRadiusType());

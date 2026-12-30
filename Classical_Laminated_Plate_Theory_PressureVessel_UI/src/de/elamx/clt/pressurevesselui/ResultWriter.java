@@ -65,6 +65,10 @@ public class ResultWriter {
             default:
             out.printf(lo,"  nxy  = %s%n", NbBundle.getMessage(CLT_PressureVesselTopComponent.class, "CLT_PressureVesselTopComponent.radiusTypeBox.item1"));
         }
+        if (input.isBucklingUnchecked()) {
+            out.println();
+            out.println("Buckling under external pressure is not checked, the length is missing.");
+        }
     }
 
 }

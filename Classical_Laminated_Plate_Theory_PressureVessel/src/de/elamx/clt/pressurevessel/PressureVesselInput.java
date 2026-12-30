@@ -134,6 +134,11 @@ public class PressureVesselInput {
         loads.setN_xy(nxy);
     }
 
+    /** @return ob die Wand Außendruck trägt, das Beulen ohne Länge aber nicht geprüft wird */
+    public boolean isBucklingUnchecked(){
+        return pressure < 0.0 && !tube.isGiven(TubeQuantity.LENGTH);
+    }
+
     private void recalcLoads(double thickness){
         setLoads(load, thickness, 1);
         strains.setKappa_x(0.0);

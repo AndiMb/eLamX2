@@ -112,26 +112,28 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
 
         string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype"));
         string.append(" = ");
-        switch(input.getRadiusType()){
-            case PressureVesselInput.RADIUSTYPE_INNER:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.inner"));
-                break;
-            case PressureVesselInput.RADIUSTYPE_MEAN:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.mean"));
-                break;
-            case PressureVesselInput.RADIUSTYPE_OUTER:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.outer"));
-                break;
-            default:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.mean"));
-        }
+        string.append(getRadiusTypeName(input.getRadiusType()));
         string.append("; ");
 
         string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.pressure"));
         string.append(" = ");
         string.append(df.format(input.getPressure()));
 
+        if (input.isBucklingUnchecked()) {
+            string.append("; <b>");
+            string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.noBuckling"));
+            string.append("</b>");
+        }
+
         return string.toString();
+    }
+
+    static String getRadiusTypeName(int type) {
+        return NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype." + switch (type) {
+            case PressureVesselInput.RADIUSTYPE_INNER -> "inner";
+            case PressureVesselInput.RADIUSTYPE_OUTER -> "outer";
+            default -> "mean";
+        });
     }
 
 }
