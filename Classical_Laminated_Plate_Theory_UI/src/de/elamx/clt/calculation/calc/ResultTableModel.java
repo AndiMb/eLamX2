@@ -48,7 +48,6 @@ public class ResultTableModel extends DefaultTableModel {
     DecimalFormat dfStrains = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
     DecimalFormat dfAngle = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
     DecimalFormat dfThickness = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
-    DecimalFormat dfRF = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
     private static final String CLASS_PREFIX = "ResultTableModel.";
     private CLT_LayerResult[] layerResults;
     private String[] columnNames = null;
@@ -196,7 +195,7 @@ public class ResultTableModel extends DefaultTableModel {
             case 8:
                 return getCriterionText(result.getLayer(), reserveFactor);
             case 9:
-                return dfRF.format(reserveFactor.getMinimalReserveFactor());
+                return GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, reserveFactor.getMinimalReserveFactor());
             case 10:
                 return reserveFactor.getFailureName();
             default:
@@ -209,7 +208,7 @@ public class ResultTableModel extends DefaultTableModel {
         // Nicht berechenbare Ergebnisse stammen von keinem Kriterium
         String name = (reserveFactor.getCriterion() == null ? layer.getCriterion() : reserveFactor.getCriterion()).getDisplayName();
         return reserveFactor.getLevel() == 1.0 ? name
-                : NbBundle.getMessage(ResultTableModel.class, CLASS_PREFIX + "level", name, GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(reserveFactor.getLevel()));
+                : NbBundle.getMessage(ResultTableModel.class, CLASS_PREFIX + "level", name, GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, reserveFactor.getLevel()));
     }
 
     /** @return Index der Lage, zu der die Zeile gehört */

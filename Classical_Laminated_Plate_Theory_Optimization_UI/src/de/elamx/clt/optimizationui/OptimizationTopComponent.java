@@ -82,7 +82,6 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
 
     private NumberFormat thicknessFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_THICKNESS);
     private NumberFormat angleFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_ANGLE);
-    private NumberFormat reserveFactorFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
 
     private final OptimizationModuleData data;
     
@@ -559,7 +558,7 @@ public final class OptimizationTopComponent extends TopComponent implements Prop
         bestLaminateLabel.setText("<html>" + progress.laminate + "</html>");
         // Ohne Last bleibt der größte darstellbare Wert stehen; das Diagramm kann ihn nicht zeichnen
         boolean unlimited = progress.minReserveFactor >= Double.MAX_VALUE;
-        minResFacLabel.setText(reserveFactorFormat.format(unlimited ? Double.POSITIVE_INFINITY : progress.minReserveFactor));
+        minResFacLabel.setText(GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, unlimited ? Double.POSITIVE_INFINITY : progress.minReserveFactor));
         numLayersDataset.getSeries(0).add(progress.constraintEvaluations, progress.numberOfLayers);
         minResFacDataset.getSeries(0).add(progress.constraintEvaluations, unlimited ? null : progress.minReserveFactor);
     }

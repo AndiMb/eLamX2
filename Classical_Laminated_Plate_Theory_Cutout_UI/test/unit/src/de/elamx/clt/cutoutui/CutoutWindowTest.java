@@ -63,6 +63,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JRadioButton;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.jfree.chart.ChartPanel;
@@ -335,5 +336,24 @@ public class CutoutWindowTest {
         Element root = doc.createElement("laminate");
         doc.appendChild(root);
         return root;
+    }
+
+    @Test
+    public void failedCheckNeverLooksFulfilled() throws Exception {
+        CutoutInput input = data.getCutoutInput();
+        EventQueue.invokeAndWait(() -> {
+            input.setNXX(100.0);
+            input.setNYY(0.0);
+            input.setNXY(0.0);
+            input.setMXX(0.0);
+            input.setMYY(0.0);
+            input.setMXY(0.0);
+            input.getNotch().set(NotchQuantity.STRENGTH, 600.0);
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> input.setNXX(100.0 * data.getResult().getNotch().reserveFactor() / 0.9996));
+        calculate();
+        EventQueue.invokeAndWait(() -> assertTrue(find(window, JLabel.class, "NotchResultPanel").stream()
+                .anyMatch(label -> "0.9996".equals(label.getText().replace(',', '.')))));
     }
 }

@@ -26,6 +26,7 @@
 package de.elamx.core;
 
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.HashMap;
 import java.util.Locale;
@@ -127,6 +128,24 @@ public class GlobalProperties{
         return formats.get(format);
     }
     
+    /**
+     * Schreibt einen Wert im eingestellten Format. Reservefaktoren und Eigenwerte
+     * stehen dabei immer auf ihrer Seite der 1, siehe {@link LimitFormat}.
+     */
+    public String format(String format, double value) {
+        return FORMAT_RESERVE_FACTOR.equals(format) || FORMAT_EIGENVALUE.equals(format)
+                ? LimitFormat.format(getFormat(format), value, 1.0) : getFormat(format).format(value);
+    }
+
+    /**
+     * Schreibt eine Auslastung im Format der Reservefaktoren. Die Option
+     * „Abrunden“ gilt für sie nicht, weil eine kleinere Auslastung günstiger ist.
+     */
+    public String formatUtilization(double value) {
+        ELamXDecimalFormat reserve = getFormat(FORMAT_RESERVE_FACTOR);
+        return LimitFormat.format(new DecimalFormat(reserve.toPattern(), reserve.getDecimalFormatSymbols()), value, 1.0);
+    }
+
     public void useUSLocale(boolean use){
         this.useENUS = use;
         Locale locale = getActualLocale();

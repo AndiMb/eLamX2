@@ -29,6 +29,7 @@ import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.Strains;
+import de.elamx.core.LimitFormat;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
 import de.elamx.laminate.Material;
@@ -214,10 +215,10 @@ public class ResultWriter {
         for (int ii = 0; ii < results.length; ii++){
             str = results[ii].getSss_upper().getStress();
             eps = results[ii].getSss_upper().getStrain();
-            out.printf(lo,"  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", (ii+1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_upper().getMinimalReserveFactor());
+            out.printf(lo,"  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", (ii+1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], LimitFormat.forText(results[ii].getRr_upper().getMinimalReserveFactor()));
             str = results[ii].getSss_lower().getStress();
             eps = results[ii].getSss_lower().getStrain();
-            out.printf(lo,"                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_lower().getMinimalReserveFactor());
+            out.printf(lo,"                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], LimitFormat.forText(results[ii].getRr_lower().getMinimalReserveFactor()));
         }
 
         // PrintWriter meldet Schreibfehler nur auf Nachfrage; checkError leert auch den Puffer.

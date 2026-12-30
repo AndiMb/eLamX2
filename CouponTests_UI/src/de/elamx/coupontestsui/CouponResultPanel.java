@@ -27,6 +27,7 @@ package de.elamx.coupontestsui;
 
 import de.elamx.core.FormPanel;
 import de.elamx.core.GlobalProperties;
+import de.elamx.core.LimitFormat;
 import de.elamx.core.NotesLabel;
 import de.elamx.coupontests.CouponEvaluation;
 import de.elamx.coupontests.CouponResult;
@@ -95,11 +96,11 @@ final class CouponResultPanel extends FormPanel {
         basis.show(rows);
     }
 
-    private static String describe(double significance) {
+    static String describe(double significance) {
         if (Double.isNaN(significance)) {
             return text("osl.none");
         }
-        String value = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_POISSONRATIO).format(significance);
+        String value = LimitFormat.format(GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_POISSONRATIO), significance, 0.05);
         return NbBundle.getMessage(CouponResultPanel.class, significance < 0.05 ? "ResultPanel.osl.no" : "ResultPanel.osl.yes", value);
     }
 

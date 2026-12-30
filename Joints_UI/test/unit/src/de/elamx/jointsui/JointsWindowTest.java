@@ -34,6 +34,7 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.calculation.QuantityModuleData;
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.joints.BoltQuantity;
@@ -390,5 +391,10 @@ public class JointsWindowTest {
         List<String> unsolved = new BondedJointBatchRunService().performBatchTasksAndOutput(laminate, out, null, "");
         assertEquals(1, unsolved.size());
         assertTrue(unsolved.get(0).startsWith("Druck: "));
+    }
+
+    @Test
+    public void failedCheckNeverLooksFulfilled() {
+        assertEquals("0.9996", BoltedResultPanel.format(GlobalProperties.FORMAT_RESERVE_FACTOR, 0.9996).replace(',', '.'));
     }
 }

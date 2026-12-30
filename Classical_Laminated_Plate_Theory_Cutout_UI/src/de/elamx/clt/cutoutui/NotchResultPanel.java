@@ -85,7 +85,7 @@ final class NotchResultPanel extends FormPanel implements PropertyChangeListener
     }
 
     private static void set(JLabel label, String format, double value) {
-        label.setText(Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value));
+        label.setText(Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(format, value));
     }
 
     void cleanup() {

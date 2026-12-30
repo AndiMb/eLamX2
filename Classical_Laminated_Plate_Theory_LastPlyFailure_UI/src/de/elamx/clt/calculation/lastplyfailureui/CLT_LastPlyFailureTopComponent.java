@@ -100,7 +100,6 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     private final ResultTableModel tabModel = new ResultTableModel();
 
     DecimalFormat df_Forces = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-    DecimalFormat df_RF = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
     DecimalFormat df_Strain = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
     DecimalFormat df_Double = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DOUBLE);
     DecimalFormat df_Temp = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_TEMPERATURE);
@@ -887,7 +886,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
 
             iterationField.setText(Integer.toString(iter + chartIterOffset));
             layerNumberField.setText(Integer.toString(lpfResult.getLayerNumber()[iter]));
-            RFminField.setText(df_RF.format(lpfResult.getRf_min()[iter]));
+            RFminField.setText(GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, lpfResult.getRf_min()[iter]));
             failureTypeField.setText(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.failuretype." + lpfResult.getFailureType()[iter] + ".name"));
 
             if (!actRFminDataset.getSeries(0).isEmpty()) {
@@ -963,6 +962,9 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         chart.getXYPlot().getRangeAxis().setStandardTickUnits(new eLamXNumberTickUnitSource());
 
         chart.getXYPlot().getRenderer(0).setSeriesPaint(0, Color.BLACK);
+        // Die Vorgabe rundet auf drei Nachkommastellen, auch auf die 1
+        chart.getXYPlot().getRenderer(0).setDefaultToolTipGenerator((dataset, series, item)
+                -> "(" + dataset.getX(series, item) + "; " + GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, dataset.getYValue(series, item)) + ")");
 
         final XYLineAndShapeRenderer renderer2 = new XYLineAndShapeRenderer(false, true);
         chart.getXYPlot().setRenderer(1, renderer2);

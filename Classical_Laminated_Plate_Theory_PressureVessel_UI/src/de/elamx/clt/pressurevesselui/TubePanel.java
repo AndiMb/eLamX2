@@ -149,7 +149,7 @@ final class TubePanel extends JPanel {
     }
 
     private static String format(String format, double value) {
-        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value);
+        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(format, value);
     }
 
     /** Ohne Last ist der Reservefaktor unendlich und nichts maßgebend. */
@@ -185,7 +185,7 @@ final class TubePanel extends JPanel {
                 boolean isCritical = share.ratio() == max;
                 rows.add(List.of(new Cell(text("share." + share.kind()), isCritical, false), Cell.of(format(format, share.present())),
                         Cell.of(format(format, share.classic())), Cell.of(format(reserve, share.knockDown())), Cell.of(format(format, share.allowable())),
-                        new Cell(format(reserve, share.ratio()), isCritical, share.ratio() > 1.0), Cell.of(share.axial() + " × " + share.circumferential())));
+                        new Cell(GlobalProperties.getDefault().formatUtilization(share.ratio()), isCritical, share.ratio() > 1.0), Cell.of(share.axial() + " × " + share.circumferential())));
             }
         }
         shares.show(rows);

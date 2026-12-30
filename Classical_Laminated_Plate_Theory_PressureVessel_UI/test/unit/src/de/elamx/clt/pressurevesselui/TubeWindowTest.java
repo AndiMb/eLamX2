@@ -30,13 +30,18 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
+import de.elamx.clt.pressurevessel.Tube;
+import de.elamx.clt.pressurevessel.TubeInput;
 import de.elamx.clt.pressurevessel.TubeQuantity;
 import de.elamx.clt.pressurevessel.optimization.MinimalReserveFactorImplementation;
 import de.elamx.clt.pressurevessel.optimization.TubeReserveFactorImplementation;
 import de.elamx.clt.pressurevesselui.services.ConstraintDefintionServiceImpl;
 import de.elamx.clt.pressurevesselui.services.TubeConstraintService;
 import de.elamx.clt.pressurevesselui.services.TubeModuleDataGenerator;
+import de.elamx.core.ELamXDecimalFormat;
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
@@ -49,6 +54,7 @@ import java.awt.EventQueue;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.StringWriter;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -306,5 +312,27 @@ public class TubeWindowTest {
             assertEquals("\u221e", find(window, JLabel.class, "strength").getText());
         });
         assertFalse(export().contains("E308"));
+    }
+
+    /** Eine Auslastung knapp über 1 sieht nicht erfüllt aus, auch nicht mit „Abrunden“. */
+    @Test
+    public void utilizationIsNeverRoundedOntoTheLimit() throws Exception {
+        addLoads();
+        TubeInput tube = data.getPressureVesselInput().getTube();
+        tube.set(TubeQuantity.BENDING_MOMENT, 0.0);
+        tube.set(TubeQuantity.TORQUE, 0.0);
+        double ratio = 1.0 / Tube.calc(new CLT_Laminate(laminat), data.getPressureVesselInput()).bucklingReserveFactor();
+        tube.set(TubeQuantity.AXIAL_FORCE, -20000.0 * 1.0004 / ratio);
+        ELamXDecimalFormat format = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
+        try {
+            for (RoundingMode mode : new RoundingMode[]{RoundingMode.HALF_EVEN, RoundingMode.DOWN}) {
+                format.setRoundingMode(mode);
+                open();
+                assertEquals("1.0004", find(window, JTable.class, "shares").getValueAt(0, 5).toString().replace(',', '.'));
+                assertTrue(find(window, JLabel.class, "buckling").getText().replace(',', '.').startsWith("0.999"));
+            }
+        } finally {
+            format.setRoundingMode(RoundingMode.HALF_EVEN);
+        }
     }
 }

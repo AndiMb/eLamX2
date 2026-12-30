@@ -221,6 +221,12 @@ public class SpringInWindowTest {
             assertTrue(reserve.isVisible());
             assertEquals(GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(expected.reserveFactor()), reserve.getText());
         });
+        // Ein nicht erfüllter Nachweis sieht nicht erfüllt aus
+        EventQueue.invokeAndWait(() -> data.getSpringInInput().setOpeningMoment(12.5 * expected.reserveFactor() / 0.9996));
+        calculate();
+        EventQueue.invokeAndWait(() -> assertEquals("0.9996", reserve.getText().replace(',', '.')));
+        EventQueue.invokeAndWait(() -> data.getSpringInInput().setOpeningMoment(12.5));
+        calculate();
         assertEquals(12.5, load(store()).getSpringInInput().getOpeningMoment(), 0.0);
         StringWriter out = new StringWriter();
         CLT_SpringInTopComponent.writeRawData(out, data.getResult(), laminat);

@@ -34,6 +34,7 @@ import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LastPlyFailureResult;
 import de.elamx.clt.calculation.lastplyfailure.LastPlyFailureInput;
+import de.elamx.clt.calculation.lastplyfailureui.batchrun.LastPlyFailureOutputWriterServiceImpl;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
@@ -41,6 +42,8 @@ import de.elamx.laminate.failure.Puck;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -49,6 +52,10 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFormattedTextField;
 import javax.swing.JTable;
+import javax.swing.JTextField;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.data.xy.XYDataset;
 import org.junit.Before;
 import org.junit.Test;
 import org.openide.filesystems.FileObject;
@@ -238,5 +245,31 @@ public class LastPlyFailureWindowTest {
                 collect((Container) c, type, found);
             }
         }
+    }
+
+    /** Ein Reservefaktor knapp unter 1 sieht weder im Fenster noch im Diagramm noch im Text erfüllt aus. */
+    @Test
+    public void neverShowsAFailedCheckAsFulfilled() throws Exception {
+        double factor = direct().getRf_min()[0] / 0.9999998;
+        input.getLoad().setN_x(100.0 * factor);
+        input.getLoad().setM_y(3.0 * factor);
+        EventQueue.invokeAndWait(() -> window = new CLT_LastPlyFailureTopComponent(data));
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            List<JTextField> fields = new ArrayList<>();
+            collect(window, JTextField.class, fields);
+            List<String> texts = fields.stream().map(field -> field.getText().replace(',', '.')).toList();
+            assertTrue(texts.toString(), texts.contains("0.9999998"));
+            List<ChartPanel> charts = new ArrayList<>();
+            collect(window, ChartPanel.class, charts);
+            XYPlot plot = charts.get(0).getChart().getXYPlot();
+            XYDataset dataset = plot.getDataset();
+            String tip = plot.getRenderer().getToolTipGenerator(0, 0).generateToolTip(dataset, 0, 0).replace(',', '.');
+            assertTrue(tip, tip.contains("0.9999998"));
+        });
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new LastPlyFailureOutputWriterServiceImpl().writeResults(new PrintStream(out), data, new LastPlyFailureCalculation(laminat, input).call());
+        assertTrue(out.toString().lines().anyMatch(line -> line.matches("RF Iteration: + 9\\.99999E-01")));
+        assertTrue(out.toString().lines().anyMatch(line -> line.matches(".*er .* 9\\.99999E-01 +\\S+ +\\S+")));
     }
 }

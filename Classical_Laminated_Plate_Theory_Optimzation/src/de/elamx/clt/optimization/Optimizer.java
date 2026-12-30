@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.optimization;
 
+import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.optimization.MRFC_ModuleDataGenerator;
@@ -211,7 +212,8 @@ public abstract class Optimizer{
             steps++;
             
             if (hopeless){
-                throw new IllegalStateException(NbBundle.getMessage(Optimizer.class, "Optimizer.error.notReachable", bestReserveFactor, numberOfLayers));
+                throw new IllegalStateException(NbBundle.getMessage(Optimizer.class, "Optimizer.error.notReachable",
+                        GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, bestReserveFactor), numberOfLayers));
             }
         }
     }

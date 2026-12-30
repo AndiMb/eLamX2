@@ -39,6 +39,7 @@ import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.deformation.DeformationModuleData;
 import de.elamx.clt.plateui.vibration.VibrationModuleData;
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
@@ -315,5 +316,10 @@ public class ProfileWindowTest {
         assertTrue(text.toString(StandardCharsets.UTF_8).contains("profile.p_column [N]"));
         laminate.setSymmetric(false);
         assertEquals(1, new ProfileBatchRunService().performBatchTasksAndOutput(laminate, out, null, "").size());
+    }
+
+    @Test
+    public void failedCheckNeverLooksFulfilled() {
+        assertEquals("0.9996", ProfileResultPanel.format(GlobalProperties.FORMAT_RESERVE_FACTOR, 0.9996).replace(',', '.'));
     }
 }

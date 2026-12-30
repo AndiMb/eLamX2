@@ -71,7 +71,7 @@ final class ProfileResultPanel extends FormPanel implements Consumer<ProfileResu
     }
 
     static String format(String format, double value) {
-        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value);
+        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(format, value);
     }
 
     @Override

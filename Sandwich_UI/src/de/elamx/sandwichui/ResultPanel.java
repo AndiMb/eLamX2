@@ -38,7 +38,6 @@ import de.elamx.sandwich.Structure;
 import de.view3d.View3D;
 import java.awt.Dimension;
 import java.awt.Insets;
-import java.text.DecimalFormat;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
@@ -123,7 +122,7 @@ final class ResultPanel extends FormPanel {
     private record Mode(int number, double factor) {
         @Override
         public String toString() {
-            return text("mode", number + 1, GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_EIGENVALUE).format(factor));
+            return text("mode", number + 1, GlobalProperties.getDefault().format(GlobalProperties.FORMAT_EIGENVALUE, factor));
         }
     }
 
@@ -217,7 +216,7 @@ final class ResultPanel extends FormPanel {
             addLines(html, input, Quantity.SUPPORT_SPAN, Quantity.LOAD_SPAN, Quantity.FORCE);
         }
         addLine(html, text("field"), String.valueOf(field.getSelectedItem()));
-        DecimalFormat format = GlobalProperties.getDefault().getFormat(shown.isReserve() ? GlobalProperties.FORMAT_RESERVE_FACTOR : GlobalProperties.FORMAT_DISPLACEMENT);
+        String format = shown.isReserve() ? GlobalProperties.FORMAT_RESERVE_FACTOR : GlobalProperties.FORMAT_DISPLACEMENT;
         // Bei Reservefaktoren ist der kleinste Wert rot
         addLine(html, text("minimum"), text(shown.isReserve() ? "red" : "blue", format(format, shape.getMinimum())));
         addLine(html, text("maximum"), text(shown.isReserve() ? "blue" : "red", format(format, shape.getMaximum())));
@@ -234,7 +233,7 @@ final class ResultPanel extends FormPanel {
         html.append(label.replace("<html>", "").replace("</html>", "")).append(' ').append(value).append("<br>");
     }
 
-    private static String format(DecimalFormat format, double value) {
-        return Double.isNaN(value) ? "–" : Double.isInfinite(value) ? "∞" : format.format(value);
+    private static String format(String format, double value) {
+        return Double.isNaN(value) ? "–" : Double.isInfinite(value) ? "∞" : GlobalProperties.getDefault().format(format, value);
     }
 }

@@ -194,7 +194,7 @@ final class InterlaminarPanel extends JPanel implements PropertyChangeListener {
     }
 
     private static String format(String format, double value) {
-        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value);
+        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(format, value);
     }
 
     private void show(InterlaminarShear.Result result) {

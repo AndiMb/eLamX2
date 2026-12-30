@@ -121,7 +121,7 @@ final class LoadCaseOverview extends JPanel {
     }
 
     static String format(double value) {
-        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(value);
+        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, value);
     }
 
     private static String text(String key, Object... arguments) {

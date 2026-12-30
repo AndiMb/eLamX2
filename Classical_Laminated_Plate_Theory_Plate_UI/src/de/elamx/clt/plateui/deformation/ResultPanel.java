@@ -42,7 +42,6 @@ import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -490,30 +489,30 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     }
 
     private String[] getMinMaxAsString(double[] minMaxValues) {
-        DecimalFormat df;
+        String format;
 
         switch (resultTypeComboBox.getSelectedIndex()) {
             case 0:
-                df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DISPLACEMENT);
+                format = GlobalProperties.FORMAT_DISPLACEMENT;
                 break;
             case 1:
             case 2:
             case 3:
-                df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRAIN);
+                format = GlobalProperties.FORMAT_STRAIN;
                 break;
             case 4:
             case 5:
             case 6:
-                df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRESS);
+                format = GlobalProperties.FORMAT_STRESS;
                 break;
             case 7:
-                df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_STRESS);
+                format = GlobalProperties.FORMAT_RESERVE_FACTOR;
                 break;
             default:
-                df = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_DISPLACEMENT);
+                format = GlobalProperties.FORMAT_DISPLACEMENT;
                 break;
         }
-        return new String[]{df.format(minMaxValues[0]), df.format(minMaxValues[1])};
+        return new String[]{GlobalProperties.getDefault().format(format, minMaxValues[0]), GlobalProperties.getDefault().format(format, minMaxValues[1])};
     }
 
     public void cleanup() {

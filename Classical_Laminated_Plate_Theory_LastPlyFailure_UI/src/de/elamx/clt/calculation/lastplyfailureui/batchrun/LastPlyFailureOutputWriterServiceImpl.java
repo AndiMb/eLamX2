@@ -28,6 +28,7 @@ package de.elamx.clt.calculation.lastplyfailureui.batchrun;
 import de.elamx.clt.CLT_LastPlyFailureResult;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
+import de.elamx.core.LimitFormat;
 import de.elamx.utilities.Utilities;
 import java.io.PrintStream;
 import java.util.Locale;
@@ -119,7 +120,7 @@ public class LastPlyFailureOutputWriterServiceImpl implements LastPlyFailureOutp
             out.println();
             
             out.println(   "Layer of Failure:   " + Integer.toString(result.getLayerNumber()[iter]));
-            out.printf(lo, "RF Iteration:       %12.5E%n", result.getRf_min()[iter]);
+            out.printf(lo, "RF Iteration:       %12.5E%n", LimitFormat.forText(result.getRf_min()[iter]));
             out.println(   "Failure Type:       " + result.getFailureType()[iter]);
             out.println(   "Failure Type Short: " + FailureTypeShortNameHandler.getInstance().getShortNameForFailureType(result.getFailureType()[iter]));
 
@@ -128,10 +129,10 @@ public class LastPlyFailureOutputWriterServiceImpl implements LastPlyFailureOutp
             for (int ii = 0; ii < results.length; ii++) {
                 str = results[ii].getSss_upper().getStress();
                 eps = results[ii].getSss_upper().getStrain();
-                out.printf(lo, "  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %5s %5s%n", (ii + 1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_upper().getMinimalReserveFactor(), result.getFb_fail()[iter][ii], result.getZfw_fail()[iter][ii]);
+                out.printf(lo, "  %3d  %12.5E upper %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %5s %5s%n", (ii + 1), results[ii].getClt_layer().getZm(), str[0], str[1], str[2], eps[0], eps[1], eps[2], LimitFormat.forText(results[ii].getRr_upper().getMinimalReserveFactor()), result.getFb_fail()[iter][ii], result.getZfw_fail()[iter][ii]);
                 str = results[ii].getSss_lower().getStress();
                 eps = results[ii].getSss_lower().getStrain();
-                out.printf(lo, "                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %5s %5s%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], results[ii].getRr_lower().getMinimalReserveFactor(), result.getFb_fail()[iter][ii], result.getZfw_fail()[iter][ii]);
+                out.printf(lo, "                    lower %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %12.5E %5s %5s%n", str[0], str[1], str[2], eps[0], eps[1], eps[2], LimitFormat.forText(results[ii].getRr_lower().getMinimalReserveFactor()), result.getFb_fail()[iter][ii], result.getZfw_fail()[iter][ii]);
             }
         }
 

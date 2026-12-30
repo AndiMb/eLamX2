@@ -64,7 +64,7 @@ final class BoltedResultPanel extends FormPanel implements Consumer<BoltedJointR
     }
 
     static String format(String format, double value) {
-        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().getFormat(format).format(value);
+        return Double.isNaN(value) ? "–" : GlobalProperties.getDefault().format(format, value);
     }
 
     @Override

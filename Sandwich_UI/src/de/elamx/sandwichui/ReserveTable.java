@@ -88,7 +88,7 @@ final class ReserveTable extends AutoRowHeightTable {
 
     static String format(double reserve) {
         return Double.isInfinite(reserve) ? NbBundle.getMessage(ReserveTable.class, "ReserveTable.unloaded")
-                : GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(reserve);
+                : GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, reserve);
     }
 
     /** @return Stelle mit dem kleinsten Reservefaktor, leer bei Nachweisen für die ganze Platte */

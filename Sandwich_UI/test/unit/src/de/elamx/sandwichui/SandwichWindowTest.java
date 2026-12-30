@@ -332,4 +332,9 @@ public class SandwichWindowTest {
         assertEquals(1, LoadReport.drain().size());
         assertEquals(1, eLamXLookup.getDefault().lookupAll(SandwichModuleData.class).size());
     }
+
+    @Test
+    public void failedCheckNeverLooksFulfilled() {
+        assertEquals("0.9996", ReserveTable.format(0.9996).replace(',', '.'));
+    }
 }

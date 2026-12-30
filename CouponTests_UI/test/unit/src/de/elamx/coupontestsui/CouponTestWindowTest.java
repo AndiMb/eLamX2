@@ -409,4 +409,11 @@ public class CouponTestWindowTest {
         }
         return null;
     }
+
+    /** 0,0499 verwirft die Normalverteilung und steht nicht als 0,050 da. */
+    @Test
+    public void significanceIsNeverRoundedOntoItsLimit() {
+        assertTrue(CouponResultPanel.describe(0.0499).replace(',', '.').contains("0.0499"));
+        assertTrue(CouponResultPanel.describe(0.0501).replace(',', '.').contains("0.0501"));
+    }
 }
