@@ -29,10 +29,16 @@ import static de.elamx.clt.TestLaminates.E_NOR;
 import static de.elamx.clt.TestLaminates.E_PAR;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import de.elamx.clt.reservefactor.MinimalReserveFactorImplementation;
+import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
+import de.elamx.laminate.Layer;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
@@ -163,6 +169,70 @@ public class LaminateCalculationTest {
         assertArrayEquals(new double[6], input.getStrains().getEpsilonKappaAsVector(), 0.0);
         input.getLoad().setN_x(1.0);
         assertEquals(List.of(CLT_Input.PROP_N_X), events);
+    }
+
+    /** Vertauschte E-Moduln und Ähnliches ergaben früher endliche, aber sinnlose Dehnungen ohne Meldung. */
+    @Test
+    public void inadmissibleInputIsReported() {
+        loads.setN_x(100.0);
+        assertNull(laminate(0.0, 90.0).getInputError());
+        checkRejected(new DefaultMaterial("m", "vertauscht", 9000.0, 141000.0, 0.35, 4500.0, 1.0, false), 0.125, "vertauscht");
+        checkRejected(new DefaultMaterial("m", "negativ", 141000.0, -9000.0, 0.35, 4500.0, 1.0, false), 0.125, "negativ");
+        checkRejected(new DefaultMaterial("m", "Schub", 141000.0, 9000.0, 0.35, -4500.0, 1.0, false), 0.125, "Schub");
+        checkRejected(new DefaultMaterial("m", "null", 0.0, 9000.0, 0.35, 4500.0, 1.0, false), 0.125, "null");
+        checkRejected(new DefaultMaterial("m", "gut", 141000.0, 9000.0, 0.35, 4500.0, 1.0, false), -0.125, "Lage");
+        // Eine Richtung ohne Steifigkeit: früher NaN ohne Meldung
+        checkRejected(new DefaultMaterial("m", "Netz", 141000.0, 0.0, 0.35, 0.0, 1.0, false), 0.125, "");
+        loads.setN_x(Double.POSITIVE_INFINITY);
+        checkRejected(material, 0.125, "");
+    }
+
+    /** Ohne Quersteifigkeit rechnet die Netztheorie, solange die Fasern alle Lasten tragen. */
+    @Test
+    public void nettingAnalysisIsAllowed() {
+        DefaultMaterial net = new DefaultMaterial("m", "Netz", 141000.0, 0.0, 0.0, 0.0, 1.0, false);
+        loads.setN_x(100.0);
+        CLT_Laminate laminate = new CLT_Laminate(TestLaminates.laminat(net, 0.0, 90.0, 45.0, -45.0, 0.0, 90.0));
+        assertNull(laminate.getInputError());
+        assertTrue(CLT_Calculator.calculate(laminate, loads, strains, LOADS).getStrains().getEpsilon_x() > 0.0);
+    }
+
+    private void checkRejected(DefaultMaterial m, double thickness, String expected) {
+        CLT_Laminate laminate = new CLT_Laminate(withThickness(TestLaminates.laminat(m, 0.0, 0.0), thickness));
+        try {
+            CLT_Calculator.determineValues(laminate, loads, strains, LOADS);
+        } catch (ArithmeticException ex) {
+            assertTrue(ex.getMessage(), ex.getMessage().contains(expected) && !ex.getMessage().contains("{"));
+            for (CLT_LayerResult result : CLT_Calculator.getUnsolvedLayerResults(laminate, loads, strains, LOADS, ex.getMessage())) {
+                assertTrue(Double.isNaN(result.getRr_upper().getMinimalReserveFactor()));
+                assertEquals(ex.getMessage(), result.getRr_upper().getFailureName());
+            }
+            assertTrue(Double.isNaN(strains.getEpsilon_x()));
+            return;
+        }
+        fail("Keine Meldung bei " + m.getName());
+    }
+
+    /** Ob ein Laminat symmetrisch ist, hängt weder von seiner Dicke noch von der Längeneinheit ab. */
+    @Test
+    public void symmetryDoesNotDependOnThickness() {
+        for (double thickness : new double[]{1.0e-6, 1.0e-3, 0.125, 10.0, 1.0e3}) {
+            double[] symmetric = new double[100];
+            double[] unsymmetric = new double[100];
+            unsymmetric[0] = 1.0e-6;
+            for (int i = 0; i < 100; i++) {
+                symmetric[i] = 17.0 * Math.min(i, 99 - i);
+            }
+            assertTrue("t = " + thickness, new CLT_Laminate(withThickness(laminat(symmetric), thickness)).isSymmetric());
+            assertFalse("t = " + thickness, new CLT_Laminate(withThickness(laminat(unsymmetric), thickness)).isSymmetric());
+        }
+    }
+
+    private static Laminat withThickness(Laminat laminat, double thickness) {
+        for (Layer layer : laminat.getLayers()) {
+            ((DataLayer) layer).setThickness(thickness);
+        }
+        return laminat;
     }
 
     private Laminat laminat(double... angles) {

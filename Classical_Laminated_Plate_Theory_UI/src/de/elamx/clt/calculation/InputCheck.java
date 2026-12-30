@@ -47,6 +47,9 @@ public final class InputCheck {
         if (laminate.getCLTLayers().length == 0) {
             return reject(NbBundle.getMessage(InputCheck.class, "Warning.nolaminate"));
         }
+        if (laminate.getInputError() != null) {
+            return reject(laminate.getInputError());
+        }
         if (needsSymmetricLaminate && !laminate.isSymmetric()) {
             warn(NbBundle.getMessage(InputCheck.class, "Warning.unsymmetriclaminate"));
         }

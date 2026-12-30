@@ -36,12 +36,19 @@ import de.elamx.laminate.failure.ReserveFactor;
 import de.elamx.mathtools.MatrixTools;
 import java.util.ArrayList;
 import java.util.List;
+import org.openide.util.NbBundle;
 
 /**
  *
  * @author Andreas Hauffe
  */
 public class CLT_Calculator {
+
+    /** Kleinster Faktor, mit dem die Steifigkeit einer versagten Lage abgemindert wird. */
+    private static final double MIN_REDUCTION_FACTOR = 1.0e-9;
+
+    /** Bezogener Abstand, bis zu dem zwei Reservefaktoren beim Lagenversagen als gleich gelten. */
+    private static final double TIE_TOLERANCE = 1.0e-9;
 
     /**
      * Wie {@link #calculate}, schreibt die berechneten Größen aber in die
@@ -111,6 +118,8 @@ public class CLT_Calculator {
      * @return vorgegebene und berechnete Lasten und Verzerrungen
      */
     public static CLT_LaminateResult calculate(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain) {
+        lam.checkInput();
+
         double[] formom = loads.getForceMomentAsVector();
         double[] epskappa = strains.getEpsilonKappaAsVector();
 
@@ -153,6 +162,12 @@ public class CLT_Calculator {
             }
         }
 
+        for (int i = 0; i < 6 && lam.getCLTLayers().length > 0; i++) {
+            if (!Double.isFinite(formom[i]) || !Double.isFinite(epskappa[i])) {
+                throw new ArithmeticException(NbBundle.getMessage(CLT_Calculator.class, "CLT_Calculator.error.notFinite"));
+            }
+        }
+
         Loads allLoads = new Loads();
         allLoads.setN_x(formom[0]);
         allLoads.setN_y(formom[1]);
@@ -173,6 +188,47 @@ public class CLT_Calculator {
         allStrains.setKappa_xy(epskappa[5]);
 
         return new CLT_LaminateResult(allLoads, allStrains);
+    }
+
+    /**
+     * Ersatz für die Ergebnisse, wenn {@link #determineValues} an den Eingaben
+     * scheitert: Die gesuchten Kräfte und Verzerrungen und alle Lagenergebnisse
+     * werden NaN, damit keine Werte zu früheren Eingaben stehen bleiben.
+     *
+     * @param message steht als Versagensart in den Lagenergebnissen
+     */
+    public static CLT_LayerResult[] getUnsolvedLayerResults(CLT_Laminate laminat, Loads loads, Strains strains, boolean[] useStrain, String message) {
+        double[] formom = loads.getForceMomentAsVector();
+        double[] epskappa = strains.getEpsilonKappaAsVector();
+        for (int i = 0; i < 6; i++) {
+            if (useStrain[i]) {
+                formom[i] = Double.NaN;
+            } else {
+                epskappa[i] = Double.NaN;
+            }
+        }
+        loads.setN_x(formom[0]);
+        loads.setN_y(formom[1]);
+        loads.setN_xy(formom[2]);
+        loads.setM_x(formom[3]);
+        loads.setM_y(formom[4]);
+        loads.setM_xy(formom[5]);
+        strains.setEpsilon_x(epskappa[0]);
+        strains.setEpsilon_y(epskappa[1]);
+        strains.setGamma_xy(epskappa[2]);
+        strains.setKappa_x(epskappa[3]);
+        strains.setKappa_y(epskappa[4]);
+        strains.setKappa_xy(epskappa[5]);
+
+        double[] unknown = new double[]{Double.NaN, Double.NaN, Double.NaN};
+        CLT_Layer[] layers = laminat.getCLTLayers();
+        CLT_LayerResult[] results = new CLT_LayerResult[layers.length];
+        for (int i = 0; i < layers.length; i++) {
+            StressStrainState[] states = new StressStrainState[]{new StressStrainState(unknown, unknown), new StressStrainState(unknown, unknown)};
+            ReserveFactor rf = new ReserveFactor(message, Double.NaN);
+            results[i] = new CLT_LayerResult(layers[i].getLayer(), layers[i], states, states, rf, rf, false);
+        }
+        return results;
     }
 
     /**
@@ -414,6 +470,12 @@ public class CLT_Calculator {
     public static CLT_LastPlyFailureResult determineValuesLastPlyFailure(CLT_Laminate lam, Loads loads, Strains strains, boolean[] useStrain,
             double matReductionFactor, double epsilon_crit, double j_A, boolean degradeAllOnFibreFailure, boolean keepHygrothermalConstant) {
 
+        if (!(matReductionFactor >= 0.0 && matReductionFactor <= 1.0)) {
+            throw new ArithmeticException(NbBundle.getMessage(CLT_Calculator.class, "CLT_Calculator.error.reductionFactor", matReductionFactor));
+        }
+        // Mit genau 0 wäre nue21 = nue12 * E2 / E1 nach einem Faserbruch 0/0
+        matReductionFactor = Math.max(matReductionFactor, MIN_REDUCTION_FACTOR);
+
         int numLayers = lam.getCLTLayers().length;   // Anzahl der Lagen
 
         // Kopieren des Laminats
@@ -467,6 +529,10 @@ public class CLT_Calculator {
 
         boolean lastIteration = false;
         for (int iter = 0; iter < 2 * numLayers; iter++) {
+            // Trägt der Rest des Laminats nicht mehr alle Lasten, gibt es keine weitere Laststufe
+            if (iter > 0 && clt_lam.getInputError() != null) {
+                break;
+            }
             determineValues(clt_lam, loads, strains, useStrain);
 
             StrainParts parts = keepHygrothermalConstant ? StrainParts.of(clt_lam, loads, strains, useStrain) : null;
@@ -609,9 +675,16 @@ public class CLT_Calculator {
         return lpfResult;
     }
 
-    /** Ein nicht bestimmbarer Reservefaktor (NaN) darf nicht untergehen und hat daher Vorrang. */
+    /**
+     * Ein nicht bestimmbarer Reservefaktor (NaN) darf nicht untergehen und hat daher Vorrang.
+     * Bei gleich hoch ausgelasteten Lagen gilt die erste. Ohne die Toleranz entscheiden
+     * Rundungsfehler, und der weitere Verlauf hängt z.&nbsp;B. von der Höhe der Last ab.
+     */
     private static boolean isMoreCritical(ReserveFactor rf, ReserveFactor min) {
-        return Double.isNaN(rf.getMinimalReserveFactor()) || rf.getMinimalReserveFactor() < min.getMinimalReserveFactor();
+        if (Double.isNaN(min.getMinimalReserveFactor())) {
+            return false;
+        }
+        return Double.isNaN(rf.getMinimalReserveFactor()) || rf.getMinimalReserveFactor() < min.getMinimalReserveFactor() * (1.0 - TIE_TOLERANCE);
     }
 
     private static DefaultMaterial getAsDefaultMaterial(LayerMaterial material) {
