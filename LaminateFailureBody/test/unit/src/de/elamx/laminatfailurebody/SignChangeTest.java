@@ -32,6 +32,7 @@ import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.StressStrainState;
 import de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNAChangChang;
 import de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNATsaiWu;
+import java.util.Arrays;
 import java.util.Random;
 import org.junit.Test;
 
@@ -58,6 +59,30 @@ public class SignChangeTest {
         // Mit konstantem Anteil gilt dasselbe
         StressStrainState nothing = Criteria.state(m, 0.0, 0.0, 0.0);
         assertEquals(expected, Criteria.get("Hashin").getCheckedReserveFactor(m, null, nothing, Criteria.state(m, -7.0e-15, -60.0, 90.0)).getMinimalReserveFactor(), 1.0e-9);
+    }
+
+    /** R / -0.0 ist -∞: Eine Null mit Vorzeichen darf den Reservefaktor nicht ändern, auch nicht mit konstantem Anteil. */
+    @Test
+    public void negativeZeroCountsAsZero() {
+        StringBuilder differences = new StringBuilder();
+        double[] values = {-0.0, 25.0, -25.0};
+        for (String name : Criteria.names()) {
+            DefaultMaterial m = Criteria.material(name);
+            for (int ii = 1; ii < 27; ii++) {
+                double[] negative = {values[ii % 3], values[ii / 3 % 3], values[ii / 9]};
+                double[] positive = {negative[0] + 0.0, negative[1] + 0.0, negative[2] + 0.0};
+                StressStrainState load = Criteria.state(m, 10.0, -10.0, 10.0);
+                double[] expected = {Criteria.rf(name, m, positive),
+                    Criteria.get(name).getCheckedReserveFactor(m, null, Criteria.state(m, positive), load).getMinimalReserveFactor()};
+                double[] actual = {Criteria.rf(name, m, negative),
+                    Criteria.get(name).getCheckedReserveFactor(m, null, Criteria.state(m, negative), load).getMinimalReserveFactor()};
+                if (!Arrays.equals(expected, actual)) {
+                    differences.append(name).append(' ').append(Arrays.toString(negative)).append(": ").append(Arrays.toString(actual))
+                            .append(" statt ").append(Arrays.toString(expected)).append('\n');
+                }
+            }
+        }
+        assertEquals("", differences.toString());
     }
 
     @Test
