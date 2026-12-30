@@ -58,7 +58,9 @@ public class SpringInInputTest {
     @Test
     public void copyHasAllProperties() {
         SpringInInput input = new SpringInInput(new SimpleRadfordSpringInModel("Modell"), 85.0, 11.0, 4.0E-5, 21.0, 175.0, true, false);
+        input.setOpeningMoment(12.0);
         SpringInInput copy = input.copy();
+        assertEquals(12.0, copy.getOpeningMoment(), 0.0);
         assertNotSame(input.getModel(), copy.getModel());
         assertEquals(SimpleRadfordSpringInModel.class, copy.getModel().getClass());
         assertEquals("Modell", copy.getModel().getName());

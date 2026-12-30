@@ -49,6 +49,7 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     private static final String ANGLE_TAG = "angle";
     private static final String BASETEMP_TAG = "baseTemp";
     private static final String HARDENINGTEMP_TAG = "hardeningTemp";
+    private static final String OPENING_MOMENT_TAG = "opening_moment";
     private static final String RADIUS_TAG = "radius";
     private static final String USEAUTOCALCALPHAT_THICK_TAG = "useAutoCalcAlphat_thick";
     private static final String ZERODEGASCIRCUMDIR_TAG = "zeroDegAsCircumDir";
@@ -68,6 +69,8 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             input.setUseAutoCalcAlphat_thick(XmlValues.getBoolean(SpringInElement, USEAUTOCALCALPHAT_THICK_TAG, false));
             input.setZeroDegAsCircumDir(XmlValues.getBoolean(SpringInElement, ZERODEGASCIRCUMDIR_TAG, false));
             
+            input.setOpeningMoment(XmlValues.getDouble(SpringInElement, OPENING_MOMENT_TAG, 0.0));
+
             LoadSaveSpringInModel.loadSpringInModel(SpringInElement, input);
             
             SpringInModuleData data = new SpringInModuleData(laminate, input);
@@ -96,6 +99,11 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             XmlValues.add(doc, dataElement, USEAUTOCALCALPHAT_THICK_TAG, input.isUseAutoCalcAlphat_thick());
             XmlValues.add(doc, dataElement, ZERODEGASCIRCUMDIR_TAG, input.isZeroDegAsCircumDir());
             
+            // Nur mit Moment, sonst bleibt die Datei wie bei älteren Versionen
+            if (input.getOpeningMoment() != 0.0) {
+                XmlValues.add(doc, dataElement, OPENING_MOMENT_TAG, input.getOpeningMoment());
+            }
+
             LoadSaveSpringInModel.storeSpringInModel(doc, dataElement, input);
 
             springInElement.appendChild(dataElement);

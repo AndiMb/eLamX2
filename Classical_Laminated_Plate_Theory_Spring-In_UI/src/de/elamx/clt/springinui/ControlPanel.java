@@ -30,6 +30,9 @@ import de.elamx.clt.calculation.InputCheck;
 import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.springin.SpringInInput;
 import de.elamx.clt.springin.SpringInResult;
+import java.awt.BorderLayout;
+import javax.swing.GroupLayout;
+import javax.swing.JPanel;
 import org.jfree.chart.JFreeChart;
 import org.openide.util.NbBundle;
 
@@ -42,6 +45,7 @@ public class ControlPanel extends javax.swing.JPanel {
     private final SpringInModuleData data;
     private JFreeChart chart;
     private final LaminateCalculation<SpringInResult> calculation;
+    private final CornerPanel cornerPanel;
     
     public ControlPanel(){
         this(null, null);
@@ -61,8 +65,14 @@ public class ControlPanel extends javax.swing.JPanel {
             calculation = new LaminateCalculation<>(data.getLaminat(), calculationButton, data::setResult);
             data.getSpringInInput().addPropertyChangeListener(calculation);
             data.addPropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
+            cornerPanel = new CornerPanel(data);
+            JPanel results = new JPanel(new BorderLayout());
+            ((GroupLayout) getLayout()).replace(resultPanel, results);
+            results.add(resultPanel, BorderLayout.NORTH);
+            results.add(cornerPanel, BorderLayout.CENTER);
         } else {
             calculation = null;
+            cornerPanel = null;
         }
     }
 
@@ -132,6 +142,7 @@ public class ControlPanel extends javax.swing.JPanel {
     
     public void cleanup(){
         resultPanel.cleanup();
+        cornerPanel.cleanup();
         data.getSpringInInput().removePropertyChangeListener(calculation);
         data.removePropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
         calculation.close();

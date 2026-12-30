@@ -27,27 +27,33 @@ package de.elamx.clt.springinui;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.clt.springin.CornerUnfolding;
 import de.elamx.clt.springin.SimpleRadfordSpringInModel;
 import de.elamx.clt.springin.SpringInModel;
 import de.elamx.clt.springin.SpringInInput;
 import de.elamx.clt.springin.SpringInResult;
 import de.elamx.clt.springinui.geometrycalculators.SimpleGeometryCalculator;
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
+import de.elamx.laminate.Interlaminar;
 import de.elamx.laminate.Laminat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -57,11 +63,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFormattedTextField;
+import javax.swing.JLabel;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.jfree.chart.ChartPanel;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 public class SpringInWindowTest {
 
@@ -179,11 +190,65 @@ public class SpringInWindowTest {
         assertEquals(points[1][0] + "\t" + points[1][1], lines[8]);
     }
 
+    /** Ohne Moment steht nur das Eingabefeld da und die Datei bleibt wie bei älteren Versionen. */
+    @Test
+    public void cornerUnfolding() throws Exception {
+        calculate();
+        JLabel reserve = find(window, JLabel.class, "CornerPanel").stream().filter(label -> "cornerReserve".equals(label.getName())).findFirst().get();
+        assertFalse(reserve.isVisible());
+        Element plain = store();
+        assertEquals(0, plain.getElementsByTagName("opening_moment").getLength());
+        assertEquals(0.0, load(plain).getSpringInInput().getOpeningMoment(), 0.0);
+        ByteArrayOutputStream text = new ByteArrayOutputStream();
+        assertEquals(List.of(), new CornerBatchRunService().performBatchTasksAndOutput(laminat, new PrintStream(text, true, StandardCharsets.UTF_8), null, null));
+        assertEquals("", text.toString(StandardCharsets.UTF_8));
+
+        EventQueue.invokeAndWait(() -> {
+            find(window, JFormattedTextField.class, "CornerPanel").get(0).setValue(12.5);
+            assertNull(data.getResult());
+            data.getLaminat().getOriginalLayers().get(0).getMaterial().putAdditionalValue(Interlaminar.R33T, 40.0);
+        });
+        calculate();
+        CornerUnfolding.Result expected = CornerUnfolding.calc(data.getResult().getLaminate(), data.getSpringInInput());
+        EventQueue.invokeAndWait(() -> {
+            assertTrue(reserve.isVisible());
+            assertEquals(GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR).format(expected.reserveFactor()), reserve.getText());
+        });
+        assertEquals(12.5, load(store()).getSpringInInput().getOpeningMoment(), 0.0);
+        StringWriter out = new StringWriter();
+        CLT_SpringInTopComponent.writeRawData(out, data.getResult(), laminat);
+        assertTrue(out.toString().contains("corner.rf"));
+
+        addToLaminate();
+        new CornerBatchRunService().performBatchTasksAndOutput(laminat, new PrintStream(text, true, StandardCharsets.UTF_8), null, null);
+        assertTrue(text.toString(StandardCharsets.UTF_8).contains("CORNER UNFOLDING"));
+    }
+
+    private Element store() throws Exception {
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element element = doc.createElement("laminate");
+        addToLaminate();
+        new LoadSaveLaminateHookImpl().store(doc, element, laminat);
+        return element;
+    }
+
+    private SpringInModuleData load(Element element) {
+        Laminat target = new Laminat(UUID.randomUUID().toString(), "Ziel", false);
+        new LoadSaveLaminateHookImpl().load(element, target);
+        return target.getLookup().lookup(SpringInModuleData.class);
+    }
+
+    private void addToLaminate() {
+        if (laminat.getLookup().lookup(SpringInModuleData.class) == null) {
+            laminat.getLookup().add(data);
+        }
+    }
+
     @Test
     public void snapshotIsAPng() throws Exception {
         File file = folder.newFile("bild.png");
         EventQueue.invokeAndWait(() -> {
-            find(window, ChartPanel.class, null).get(0).setSize(600, 400);
+            find(window, ChartPanel.class, "CLT_SpringInTopComponent").get(0).setSize(600, 400);
             window.getLookup().lookup(SnapshotService.class).saveSnapshot(file);
         });
         try (InputStream in = new FileInputStream(file)) {
