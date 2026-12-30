@@ -505,6 +505,13 @@ def draping(c):
     return b
 
 
+def coupon(c):
+    """Verteilung der Messwerte, links davon die abgesicherte Festigkeit."""
+    b = path('M2 27C9 27 11 5 18 5S25 27 31 27Z', c['fib2'], c['fib'], 1.8)
+    b += path('M9 2V30', stroke=c['ink'], w=2.2, extra=' stroke-dasharray="4 3"')
+    return b + ''.join(circle(x, 22, 1.7, c['ink']) for x in (14, 18, 22))
+
+
 P = 'Classical_Laminated_Plate_Theory'
 STIFF = 'AdditionalStiffeners/src/de/elamx/clt/plate/AdditionalStiffeners/resources/'
 PLATE = P + '_Plate_UI/src/de/elamx/clt/plateui/resources/'
@@ -541,6 +548,7 @@ both(carpet, 'CarpetPlots/src/de/elamx/carpetplots/resources/carpetplot')
 both(draping, 'Draping_UI/src/de/elamx/drapingui/resources/draping')
 both(bolted, 'Joints_UI/src/de/elamx/jointsui/resources/bolted')
 both(bonded, 'Joints_UI/src/de/elamx/jointsui/resources/bonded')
+both(coupon, 'CouponTests_UI/src/de/elamx/coupontestsui/resources/coupontest')
 both(profile, 'Profile_UI/src/de/elamx/profileui/resources/profile')
 both(cutout, P + '_Cutout_UI/src/de/elamx/clt/cutoutui/resources/cutout')
 both(lpf, P + '_LastPlyFailure_UI/src/de/elamx/clt/calculation/lastplyfailureui/resources/LastPlyFailureAnalysis')
