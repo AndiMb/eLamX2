@@ -56,6 +56,15 @@ public class FMC extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            error = getParameterError(material, M, false);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
 
         double[] stresses = sss.getStress();

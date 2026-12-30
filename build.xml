@@ -40,7 +40,8 @@
                 <linecontains><contains value="elamxversion="/></linecontains>
             </filterchain>
         </loadproperties>
-        <sync todir="${branding.dir}">
+        <!-- overwrite: sonst behält ein vorhandener build-Ordner die alte Version, weil die Vorlage unverändert ist -->
+        <sync todir="${branding.dir}" overwrite="true">
             <fileset dir="branding"/>
         </sync>
         <replace dir="${branding.dir}" includes="**/Bundle*.properties" encoding="ISO-8859-1"

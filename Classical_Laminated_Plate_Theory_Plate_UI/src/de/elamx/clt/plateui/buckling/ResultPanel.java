@@ -29,6 +29,7 @@ import de.elamx.clt.plateui.AnsatzComboBox;
 import de.elamx.clt.plateui.BoundaryConditionComboBox;
 import de.view3d.scene.Mesh;
 import de.view3d.scene.Node;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.BucklingResult;
 import de.elamx.clt.plate.view3d.BucklingPlate;
@@ -51,6 +52,7 @@ import javax.swing.JLabel;
 import javax.swing.JSpinner;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
+import javax.swing.UIManager;
 import javax.swing.border.Border;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
@@ -291,6 +293,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             nyLabel.setText(" ");
             nxyLabel.setText(" ");
             accuracyLabel.setText(" ");
+            accuracyLabel.setIcon(null);
             eigenvalueComboBox.setModel(new DefaultComboBoxModel<>());
             plate = null;
             // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
@@ -304,6 +307,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 nyLabel.setText(DF.format(ncrit[1]));
                 nxyLabel.setText(DF.format(ncrit[2]));
                 accuracyLabel.setText(getAccuracy(result));
+                accuracyLabel.setIcon(result.isInaccurate() ? UIManager.getIcon("OptionPane.warningIcon") : null);
                 DefaultComboBoxModel<String> cModel = new DefaultComboBoxModel<>();
                 double[] eigenvalues = result.getEigenvalues_();
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
@@ -317,14 +321,21 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         }
     }
 
-    /** Um wie viel die Beullast mit mehr Termen sinkt. */
+    /** Um wie viel die Beullast bei der Nachrechnung sinkt, mit einer Warnung, wenn der Ansatz nicht reicht. */
     private static String getAccuracy(BucklingResult result) {
         double change = result.getRefinementChange();
+        if (result.isInaccurate()) {
+            DecimalFormat format = change > 0.0 ? new DecimalFormat("0.0") : DFEIGVAL;
+            boolean beam = ((BucklingInput) result.getInput()).getAnsatz() == Ansatz.BEAM;
+            return NbBundle.getMessage(ResultPanel.class, (change > 0.0 ? "ResultPanel.inaccurate" : "ResultPanel.noPositive") + (beam ? "Beam" : ""),
+                    result.getRefinedM(), result.getRefinedN(), format.format(change > 0.0 ? 100.0 * change : result.getRefinedEigenValue()));
+        }
         if (Double.isNaN(change)) {
             return " ";
         }
         DecimalFormat percent = new DecimalFormat("0.0");
-        return NbBundle.getMessage(ResultPanel.class, "ResultPanel.accuracy",
+        boolean other = result.getRefinedAnsatz() != ((BucklingInput) result.getInput()).getAnsatz();
+        return NbBundle.getMessage(ResultPanel.class, other ? "ResultPanel.accuracyLegendre" : "ResultPanel.accuracy",
                 result.getRefinedM(), result.getRefinedN(),
                 change < 0.0005 ? "< " + percent.format(0.1) : "\u2212" + percent.format(100.0 * change));
     }

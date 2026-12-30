@@ -27,9 +27,11 @@ package de.elamx.clt;
 
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.Layer;
+import de.elamx.laminate.Material;
 import de.elamx.mathtools.MatrixTools;
 import java.util.ArrayList;
 import java.util.Arrays;
+import org.openide.util.NbBundle;
 
 /**
  * Diese Klasse repräsentiert ein gesamten Laminat bestehend aus 
@@ -53,6 +55,9 @@ public class CLT_Laminate extends CLT_Object{
     private final double[][] ABD    = new double[6][6];  // ABD-Matrix
     private double[][] ABDInv = new double[6][6];  // Inverse ABD-Matrix
     private double  tges      = 0.0;               // Gesamtdicke des Laminats
+    /** Kleinster Pivot der auf Einheitsdiagonale skalierten ABD-Matrix, bis zu dem die Lösung noch genau ist. */
+    private static final double SINGULAR = 1.0e-13;
+    private String  inputError = null;             // Grund, warum mit dem Laminat nicht gerechnet werden kann
     private boolean isSym     = false;             // Flag, ob das Laminat symmetrisch aufgebaut ist
 
     // Dimensionslose Parameter der D-Matrix
@@ -91,6 +96,10 @@ public class CLT_Laminate extends CLT_Object{
     public final void refresh(){
         initCLTLayers();
         calcABD();
+        inputError = determineInputError();
+        if (inputError != null) {
+            setUndefinedCompliance(); // sonst zeigten die Ingenieurkonstanten endliche, aber sinnlose Werte
+        }
         calculateNonDimensionalParameters();
     }
     
@@ -156,7 +165,8 @@ public class CLT_Laminate extends CLT_Object{
             }
         }
         isSym = false;
-        if (Bmax < EPS*Amax) {
+        // Mit der Dicke, damit das Ergebnis nicht von Einheit und Dicke abhängt
+        if (Bmax < EPS*Amax*tges) {
             isSym = true;
         }
 
@@ -186,11 +196,83 @@ public class CLT_Laminate extends CLT_Object{
             ABDInv = MatrixTools.getInverse(ABD);
         } catch (ArithmeticException ex) {
             // Leeres Laminat oder Material ohne Steifigkeit: Die Nachgiebigkeit ist nicht definiert.
-            ABDInv = new double[6][6];
-            for (double[] row : ABDInv) {
-                Arrays.fill(row, Double.NaN);
+            setUndefinedCompliance();
+        }
+    }
+
+    private void setUndefinedCompliance(){
+        ABDInv = new double[6][6];
+        for (double[] row : ABDInv) {
+            Arrays.fill(row, Double.NaN);
+        }
+    }
+
+    /**
+     * Prüft, ob sich mit den Eingaben rechnen lässt. Unzulässige Werkstoffwerte,
+     * z.&nbsp;B. vertauschte E-Moduln, ergeben sonst eine nicht positiv definite
+     * Steifigkeit und damit endliche, aber sinnlose Ergebnisse.
+     *
+     * @return Meldung oder {@code null}, wenn alles in Ordnung ist oder das
+     * Laminat keine Lagen hat
+     */
+    public String getInputError(){
+        return inputError;
+    }
+
+    /** @throws ArithmeticException mit der Meldung von {@link #getInputError()} */
+    public void checkInput(){
+        if (inputError != null) {
+            throw new ArithmeticException(inputError);
+        }
+    }
+
+    private String determineInputError(){
+        if (layers.length == 0) {
+            return null;
+        }
+        for (CLT_Layer layer : layers) {
+            Material m = layer.getLayer().getMaterial();
+            double t = layer.getLayer().getThickness();
+            if (!(t >= 0.0 && Double.isFinite(t))) {
+                return NbBundle.getMessage(CLT_Laminate.class, "CLT_Laminate.error.thickness", layer.getLayer().getName());
+            }
+            // Werte von 0 quer und im Schub sind erlaubt (Netztheorie), solange die Steifigkeit des Laminats positiv bleibt
+            if (!(m.getEpar() > 0.0 && m.getEnor() >= 0.0 && m.getG() >= 0.0
+                    && Double.isFinite(m.getEpar()) && Double.isFinite(m.getEnor()) && Double.isFinite(m.getG()))) {
+                return NbBundle.getMessage(CLT_Laminate.class, "CLT_Laminate.error.moduli", m.getName());
+            }
+            if (!(m.getNue12() * m.getNue12() * m.getEnor() < m.getEpar())) {
+                return NbBundle.getMessage(CLT_Laminate.class, "CLT_Laminate.error.poisson", m.getName(),
+                        Math.abs(m.getNue12()), Math.sqrt(m.getEpar() / m.getEnor()));
+            }
+            if (!(Double.isFinite(layer.getLayer().getAngle()) && Double.isFinite(m.getAlphaTPar()) && Double.isFinite(m.getAlphaTNor())
+                    && Double.isFinite(m.getBetaPar()) && Double.isFinite(m.getBetaNor()) && Double.isFinite(laminat.getOffset()))) {
+                return NbBundle.getMessage(CLT_Laminate.class, "CLT_Laminate.error.notFinite", layer.getLayer().getName());
             }
         }
+        return isPositiveDefinite(ABD) ? null : NbBundle.getMessage(CLT_Laminate.class, "CLT_Laminate.error.singular");
+    }
+
+    /** Cholesky-Zerlegung der auf Einheitsdiagonale skalierten Matrix, daher unabhängig von Einheiten und Dicke. */
+    private static boolean isPositiveDefinite(double[][] matrix){
+        int n = matrix.length;
+        double[][] l = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j <= i; j++) {
+                double sum = matrix[i][j] / Math.sqrt(matrix[i][i]) / Math.sqrt(matrix[j][j]);
+                for (int k = 0; k < j; k++) {
+                    sum -= l[i][k] * l[j][k];
+                }
+                if (i != j) {
+                    l[i][j] = sum / l[j][j];
+                } else if (sum > SINGULAR) {
+                    l[i][i] = Math.sqrt(sum);
+                } else {
+                    return false;                                               // auch bei NaN
+                }
+            }
+        }
+        return true;
     }
       
     private void calculateNonDimensionalParameters() {

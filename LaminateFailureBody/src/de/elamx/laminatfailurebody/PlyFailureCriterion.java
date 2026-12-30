@@ -79,6 +79,7 @@ public class PlyFailureCriterion{
     private final int alphaSteps_;
     private final int betaSteps_;
     private final double maxReserveFactor;
+    private final String inputError;                // Grund, warum mit dem Laminat nicht gerechnet werden kann
 
     private static final double EPS = 1.0E-8;
     private static final double EPS_ZERO = 1.0E-14;
@@ -101,6 +102,7 @@ public class PlyFailureCriterion{
 
         if (laminate.getLayers().isEmpty()){
             plies = new PlyState[0];
+            inputError = null;
             maxReserveFactor = 0.0;
             return;
         }
@@ -108,6 +110,7 @@ public class PlyFailureCriterion{
         if (clt_lam == null) {
             clt_lam = new CLT_Laminate(laminate);
         }
+        inputError = clt_lam.getInputError();
         CLT_Layer[] origLayers = clt_lam.getCLTLayers();
         plies = new PlyState[origLayers.length];
         double stiffness = 0.0;
@@ -129,6 +132,9 @@ public class PlyFailureCriterion{
 
         if (plies.length == 0){
             return null;
+        }
+        if (inputError != null){
+            throw new ArithmeticException(inputError);
         }
 
         double[][][] punkte = getPointInformation();
@@ -284,6 +290,9 @@ public class PlyFailureCriterion{
                 ReserveFactor rf = plies[mm].getReserveFactor(eVec, ZFB.get(mm));
                 rfMinLayer[mm] = rf.getMinimalReserveFactor();
                 failTypLay[mm] = rf.getFailureType();
+                if (Double.isNaN(rfMinLayer[mm])){          // sonst fiele die Lage im Vergleich einfach weg
+                    throw new ArithmeticException(rf.getFailureName());
+                }
                 if(rfMinLayer[mm] < RF){
                     RF = rfMinLayer[mm];
                     layerNum = mm;
@@ -503,7 +512,7 @@ public class PlyFailureCriterion{
             CLT_Layer layer = failed ? matrixFailed : intact;
             ReserveFactor rf_upper = getReserveFactor(layer, eVec, CLT_Layer.POSITION_UPPER);
             ReserveFactor rf_lower = getReserveFactor(layer, eVec, CLT_Layer.POSITION_LOWER);
-            return rf_lower.getMinimalReserveFactor() < rf_upper.getMinimalReserveFactor() ? rf_lower : rf_upper;
+            return rf_lower.getMinimalReserveFactor() >= rf_upper.getMinimalReserveFactor() ? rf_upper : rf_lower;
         }
 
         private static ReserveFactor getReserveFactor(CLT_Layer layer, double[] eVec, int position){

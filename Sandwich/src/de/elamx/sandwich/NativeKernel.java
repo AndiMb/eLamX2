@@ -34,13 +34,15 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.VarHandle;
+import java.net.URI;
+import java.net.URL;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.openide.modules.InstalledFileLocator;
 
 /** Aufruf des FE-Kerns. Er ist in Rust geschrieben und liegt je Betriebssystem als Bibliothek bei, Quellen in {@code kernel}. */
 final class NativeKernel {
@@ -102,7 +104,20 @@ final class NativeKernel {
             File file = new File(directory, name);
             return file.isFile() ? file : null;
         }
-        return InstalledFileLocator.getDefault().locate("modules/lib/" + name, "de.elamx.sandwich", false);
+        return findNextTo(NativeKernel.class.getProtectionDomain().getCodeSource().getLocation(), name);
+    }
+
+    /**
+     * Sucht neben dem geladenen Modul. {@code InstalledFileLocator} bevorzugte
+     * den Benutzerordner, auch wenn dort nach einem Update im Programm eine
+     * ältere Bibliothek liegt als in einer später installierten Version.
+     *
+     * @param module Adresse der JAR-Datei, von NetBeans in der Form {@code jar:file:...!/}
+     */
+    static File findNextTo(URL module, String name) {
+        String address = module.toExternalForm().replaceFirst("^jar:", "").replaceFirst("!/$", "");
+        File file = new File(Path.of(URI.create(address)).toFile().getParentFile(), "lib/" + name);
+        return file.isFile() ? file : null;
     }
 
     @SuppressWarnings("restricted")

@@ -55,6 +55,11 @@ public abstract class LSDynaExport extends Export<LSDynaExportOptions>{
         ts_=ts;             //Zeitmultiplikator
     }
     
+    /** Querkontraktionszahl mit zehn Zeichen. Mit Vorzeichen bleibt eine Stelle weniger, sonst verschöben sich die Felder dahinter. */
+    protected static String formatPoissonRatio(double value) {
+        return String.format(Locale.ENGLISH, value < 0.0 ? "%10.3e" : "%10.4e", value);
+    }
+
     @Override
     public String exportLaminate(){
         

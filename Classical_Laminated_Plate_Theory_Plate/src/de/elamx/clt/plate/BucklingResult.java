@@ -26,6 +26,7 @@
 package de.elamx.clt.plate;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 
 /**
  *
@@ -33,11 +34,15 @@ import de.elamx.clt.CLT_Laminate;
  */
 public class BucklingResult extends Result{
     
+    /** Sinkt die Beullast mit mehr Termen um einen größeren Anteil, ist das Ergebnis unbrauchbar. */
+    private static final double MAX_CHANGE = 0.05;
+
     private double[]     n_crit;
     private double       smallestPositiveEigenValue;
     private double       refinedEigenValue = Double.NaN;
     private int          refinedM;
     private int          refinedN;
+    private Ansatz       refinedAnsatz;
     private double[]     eigenvalues_;
     private double[][][] eigenvectors_;
     
@@ -63,7 +68,7 @@ public class BucklingResult extends Result{
     
     /**
      * Kleinster positiver Eigenwert mit {@link #getRefinedM} x {@link #getRefinedN}
-     * statt der eingegebenen Terme. Der Ritz-Ansatz nähert sich dem wahren Wert
+     * Termen und {@link #getRefinedAnsatz} statt der Eingaben. Der Ritz-Ansatz nähert sich dem wahren Wert
      * von oben, dieser Wert ist also der bessere, aber noch nicht der wahre.
      *
      * @return NaN, wenn er nicht berechnet wurde
@@ -80,14 +85,20 @@ public class BucklingResult extends Result{
         return refinedN;
     }
 
-    void setRefinedEigenValue(double refinedEigenValue, int m, int n) {
+    /** Kann bei Balken-Eigenformen ein anderer sein als in den Eingaben. */
+    public Ansatz getRefinedAnsatz() {
+        return refinedAnsatz;
+    }
+
+    void setRefinedEigenValue(double refinedEigenValue, int m, int n, Ansatz ansatz) {
         this.refinedEigenValue = refinedEigenValue;
         refinedM = m;
         refinedN = n;
+        refinedAnsatz = ansatz;
     }
 
     /**
-     * Anteil, um den die Beullast mit den zusätzlichen Termen sinkt. Der Fehler
+     * Anteil, um den die Beullast bei der Nachrechnung sinkt. Der Fehler
      * des Ergebnisses ist mindestens so groß.
      *
      * @return NaN, wenn er nicht bekannt ist
@@ -97,6 +108,14 @@ public class BucklingResult extends Result{
             return Double.NaN;
         }
         return Math.max(0.0, 1.0 - refinedEigenValue / smallestPositiveEigenValue);
+    }
+
+    /**
+     * Die Terme reichen nicht: Bei der Nachrechnung sinkt die Beullast um mehr als 5 %
+     * oder die Platte beult überhaupt erst.
+     */
+    public boolean isInaccurate() {
+        return refinedEigenValue > 0.0 && !(refinedEigenValue >= (1.0 - MAX_CHANGE) * smallestPositiveEigenValue && smallestPositiveEigenValue > 0.0);
     }
 
     public void setEigenForms(double[] eigenvalues, double[][][] eigenvectors){

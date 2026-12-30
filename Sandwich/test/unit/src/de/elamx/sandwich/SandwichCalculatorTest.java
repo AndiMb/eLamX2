@@ -277,6 +277,27 @@ public class SandwichCalculatorTest {
         assertEquals(0.0, result.getDeflection(), 0.0);
     }
 
+    /** Unter Zug liegen die Beulwerte sehr hoch. Früher brach die ganze Berechnung ab, weil keiner genau genug war. */
+    @Test
+    public void tensionLeavesAllChecks() {
+        input.set(Quantity.NX, 0.22660457);
+        input.set(Quantity.PRESSURE, 0.00798802);
+        input.setEdge(0, EdgeSupport.CLAMPED);
+        input.setEdge(2, EdgeSupport.CLAMPED);
+        SandwichResult result = SandwichCalculator.calculate(input, laminate(carbon(), 0.0855308489480157, 22.889111880831607), null);
+        assertTrue(result.getReserves().containsKey(Check.FACE_TOP) && result.getReserves().containsKey(Check.CORE_SHEAR));
+        assertTrue("" + reserve(result, Check.BUCKLING), reserve(result, Check.BUCKLING) > 1.0E4);
+        assertTrue(result.getDeflection() > 0.0);
+    }
+
+    @Test
+    public void inadmissibleFaceIsRefused() {
+        DefaultMaterial swapped = strengths(new DefaultMaterial("cfk", "CFK", 9000.0, 140000.0, 0.3, 4600.0, 1.6e-9, false), 1500.0, 50.0, 70.0);
+        input.set(Quantity.PRESSURE, 0.01);
+        assertThrows(ArithmeticException.class, () -> SandwichCalculator.calculate(input, laminate(swapped, 0.25, 0.0), null));
+        assertThrows(ArithmeticException.class, () -> SandwichCalculator.calculate(input, laminate(carbon(), 0.25, 0.0), laminate(swapped, 0.25, 0.0)));
+    }
+
     @Test
     public void missingStrengthIsReported() {
         DefaultMaterial material = metal();

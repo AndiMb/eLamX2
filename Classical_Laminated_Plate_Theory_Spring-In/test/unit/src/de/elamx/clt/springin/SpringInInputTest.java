@@ -27,11 +27,16 @@ package de.elamx.clt.springin;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertThrows;
 
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
+import de.elamx.clt.CLT_Laminate;
+import de.elamx.laminate.DataLayer;
+import de.elamx.laminate.DefaultMaterial;
+import de.elamx.laminate.Laminat;
 
 public class SpringInInputTest {
 
@@ -64,5 +69,21 @@ public class SpringInInputTest {
         assertEquals(175.0, copy.getHardeningTemp(), 0.0);
         assertEquals(true, copy.isUseAutoCalcAlphat_thick());
         assertEquals(false, copy.isZeroDegAsCircumDir());
+    }
+
+    /** Schrumpft die Dicke rechnerisch auf null oder darunter, gibt es kein Ergebnis. */
+    @Test
+    public void vanishingThicknessIsReported() {
+        Laminat laminat = new Laminat("1", "Laminat", false);
+        DefaultMaterial material = new DefaultMaterial("2", "CFK", 141000.0, 9340.0, 0.35, 4500.0, 1.7E-9, false);
+        material.setAlphaTNor(3.0E-5);
+        laminat.addLayer(new DataLayer("3", "Lage", material, 0.0, 0.125));
+        CLT_Laminate laminate = new CLT_Laminate(laminat);
+        SimpleRadfordSpringInModel model = new SimpleRadfordSpringInModel("Modell");
+        assertEquals(90.0 * ((1.0 - 150.0 * laminate.getAlphaGlobal()[0]) / (1.0 - 150.0 * 4.0E-5) - 1.0),
+                model.getResult(laminate, new SpringInInput(model, 90.0, 10.0, 4.0E-5, 25.0, 175.0, false, true)).getDeltaAngle(), 1.0E-12);
+        for (double alpha : new double[]{0.0078125, 0.01, 1.0E300}) {
+            assertThrows(ArithmeticException.class, () -> model.getResult(laminate, new SpringInInput(model, 90.0, 10.0, alpha, 25.0, 153.0, false, true)));
+        }
     }
 }

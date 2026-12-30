@@ -57,6 +57,21 @@ public class Rotem extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            error = getParameterError(material, RMT, false);
+        }
+        if (error == null) {
+            error = getParameterError(material, RMC, false);
+        }
+        if (error == null) {
+            error = getParameterError(material, EM, true);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
 
         double[] stresses = sss.getStress();

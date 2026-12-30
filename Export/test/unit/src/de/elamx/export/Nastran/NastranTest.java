@@ -44,10 +44,66 @@ public class NastranTest {
                 for (double signed : new double[]{value, -value}) {
                     String text = FixedFloat.getString(signed, digits);
                     assertEquals(text, digits, text.length());
-                    assertEquals(text, signed, Double.parseDouble(text), Math.abs(value) * (digits == 8 ? 0.06 : 1.0E-9));
+                    assertEquals(text, signed, parse(text), Math.abs(value) * (digits == 8 ? 1.0E-3 : 1.0E-9));
                 }
             }
         }
+    }
+
+    /** Nastran liest 1.25-6 als 1.25E-6. Im kurzen Feld bleiben so vier Stellen. */
+    @Test
+    public void shortFieldsKeepFourDigits() {
+        java.util.Random random = new java.util.Random(1);
+        for (int digits : new int[]{8, 16}) {
+            for (int ii = 0; ii < 100000; ii++) {
+                double value = (random.nextBoolean() ? -1.0 : 1.0) * Math.pow(10.0, 30.0 * random.nextDouble() - 15.0);
+                String text = FixedFloat.getString(value, digits);
+                assertEquals(text, digits, text.length());
+                assertEquals(text, value, parse(text), Math.abs(value) * (digits == 8 ? 5.1E-3 : 1.0E-8));
+            }
+        }
+        assertEquals("-1.250-6", FixedFloat.getString(-1.2501E-6, 8));
+        assertEquals("4.5123+9", FixedFloat.getString(4.51234567E9, 8));
+        assertEquals("-1.25E-6", FixedFloat.getString(-1.25E-6, 8));
+    }
+
+    /** Alle Größenordnungen und Vorzeichen, dazu die Nachbarn der Zehnerpotenzen, an denen das Runden eine Stelle mehr braucht. */
+    @Test
+    public void everyFieldCanBeReadBack() {
+        java.util.Random random = new java.util.Random(2);
+        for (int digits : new int[]{8, 16}) {
+            for (int exponent = -30; exponent <= 30; exponent++) {
+                for (int ii = 0; ii < 400; ii++) {
+                    double mantissa = switch (ii % 4) {
+                        case 0 -> 1.0 + 9.0 * random.nextDouble();
+                        case 1 -> 10.0 - Math.pow(10.0, -random.nextInt(16));
+                        case 2 -> 1.0 + Math.pow(10.0, -random.nextInt(16));
+                        default -> Math.round(1.0E1 * (1.0 + 9.0 * random.nextDouble())) / 1.0E1;
+                    };
+                    double value = (random.nextBoolean() ? -1.0 : 1.0) * mantissa * Math.pow(10.0, exponent);
+                    String text = FixedFloat.getString(value, digits);
+                    assertEquals(value + ": " + text, digits, text.length());
+                    // Rechtsbündig, ohne Leerzeichen in der Zahl und mit Punkt: Sonst liest Nastran etwas anderes
+                    assertTrue(value + ": " + text, text.strip().matches("-?\\d*\\.\\d*(E?[+-]?\\d+)?") && !text.endsWith(" "));
+                    double tolerance = digits == 8 ? 5.1E-3 : 5.1E-9;
+                    if (Math.abs(value) >= 1.0 && Math.abs(value) < Math.min(1.0E7, Math.pow(10.0, digits - 2))) {
+                        // Ohne Exponent zählt jede Stelle des Feldes
+                        tolerance = 0.501 * Math.pow(10.0, exponent + (value < 0.0 ? 3 : 2) - digits) / Math.abs(value);
+                    }
+                    assertEquals(value + ": " + text, value, parse(text), Math.abs(value) * tolerance + 1.0E-14 * Math.abs(value));
+                }
+            }
+            for (double zero : new double[]{0.0, -0.0}) {
+                assertEquals(0.0, Math.abs(parse(FixedFloat.getString(zero, digits))), 0.0);
+            }
+        }
+        assertEquals(" -1.00-9", FixedFloat.getString(-9.996E-10, 8));
+        assertEquals("1.000000", FixedFloat.getString(0.99999999, 8));
+        assertEquals("10.00000", FixedFloat.getString(9.99999999, 8));
+    }
+
+    private static double parse(String text) {
+        return Double.parseDouble(text.trim().replaceFirst("(?<=[0-9.])([+-])", "E$1"));
     }
 
     private static NastranExport createExport(int format, boolean strength, boolean hygrothermal) {

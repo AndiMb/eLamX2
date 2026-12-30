@@ -29,7 +29,7 @@ package de.elamx.clt.plate.Boundary;
 public enum Ansatz {
 
     /** Abschnittsweise Legendre-Polynome, siehe {@link Boundary_Legendre}. */
-    LEGENDRE(12, 30, 40),
+    LEGENDRE(20, 30, 40),
     /** Eigenformen des Bernoulli-Balkens mit denselben Rändern. */
     BEAM(10, 20, 40);
 

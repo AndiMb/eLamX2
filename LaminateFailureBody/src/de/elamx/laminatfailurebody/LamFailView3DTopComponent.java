@@ -25,6 +25,7 @@
  */
 package de.elamx.laminatfailurebody;
 
+import de.elamx.clt.CLT_Laminate;
 import de.view3d.scene.Mesh;
 import de.elamx.core.Calculation;
 import de.elamx.core.ELamXDecimalFormat;
@@ -429,6 +430,14 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
                 }
                 return false;
             }
+        }
+        CLT_Laminate cltLaminate = laminate.getLookup().lookup(CLT_Laminate.class);
+        String error = (cltLaminate != null ? cltLaminate : new CLT_Laminate(laminate)).getInputError();
+        if (error != null) {
+            if (showMessages) {
+                DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(error, NotifyDescriptor.ERROR_MESSAGE));
+            }
+            return false;
         }
         return true;
     }

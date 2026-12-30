@@ -61,9 +61,8 @@ public class AutodeskTsaiWu extends QuadraticCriterion {
     }
 
     @Override
-    public String getInputError(Material material) {
-        String error = super.getInputError(material);
+    protected String getF12Error(Material material) {
         double sig_biax = material.getAdditionalValue(SIG_BIAX);
-        return error == null && sig_biax > 0 ? getBiaxialError(material, sig_biax) : error;
+        return sig_biax > 0 ? getBiaxialError(material, sig_biax) : super.getF12Error(material);
     }
 }

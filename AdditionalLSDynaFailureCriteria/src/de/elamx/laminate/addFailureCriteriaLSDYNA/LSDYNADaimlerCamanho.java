@@ -60,6 +60,23 @@ public class LSDYNADaimlerCamanho extends Criterion {
     
     
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            double alpha0 = Math.toRadians(53);
+            double eta_L = - (material.getRShear() * Math.cos(2 * alpha0)) / (material.getRNorCom() * Math.cos(alpha0) * Math.cos(alpha0));
+            error = KinkBand.getError(material, eta_L);
+        }
+        if (error == null) {
+            error = getParameterError(material, G1C, true);
+        }
+        if (error == null) {
+            error = getParameterError(material, G2C, false);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double[] stresses = sss.getStress();
         double[] strains = sss.getStrain();
@@ -125,7 +142,7 @@ public class LSDYNADaimlerCamanho extends Criterion {
             double g = g1c / g2c;
             double Q_1 = g * (stresses[1] / material.getRNorTen()) * (stresses[1] / material.getRNorTen()) + (stresses[2] / R_L) * (stresses[2] / R_L);
             double L_1 = (1 - g) * stresses[1] / material.getRNorTen();
-            RF_M = (Math.sqrt(L_1 * L_1 + 4.0 * Q_1) - L_1) / (2.0 * Q_1);
+            RF_M = 2.0 / (L_1 + Math.sqrt(L_1 * L_1 + 4.0 * Q_1)); // auch für g1c = 0, dann kann Q_1 null sein
             if (RF_M < RF_F) {
                 rf.setMinimalReserveFactor(RF_M );
                 rf.setFailureName("MatrixFailureTension");

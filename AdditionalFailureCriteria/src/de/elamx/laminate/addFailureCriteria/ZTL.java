@@ -55,6 +55,17 @@ public class ZTL extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            double F11 = 1 / (material.getRParTen() * material.getRParCom());
+            double F22 = 1 / (material.getRNorTen() * material.getRNorCom());
+            error = getOpenSurfaceError(F11, F22, material.getAdditionalValue(F12_STAR) * Math.sqrt(F11 * F22));
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double f12star = material.getAdditionalValue(F12_STAR);
         double[] stresses = sss.getStress();

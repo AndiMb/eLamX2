@@ -103,8 +103,6 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             
             storeInput(doc, dataElement, input);
 
-            LoadSaveStiffeners.storeStiffeners(doc, dataElement, input);
-
             laminateElement.appendChild(dataElement);
         }
     }
@@ -134,6 +132,7 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             }
         }
 
+        LoadSaveStiffeners.storeStiffeners(doc, dataElement, input);
     }
 
     private static void savePointLoad(Document doc, Element dataElement, PointLoad pl) {

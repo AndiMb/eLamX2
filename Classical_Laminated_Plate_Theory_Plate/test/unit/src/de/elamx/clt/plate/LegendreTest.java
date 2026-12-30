@@ -34,11 +34,15 @@ import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
+import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.DefaultStiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.dmatrix.DMatrixService;
+import de.elamx.clt.plate.dmatrix.SpecialOrthotropicDMatrixServiceImpl;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.laminate.DefaultMaterial;
+import java.util.Arrays;
+import java.util.Random;
 import org.junit.Test;
 
 /** Legendre-Polynome als Ansatzfunktionen gegen geschlossene Lösungen, Literaturwerte und die Balken-Eigenformen. */
@@ -137,8 +141,8 @@ public class LegendreTest {
                 assertEquals(expected[i][k], Buckling.calc(isotropic, input).getSmallestPositiveEigenValue() / PI2, 1.5e-3 * expected[i][k]);
             }
         }
-        // Mit den vorgegebenen Termen, wo die Balken-Eigenformen 3 % daneben liegen
-        BucklingInput input = buckling(1.0, 1.0, -1.0, 0.0, 0.0, SS, SS, 12, 12);
+        // Mit den vorgegebenen Termen, wo die Balken-Eigenformen auch noch daneben liegen
+        BucklingInput input = buckling(1.0, 1.0, -1.0, 0.0, 0.0, SS, SS, 20, 20);
         input.setDMatrixService(ANISOTROPIC);
         assertEquals(3.299, Buckling.calc(isotropic, input).getSmallestPositiveEigenValue() / PI2, 0.006);
         input.setAnsatz(Ansatz.BEAM);
@@ -186,10 +190,11 @@ public class LegendreTest {
             }
         }
         for (int k = 0; k < 2; k++) {
-            DeformationInput input = new DeformationInput(B, B, new StandardDMatrixServiceImpl(), SS, SS, 14, 14);
+            DeformationInput input = new DeformationInput(B, B, new StandardDMatrixServiceImpl(), SS, SS, 20, 20);
             input.setAnsatz(Ansatz.LEGENDRE);
             input.addLoad(k == 0 ? new SurfaceLoad_const_full("p", p) : new PointLoad("F", x0 - B / 2.0, y0 - B / 2.0, f));
-            assertEquals(expected[k], deflection(isotropic, input, x0, y0), 1e-3 * expected[k]);
+            // Unter der Einzellast ist das Moment unendlich, dort konvergiert der Ansatz langsamer
+            assertEquals(expected[k], deflection(isotropic, input, x0, y0), (k == 0 ? 1e-5 : 1.5e-3) * expected[k]);
         }
     }
 
@@ -256,6 +261,212 @@ public class LegendreTest {
             for (int i = 0; i < 10; i++) {
                 assertEquals(symmetric[i], general[i], 1e-3 * symmetric[i] + 1e-9);
             }
+        }
+    }
+
+    // ---- Mehr Terme sind nie schlechter ----
+
+    /** Zufällige Platte mit allen Lagerungen, Seitenverhältnissen bis 5 und bis zu drei Steifen. */
+    private static void setRandomPlate(Input input, Random random) {
+        do {
+            input.setBcx(random.nextInt(6));
+            input.setBcy(random.nextInt(6));
+        } while (PlateBoundaries.isMovable(input.getBcx(), input.getBcy()));
+        input.setLength(300.0);
+        input.setWidth(300.0 * Math.pow(5.0, 2.0 * random.nextDouble() - 1.0));
+        input.setAnsatz(Ansatz.LEGENDRE);
+        for (int i = random.nextInt(4); i > 0; i--) {
+            boolean x = random.nextBoolean();
+            addStiffener(input, x ? StiffenerProperties.X_DIRECTION : StiffenerProperties.Y_DIRECTION, (random.nextDouble() - 0.5) * (x ? input.getWidth() : 300.0),
+                    3.0E6 * random.nextDouble(), 3.0E5 * random.nextDouble(), 100.0);
+        }
+    }
+
+    private static CLT_Laminate randomLaminate(Random random) {
+        return TestLaminates.carbon(random.nextBoolean(), 0.25, random.ints(1 + random.nextInt(4), 0, 36).mapToDouble(i -> 5.0 * i - 85.0).toArray());
+    }
+
+    /** Vor der Änderung 1656,9 mit 10 x 10 und 2412,4 mit 11 x 11 Termen, der wahre Wert liegt unter 1541,2. */
+    @Test
+    public void elevenTermsAreNotWorseThanTen() {
+        CLT_Laminate laminate = new CLT_Laminate(TestLaminates.laminat(new DefaultMaterial("cfk", "CFK", 141000.0, 9340.0, 0.35, 4500.0, RHO, false), true, 0.006078492748105021,
+                90.0, -39.47914296294429, 90.0, -1.1218549931035824));
+        BucklingInput input = buckling(0.49381058836780817, 1.4152056059516744, 0.877990595197395, 0.0, -0.6067883506277384, SC, SC, 10, 10);
+        input.setDMatrixService(new SpecialOrthotropicDMatrixServiceImpl());
+        double before = smallest(laminate, input);
+        for (int terms = 11; terms <= Ansatz.LEGENDRE.getMaxInputTerms(); terms++) {
+            input.setM(terms);
+            input.setN(terms);
+            double value = smallest(laminate, input);
+            assertTrue(terms + ": " + value + " > " + before, value <= before * (1.0 + 1e-8));
+            before = value;
+        }
+        input.setM(Ansatz.LEGENDRE.getDefaultTerms());
+        input.setN(Ansatz.LEGENDRE.getDefaultTerms());
+        assertEquals(1541.0, smallest(laminate, input), 0.01 * 1541.0);
+    }
+
+    @Test
+    public void moreTermsNeverRaiseTheBucklingLoad() {
+        Random random = new Random(3);
+        for (int run = 0; run < 25; run++) {
+            CLT_Laminate laminate = randomLaminate(random);
+            BucklingInput input = buckling(1.0, 1.0, random.nextDouble() - 1.0, random.nextDouble() - 0.5, 2.0 * random.nextDouble() - 1.0, SS, SS, 4, 4);
+            setRandomPlate(input, random);
+            input.setStiffenerLoad(random.nextBoolean());
+            double before = Double.POSITIVE_INFINITY;
+            // Abwechselnd in beiden Richtungen
+            for (int step = 0; step < 52; step++) {
+                input.setM(4 + (step + 1) / 2);
+                input.setN(4 + step / 2);
+                double value = smallest(laminate, input);
+                String name = "Platte " + run + ", " + input.getM() + " x " + input.getN() + " Terme: " + value + " > " + before;
+                assertTrue(name, value <= before * (1.0 + 1e-7) || Double.isNaN(value) && Double.isInfinite(before));
+                before = Double.isNaN(value) ? before : value;
+            }
+        }
+    }
+
+    /** Bei den Frequenzen gilt das für jede Eigenform. */
+    @Test
+    public void moreTermsNeverRaiseTheFrequencies() {
+        Random random = new Random(4);
+        for (int run = 0; run < 12; run++) {
+            CLT_Laminate laminate = randomLaminate(random);
+            VibrationInput input = new VibrationInput(1.0, 1.0, new StandardDMatrixServiceImpl(), SS, SS, 4, 4);
+            setRandomPlate(input, random);
+            double[] before = new double[0];
+            for (int terms = 4; terms <= 18; terms++) {
+                input.setM(terms);
+                input.setN(terms);
+                double[] values = Vibration.calc(laminate, input).getFrequencies();
+                for (int i = 0; i < before.length; i++) {
+                    assertTrue("Platte " + run + ", " + terms + " Terme, Eigenform " + (i + 1) + ": " + values[i] + " > " + before[i], values[i] <= before[i] * (1.0 + 1e-6));
+                }
+                before = Arrays.copyOf(values, 10);
+            }
+        }
+    }
+
+    /** Die berechnete Platte ist zu steif: Die Arbeit der Last wächst mit den Termen, bei Gleichlast und Einzellasten. */
+    @Test
+    public void moreTermsNeverLowerTheWorkOfTheLoad() {
+        Random random = new Random(5);
+        for (int run = 0; run < 15; run++) {
+            CLT_Laminate laminate = randomLaminate(random);
+            DeformationInput input = new DeformationInput(1.0, 1.0, new StandardDMatrixServiceImpl(), SS, SS, 4, 4);
+            setRandomPlate(input, random);
+            if (run % 3 != 0) {
+                for (int i = random.nextInt(5); i >= 0; i--) {
+                    input.addLoad(new PointLoad("F" + i, (random.nextDouble() - 0.5) * input.getLength(), (random.nextDouble() - 0.5) * input.getWidth(), 10.0 * random.nextDouble()));
+                }
+            }
+            if (run % 3 != 1) {
+                input.addLoad(new SurfaceLoad_const_full("p", 0.001));
+            }
+            double before = 0.0;
+            for (int terms = 4; terms <= Ansatz.LEGENDRE.getMaxInputTerms(); terms++) {
+                input.setM(terms);
+                input.setN(terms);
+                double work = getWork(input, Deformation.calc(laminate, input).getResultvectors());
+                assertTrue("Platte " + run + ", " + terms + " Terme: " + work + " < " + before, work >= before * (1.0 - 1e-7));
+                before = work;
+            }
+        }
+    }
+
+    private static double getWork(DeformationInput input, double[][] c) {
+        int m = input.getM(), n = input.getN();
+        PlateBoundaries b = PlateBoundaries.create(input, m, n);
+        double[] f = new double[m * n];
+        for (TransverseLoad load : input.getLoads()) {
+            load.add(f, m, n, b.x(), b.y());
+        }
+        double work = 0.0;
+        for (int i = 0; i < f.length; i++) {
+            work += 0.5 * f[i] * c[i / n][i % n];
+        }
+        return work;
+    }
+
+    /**
+     * Platte samt Steifen, Winkeln und Lasten an x oder y gespiegelt: dieselbe
+     * Beullast, dieselben Frequenzen, dieselbe Arbeit. Einseitig gelagerte
+     * Richtungen lassen sich nicht gespiegelt eingeben.
+     */
+    @Test
+    public void mirroredPlateGivesTheSameResult() {
+        Random random = new Random(6);
+        int[] ends = {SS, CC, FF};
+        for (int run = 0; run < 60; run++) {
+            boolean x = random.nextBoolean();
+            boolean symmetric = random.nextBoolean();
+            double[] angles = random.ints(1 + random.nextInt(4), 0, 36).mapToDouble(i -> 5.0 * i - 85.0).toArray();
+            int terms = 6 + random.nextInt(15);
+            Input[][] inputs = {{buckling(1.0, 1.0, -1.0, random.nextDouble() - 0.5, random.nextDouble(), SS, SS, terms, terms), null},
+                {new VibrationInput(1.0, 1.0, new StandardDMatrixServiceImpl(), SS, SS, terms, terms), null},
+                {new DeformationInput(1.0, 1.0, new StandardDMatrixServiceImpl(), SS, SS, terms, terms), null}};
+            CLT_Laminate[] laminates = {TestLaminates.carbon(symmetric, 0.25, angles), TestLaminates.carbon(symmetric, 0.25, Arrays.stream(angles).map(a -> -a).toArray())};
+            double[][] values = new double[3][2];
+            for (int k = 0; k < 3; k++) {
+                Input input = inputs[k][0];
+                setRandomPlate(input, random);
+                int other = random.nextInt(6);
+                if (x) {
+                    input.setBcx(ends[random.nextInt(2)]);
+                    input.setBcy(other);
+                } else {
+                    input.setBcy(ends[random.nextInt(other == CC || other == SC || other == CF ? 3 : 2)]);
+                    input.setBcx(other);
+                }
+                if (input instanceof DeformationInput deformation) {
+                    deformation.addLoad(new PointLoad("F", 0.3 * input.getLength(), 0.1 * input.getWidth(), 10.0));
+                    deformation.addLoad(new PointLoad("G", -0.2 * input.getLength(), 0.1 * input.getWidth(), 5.0));
+                }
+                if (input instanceof BucklingInput plate) {
+                    plate.setStiffenerLoad(random.nextBoolean());
+                }
+                Input mirrored = input.copy();
+                if (mirrored instanceof BucklingInput plate) {
+                    plate.setNxy(-plate.getNxy());
+                }
+                int direction = x ? StiffenerProperties.Y_DIRECTION : StiffenerProperties.X_DIRECTION;
+                for (StiffenerProperties s : mirrored.getStiffenerProperties()) {
+                    if (s.getDirection() == direction) {
+                        s.setPosition(-s.getPosition());
+                    }
+                }
+                if (mirrored instanceof DeformationInput deformation) {
+                    for (TransverseLoad load : deformation.getLoads()) {
+                        PointLoad point = (PointLoad) load;
+                        point.setX(x ? -point.getX() : point.getX());
+                        point.setY(x ? point.getY() : -point.getY());
+                    }
+                }
+                Input[] both = {input, mirrored};
+                for (int i = 0; i < 2; i++) {
+                    values[k][i] = both[i] instanceof BucklingInput plate ? smallest(laminates[i], plate)
+                            : both[i] instanceof VibrationInput plate ? Vibration.calc(laminates[i], plate).getFrequencies()[4]
+                            : getWork((DeformationInput) both[i], Deformation.calc(laminates[i], (DeformationInput) both[i]).getResultvectors());
+                }
+                assertEquals("Platte " + run + ", Rechnung " + k + ", " + terms + " Terme", values[k][0], values[k][1], 1e-7 * Math.abs(values[k][0]));
+            }
+        }
+    }
+
+    /** Dicht benachbarte Steifen: Ihre Funktionen sind fast gleich, die Matrix darf trotzdem nicht singulär werden. */
+    @Test
+    public void closeStiffenersDoNotSpoilTheMatrix() {
+        CLT_Laminate laminate = TestLaminates.carbon(true, 0.25, 0.0, 45.0, -45.0, 90.0);
+        double before = Double.POSITIVE_INFINITY;
+        for (int terms : new int[]{16, 20, 24, 30, 40}) {
+            BucklingInput input = buckling(834.0, 109.0, 0.0, -1.0, 0.0, SS, FF, terms, terms);
+            addStiffener(input, StiffenerProperties.X_DIRECTION, -27.3, 1.17e8, 1.56e7, 0.0);
+            addStiffener(input, StiffenerProperties.X_DIRECTION, -26.0, 1.17e8, 1.56e7, 0.0);
+            addStiffener(input, StiffenerProperties.Y_DIRECTION, 208.5, 8.96e8, 1.19e8, 0.0);
+            double value = smallest(laminate, input);
+            assertTrue(terms + ": " + value + " > " + before, value <= before * (1.0 + 1e-7));
+            before = value;
         }
     }
 

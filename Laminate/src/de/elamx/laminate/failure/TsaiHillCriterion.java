@@ -46,6 +46,23 @@ public abstract class TsaiHillCriterion extends Criterion {
     protected abstract double getInteraction(double F12, double sigmaPar, double sigmaNor);
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        for (int par = -1; par <= 1 && error == null; par += 2) {
+            for (int nor = -1; nor <= 1 && error == null; nor += 2) {
+                double rPar = par > 0 ? material.getRParTen() : material.getRParCom();
+                double rNor = nor > 0 ? material.getRNorTen() : material.getRNorCom();
+                double F12 = -1 / (2 * rPar * rPar);
+                // Nur eine negative Kopplung kann die Vergleichsspannung aufheben
+                if (getInteraction(F12, par, nor) < 0.0) {
+                    error = getOpenSurfaceError(1 / (rPar * rPar), 1 / (rNor * rNor), F12);
+                }
+            }
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double[] stresses = sss.getStress();
         ReserveFactor rf = new ReserveFactor();

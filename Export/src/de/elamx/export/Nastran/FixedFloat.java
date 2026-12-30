@@ -25,6 +25,8 @@
  */
 package de.elamx.export.Nastran;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 
 /**
@@ -57,13 +59,19 @@ public class FixedFloat {
                     tFac *= 10.0;
                 }
                 if (value <= maxFloatVal && s.indexOf('E') < 0){
-                    s = "" + value;
-                    return s.length() > digits ? s.substring(0, digits) : s;
+                    int decimals = digits - s.indexOf('.') - 1;
+                    s = new BigDecimal(s).setScale(decimals, RoundingMode.HALF_UP).toPlainString() + (decimals == 0 ? "." : "");
+                    // Aus 9.99… wird 10.0…, die letzte Null passt nicht mehr ins Feld
+                    return s.substring(0, digits);
                 }else{
-                    return String.format(Locale.ENGLISH,"%" + digits + "." + (digits-6) + "E", value);
+                    return getExponential(value, digits);
                 }
             }else{
-                s = String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-1) + "f", value).substring(1);
+                s = String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-1) + "f", value);
+                if (s.charAt(0) != '0') { // auf 1.0 gerundet
+                    return s.substring(0, digits);
+                }
+                s = s.substring(1);
                 int zeros = 0;
                 for (int ii = 2; ii < s.length(); ii++){
                     if (s.charAt(ii) == '0'){
@@ -72,14 +80,14 @@ public class FixedFloat {
                         break;
                     }
                 }
-                if (digits - zeros - 1 < digits + 1 - 5){
-                    //return String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-5) + "E", value).substring(1);
-                    return String.format(Locale.ENGLISH,"%" + (digits) + "." + (digits-6) + "E", value);
+                if (digits - zeros - 1 < digits + 1 - 5 || digits <= 8 && zeros > 1){
+                    return getExponential(value, digits);
                 }
                 return s;
             }
         }else{
-            return "-" + getString(-value, digits-1);
+            s = "-" + getString(-value, digits-1).trim();
+            return " ".repeat(digits - s.length()) + s;
         }
 
         /*s = "";
@@ -87,5 +95,34 @@ public class FixedFloat {
             s += "*";
         }
         return s;*/
+    }
+
+    /**
+     * Schreibweise mit Exponent. In kurzen Feldern blieben neben "E-06" nur ein
+     * bis zwei Nachkommastellen, dort entfallen führende Nullen und, wenn auch
+     * das nicht reicht, das E. Nastran liest 1.25-6 als 1.25E-6.
+     */
+    private static String getExponential(double value, int digits) {
+        if (digits > 12) {
+            String s = String.format(Locale.ENGLISH, "%" + digits + "." + (digits - 6) + "E", value);
+            if (s.length() == digits) {
+                return s;
+            }
+        }
+        String shortest = Double.toString(value);
+        int e = shortest.indexOf('E');
+        if (e >= 0 && shortest.length() <= digits) {
+            return " ".repeat(digits - shortest.length()) + shortest;
+        }
+        for (int decimals = digits; decimals >= 0; decimals--) {
+            String s = String.format(Locale.ENGLISH, "%." + decimals + "E", value);
+            int split = s.indexOf('E');
+            int exponent = Integer.parseInt(s.substring(split + 1));
+            s = s.substring(0, split) + (decimals == 0 ? "." : "") + (exponent < 0 ? "" : "+") + exponent;
+            if (s.length() <= digits) {
+                return " ".repeat(digits - s.length()) + s;
+            }
+        }
+        throw new ArithmeticException("Nastran: " + value);
     }
 }

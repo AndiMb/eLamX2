@@ -522,13 +522,20 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         
         Loads loads = data.getPressureVesselInput().getLoad(clt_lam.getTges());
         
-        CLT_Calculator.determineValues(clt_lam, loads, data.getPressureVesselInput().getStrains(), data.getPressureVesselInput().isUseStrains());
+        try {
+            data.getPressureVesselInput().checkInput(clt_lam.getTges());
+            CLT_Calculator.determineValues(clt_lam, loads, data.getPressureVesselInput().getStrains(), data.getPressureVesselInput().isUseStrains());
         
-        layerResults = CLT_Calculator.getLayerResults_radial(
-                clt_lam, 
-                loads, 
-                data.getPressureVesselInput().getStrains(), 
-                data.getPressureVesselInput().getMeanRadius(clt_lam.getTges()));
+            layerResults = CLT_Calculator.getLayerResults_radial(
+                    clt_lam, 
+                    loads, 
+                    data.getPressureVesselInput().getStrains(), 
+                    data.getPressureVesselInput().getMeanRadius(clt_lam.getTges()));
+        } catch (ArithmeticException ex) {
+            // Gerechnet wird bei jeder Eingabe, daher kein Dialog: Die Meldung steht bei den Lagen
+            layerResults = CLT_Calculator.getUnsolvedLayerResults(clt_lam, loads, data.getPressureVesselInput().getStrains(),
+                    data.getPressureVesselInput().isUseStrains(), ex.getLocalizedMessage());
+        }
         data.getPressureVesselInput().addPropertyChangeListener(this);
         tabModel.setLayerResults(layerResults);
         epsaxField.setValue(data.getPressureVesselInput().getStrains().getEpsilon_x());

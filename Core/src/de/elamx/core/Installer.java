@@ -34,6 +34,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import org.openide.modules.ModuleInstall;
 import org.openide.util.NbPreferences;
+import org.openide.windows.WindowManager;
 
 public class Installer extends ModuleInstall {
 
@@ -50,6 +51,11 @@ public class Installer extends ModuleInstall {
         System.setProperty("nb.useSwingHtmlRendering", "true");
         System.setProperty("ps.quickSearch.disabled.global", "true");
         
+        if (!headless) {
+            // Das Branding nennt nach einem Update im Programm noch die alte Version
+            WindowManager windows = WindowManager.getDefault();
+            windows.invokeWhenUIReady(() -> windows.getMainWindow().setTitle(ProgramVersion.get()));
+        }
         if (!isMacOs && !headless) {
             UIManager.put("NbMainWindow.showCustomBackground", Boolean.TRUE);
             EventQueue.invokeLater(Installer::createRootFrame);
