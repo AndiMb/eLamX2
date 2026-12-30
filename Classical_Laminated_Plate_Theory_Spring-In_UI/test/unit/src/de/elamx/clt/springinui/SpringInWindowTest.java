@@ -33,6 +33,7 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import de.elamx.clt.springin.CornerUnfolding;
 import de.elamx.clt.springin.SimpleRadfordSpringInModel;
@@ -49,6 +50,7 @@ import de.elamx.laminate.Laminat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.awt.GraphicsEnvironment;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -66,7 +68,9 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFormattedTextField;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.jfree.chart.ChartPanel;
 import org.junit.Before;
@@ -225,6 +229,39 @@ public class SpringInWindowTest {
         addToLaminate();
         new CornerBatchRunService().performBatchTasksAndOutput(laminat, new PrintStream(text, true, StandardCharsets.UTF_8), null, null);
         assertTrue(text.toString(StandardCharsets.UTF_8).contains("CORNER UNFOLDING"));
+    }
+
+    /** Mit den kurzen englischen Beschriftungen war die Spalte schmaler als das Ergebnis, das erst beim Berechnen erscheint. */
+    @Test
+    public void columnGrowsWithTheCornerResult() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless());
+        Locale before = Locale.getDefault();
+        JFrame[] frame = new JFrame[1];
+        try {
+            Locale.setDefault(Locale.US);
+            EventQueue.invokeAndWait(() -> {
+                window = new CLT_SpringInTopComponent(data);
+                frame[0] = new JFrame();
+                frame[0].setContentPane(window);
+                frame[0].setBounds(-4000, 0, 1280, 1130);
+                frame[0].setVisible(true);
+                find(window, JFormattedTextField.class, "CornerPanel").get(0).setValue(12.5);
+            });
+            calculate();
+            // Das Layout folgt als eigenes Ereignis
+            EventQueue.invokeAndWait(() -> { });
+            EventQueue.invokeAndWait(() -> {
+                JScrollPane column = find(window, JScrollPane.class, "CLT_SpringInTopComponent").get(0);
+                assertEquals(column.getPreferredSize().width, column.getWidth());
+            });
+        } finally {
+            Locale.setDefault(before);
+            EventQueue.invokeAndWait(() -> {
+                if (frame[0] != null) {
+                    frame[0].dispose();
+                }
+            });
+        }
     }
 
     private Element store() throws Exception {

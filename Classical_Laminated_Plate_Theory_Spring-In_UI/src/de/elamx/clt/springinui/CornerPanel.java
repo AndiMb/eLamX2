@@ -37,9 +37,12 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.plot.PlotOrientation;
@@ -56,7 +59,7 @@ final class CornerPanel extends FormPanel implements PropertyChangeListener {
     private final JLabel stress = createValueLabel();
     private final JLabel position = createValueLabel();
     private final JLabel reserve = createValueLabel();
-    private final NotesLabel notes = new NotesLabel(250);
+    private final NotesLabel notes = new NotesLabel(235);
     private final XYSeriesCollection dataset = new XYSeriesCollection();
     private final JLabel[] labels = {new JLabel(text("stress")), new JLabel(text("position")), new JLabel(text("reserve"))};
     private final eLamXChartPanel chartPanel;
@@ -86,7 +89,7 @@ final class CornerPanel extends FormPanel implements PropertyChangeListener {
         chart.getXYPlot().getDomainAxis().setAutoRange(true);
         ((org.jfree.chart.axis.NumberAxis) chart.getXYPlot().getDomainAxis()).setAutoRangeIncludesZero(false);
         chartPanel = new eLamXChartPanel(chart);
-        chartPanel.setPreferredSize(new Dimension(250, 190));
+        chartPanel.setPreferredSize(new Dimension(235, 190));
         addWide(chartPanel);
         arrange();
         data.addPropertyChangeListener(ModuleWindow.PROP_RESULT, this);
@@ -138,6 +141,10 @@ final class CornerPanel extends FormPanel implements PropertyChangeListener {
             dataset.addSeries(series);
         }
         revalidate();
+        // Der Rollbereich gibt eine größere Breite nicht von selbst an das Fenster weiter
+        if (SwingUtilities.getAncestorOfClass(JScrollPane.class, this) instanceof JScrollPane scrollPane && scrollPane.getParent() instanceof JComponent parent) {
+            parent.revalidate();
+        }
         repaint();
     }
 
