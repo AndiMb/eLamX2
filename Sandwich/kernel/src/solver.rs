@@ -156,16 +156,37 @@ pub fn buckling(a: &Matrix, factor: &Factor, count: usize, cancelled: &dyn Fn() 
                 return Ok(converged.into_iter().map(|(theta, s)| (1.0 / theta, combine(&q, &s))).collect());
             }
         }
+        if step == limit {
+            return lower_bound(&alpha, &beta, norm, &q);
+        }
         beta.push(norm);
     }
     Err(Error::NotConverged)
 }
 
+/// Bei fast reinem Zug liegen die Beulwerte sehr hoch und dicht beieinander, dann ist nach allen Schritten noch keiner
+/// genau. Ein Eigenwert 1/lambda liegt höchstens um das Residuum neben dem Näherungswert: Der größere Wert gibt einen
+/// Beulwert auf der sicheren Seite. Ohne ihn gingen auch alle anderen Nachweise verloren.
+fn lower_bound(alpha: &[f64], beta: &[f64], next: f64, q: &[Vec<f64>]) -> Result<Vec<(f64, Vec<f64>)>, Error> {
+    let n = alpha.len();
+    let Ok(eigen) = tridiagonal(alpha, beta).self_adjoint_eigen(Side::Lower) else { return Err(Error::NotConverged) };
+    let theta = eigen.S()[n - 1] + next * eigen.U()[(n - 1, n - 1)].abs();
+    if theta <= 0.0 {
+        return Ok(Vec::new());
+    }
+    let s: Vec<f64> = (0..n).map(|j| eigen.U()[(j, n - 1)]).collect();
+    Ok(vec![(1.0 / theta, combine(q, &s))])
+}
+
+fn tridiagonal(alpha: &[f64], beta: &[f64]) -> Mat<f64> {
+    let n = alpha.len();
+    Mat::from_fn(n, n, |i, j| if i == j { alpha[i] } else if i.abs_diff(j) == 1 { beta[i.min(j)] } else { 0.0 })
+}
+
 /// Auskonvergierte größte Eigenwerte der Tridiagonalmatrix mit Vektoren; dazu, ob keine weiteren zu erwarten sind
 fn ritz(alpha: &[f64], beta: &[f64], next: f64, count: usize) -> (Vec<(f64, Vec<f64>)>, bool) {
     let n = alpha.len();
-    let t = Mat::from_fn(n, n, |i, j| if i == j { alpha[i] } else if i.abs_diff(j) == 1 { beta[i.min(j)] } else { 0.0 });
-    let Ok(eigen) = t.self_adjoint_eigen(Side::Lower) else { return (Vec::new(), false) };
+    let Ok(eigen) = tridiagonal(alpha, beta).self_adjoint_eigen(Side::Lower) else { return (Vec::new(), false) };
     let largest = (0..n).fold(0f64, |m, i| m.max(eigen.S()[i].abs()));
     let mut found = Vec::new();
     for i in (0..n).rev().take(count) {
@@ -213,6 +234,23 @@ mod tests {
         assert!(matches!(buckling(&a, &f, 3, &|| true), Err(Error::Cancelled)));
         let tension = Matrix { g: vec![1.0; n], ..a };
         assert!(buckling(&tension, &f, 3, &|| false).unwrap().is_empty());
+    }
+
+    /// Fast nur Zug: Die Beulwerte sind sehr hoch, liegen dicht beieinander und konvergieren langsam.
+    #[test]
+    fn slow_convergence_ends_on_the_safe_side() {
+        let n = 5000;
+        let a = Matrix {
+            n,
+            start: (0..=n as u32).collect(),
+            column: (0..n as u32).collect(),
+            k: vec![1.0; n],
+            g: (0..n).map(|i| if i % 2 == 0 { i as f64 / n as f64 } else { -1e-6 * i as f64 / n as f64 }).collect(),
+        };
+        let f = Factor::new(&a, true).unwrap();
+        let r = buckling(&a, &f, 3, &|| false).unwrap();
+        let expected = 1e6 / (1.0 - 1.0 / n as f64);
+        assert!(r[0].0 <= expected * (1.0 + 1e-6) && r[0].0 > 0.01 * expected, "{}", r[0].0);
     }
 
     #[test]
