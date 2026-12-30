@@ -64,6 +64,21 @@ public class MaxStrain extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            error = getParameterError(material, EPS_X, false);
+        }
+        if (error == null) {
+            error = getParameterError(material, EPS_Y, false);
+        }
+        if (error == null) {
+            error = getParameterError(material, GAMMA_XY, false);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer layer, StressStrainState stressStateState) {
         double epsX = material.getAdditionalValue(EPS_X);
         double epsY = material.getAdditionalValue(EPS_Y);

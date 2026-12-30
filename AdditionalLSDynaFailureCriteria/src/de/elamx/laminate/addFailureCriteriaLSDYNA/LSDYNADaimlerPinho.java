@@ -64,6 +64,22 @@ public class LSDYNADaimlerPinho extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            double alp0 = Math.ceil(material.getAdditionalValue(ALP0));
+            if (!(alp0 > 0.0 && alp0 < 90.0)) {
+                return NbBundle.getMessage(LSDYNADaimlerPinho.class, "LSDYNADaimlerPinho.invalidAngle", material.getAdditionalValue(ALP0));
+            }
+            // R_T und eta_T wie in getReserveFactor, zusammengefasst
+            double alp0Rad = Math.toRadians(alp0);
+            double R_T = material.getRNorCom() / (2.0 * Math.tan(alp0Rad));
+            error = KinkBand.getError(material, material.getRShear() * -1 / Math.tan(2 * alp0Rad) / R_T);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double[] stresses = sss.getStress();
         ReserveFactor rf = new ReserveFactor();
@@ -171,7 +187,9 @@ public class LSDYNADaimlerPinho extends Criterion {
             fHigh = high * getKinkBandExposure(material, R_T, eta_T, stresses, high, theta_i) - 1.0;
         }
         if (!(fHigh >= 0.0)) {
-            return Double.POSITIVE_INFINITY;
+            // Begrenzt der Schubmodul (z. B. nach einem Zwischenfaserbruch), knicken die Fasern dort ohne weiteren
+            // Widerstand aus. Sonst versagt zuerst die Matrix.
+            return limit < RF_M ? limit : Double.POSITIVE_INFINITY;
         }
         int side = 0;
         for (int ii = 0; ii < 100 && high - low > 1.0e-13 * high; ii++) {

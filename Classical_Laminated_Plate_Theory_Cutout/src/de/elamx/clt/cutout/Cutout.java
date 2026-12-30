@@ -41,6 +41,16 @@ public class Cutout {
     public static int getNumWerte(){return DEFAULT_WERTE;}
     
     public static CutoutResult calc(CLT_Laminate laminat, CutoutInput input) {
+        laminat.checkInput();
+        CutoutGeometry geometry = input.getCutoutGeometry();
+        if (!(geometry.getA() > 0.0 && geometry.getB() > 0.0 && Double.isFinite(geometry.getA()) && Double.isFinite(geometry.getB()))) {
+            throw new ArithmeticException(NbBundle.getMessage(Cutout.class, "Cutout.error.dimensions"));
+        }
+        for (double load : input.getLoads()) {
+            if (!Double.isFinite(load)) {
+                throw new ArithmeticException(NbBundle.getMessage(Cutout.class, "Cutout.error.loads"));
+            }
+        }
         
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         // Konstanten

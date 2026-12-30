@@ -262,9 +262,15 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
 
     private void recalc() {
         data.getDataHolder().removePropertyChangeListener(this);
-        CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
-        layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
-                data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant());
+        try {
+            CLT_Calculator.determineValues(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), data.getDataHolder().isUseStrains());
+            layerResults = CLT_Calculator.getLayerResults(data.getLaminat().getLookup().lookup(CLT_Laminate.class), data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
+                    data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant());
+        } catch (ArithmeticException ex) {
+            // Gerechnet wird bei jeder Eingabe, daher kein Dialog: Die Meldung steht bei den Lagen
+            layerResults = CLT_Calculator.getUnsolvedLayerResults(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
+                    data.getDataHolder().isUseStrains(), ex.getLocalizedMessage());
+        }
         data.getDataHolder().addPropertyChangeListener(this);
         tabModel.setLayerResults(layerResults);
         ssDiaPanel.setResults(layerResults);

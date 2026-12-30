@@ -36,12 +36,17 @@ import de.elamx.clt.calculation.lastplyfailureui.LastPlyFailureModuleData;
 import de.elamx.filesupport.LoadReport;
 import de.elamx.filesupport.ProjectOpener;
 import de.elamx.filesupport.ProjectXml;
+import de.elamx.clt.optimizationui.OptimizationModuleData;
 import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plate.Input;
+import de.elamx.clt.plate.MinimalBucklingReserveFactorImpl;
+import de.elamx.clt.plate.MinimalDeformationReserveFactorImpl;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.deformation.DeformationModuleData;
 import de.elamx.clt.plateui.vibration.VibrationModuleData;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
+import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import de.elamx.utilities.SecureXml;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -243,6 +248,40 @@ public class ProjectFileTest {
         assertEquals(12, inputs);
     }
 
+    /** Beulen und Verformung als Nebenbedingung einer Optimierung haben dieselben Eingaben wie die Berechnungen am Laminat. */
+    @Test
+    public void constraintsOfOptimizationsKeepTheirStiffeners() throws Exception {
+        String stiffener = all.substring(all.indexOf("<Stiffener "), all.indexOf("</Stiffener>")) + "</Stiffener>";
+        assertSurvives(all.replaceAll("(?s)(<minimalReserverFactorCalculator classname=\"de.elamx.clt.plate\\.\\w*\">.*?)(</minimalReserverFactorCalculator>)", "$1" + stiffener + "$2"));
+        int constraints = 0;
+        for (OptimizationModuleData data : eLamXLookup.getDefault().lookupAll(OptimizationModuleData.class)) {
+            for (MinimalReserveFactorCalculator calculator : data.getOptimizationInput().getCalculators()) {
+                Input input = calculator instanceof MinimalBucklingReserveFactorImpl buckling ? buckling.getInput()
+                        : calculator instanceof MinimalDeformationReserveFactorImpl deformation ? deformation.getInput() : null;
+                if (input != null) {
+                    assertEquals(1, input.getStiffenerProperties().size());
+                    constraints++;
+                }
+            }
+        }
+        assertTrue(constraints >= 4);
+    }
+
+    /**
+     * Prüfklima, Basis und Quelle gehören zur Werkstoffdatenbank. Stehen sie
+     * trotzdem in einem Projekt, bleiben sie beim Speichern in der Datei.
+     */
+    @Test
+    public void originOfMaterialsSurvives() throws Exception {
+        String origin = "<condition>70 °F, dry</condition><basis>B</basis><source>Bericht 7</source>";
+        String xml = all.replaceFirst("(<material [^>]*DefaultMaterial\"[^>]*>)", "$1" + origin);
+        open(xml);
+        String stored = store(xml);
+        for (String part : origin.split("(?<=</\\w{1,12}>)")) {
+            assertTrue(part, stored.contains(part));
+        }
+    }
+
     @Test
     public void exampleFilesSurvive() throws Exception {
         File[] files = new File(System.getProperty("example.files", "../Example_Files")).listFiles((dir, name) -> name.endsWith(".elamx"));
@@ -343,5 +382,13 @@ public class ProjectFileTest {
         assertEquals(TestDialogs.shown.toString(), 2, TestDialogs.shown.size());
         assertEquals(file, eLamXLookup.getDefault().getFileObject());
         assertEquals(4, laminates().size());
+    }
+
+    /** Ohne Lösung sind die Ergebnisse NaN. In der Datei stören sie andere Programme. */
+    @Test
+    public void unsolvedCalculationsAreStoredWithoutNaN() throws Exception {
+        String xml = all.replaceAll("<nue12>[^<]*<", "<nue12>5.0<");
+        open(xml);
+        assertFalse(store(xml).contains("NaN"));
     }
 }

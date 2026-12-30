@@ -33,6 +33,9 @@ import de.elamx.clt.CLT_Laminate;
  */
 public class BucklingResult extends Result{
     
+    /** Sinkt die Beullast mit mehr Termen um einen größeren Anteil, ist das Ergebnis unbrauchbar. */
+    private static final double MAX_CHANGE = 0.05;
+
     private double[]     n_crit;
     private double       smallestPositiveEigenValue;
     private double       refinedEigenValue = Double.NaN;
@@ -97,6 +100,14 @@ public class BucklingResult extends Result{
             return Double.NaN;
         }
         return Math.max(0.0, 1.0 - refinedEigenValue / smallestPositiveEigenValue);
+    }
+
+    /**
+     * Die Terme reichen nicht: Mit mehr Termen sinkt die Beullast um mehr als 5 %
+     * oder die Platte beult überhaupt erst.
+     */
+    public boolean isInaccurate() {
+        return refinedEigenValue > 0.0 && !(refinedEigenValue >= (1.0 - MAX_CHANGE) * smallestPositiveEigenValue && smallestPositiveEigenValue > 0.0);
     }
 
     public void setEigenForms(double[] eigenvalues, double[][][] eigenvectors){

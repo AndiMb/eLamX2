@@ -61,6 +61,7 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
             clt_lam = new CLT_Laminate(laminat);
         }
         
+        input.checkInput(clt_lam.getTges());
         Loads loads = input.getLoad(clt_lam.getTges());
 
         CLT_Calculator.determineValues(clt_lam, loads, input.getStrains(), input.isUseStrains());

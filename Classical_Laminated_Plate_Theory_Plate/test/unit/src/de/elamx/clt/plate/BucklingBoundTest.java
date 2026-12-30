@@ -60,8 +60,8 @@ public class BucklingBoundTest {
                     boundaries[random.nextInt(4)], boundaries[random.nextInt(4)], 4, 4);
             if (run >= 3000) {
                 input.setAnsatz(Ansatz.LEGENDRE);
-                input.setM(4 + random.nextInt(7));
-                input.setN(4 + random.nextInt(7));
+                input.setM(4 + random.nextInt(12));
+                input.setN(4 + random.nextInt(12));
             }
             if (random.nextInt(4) == 0) {
                 input.addStiffenerProperty(new DefaultStiffenerProperties("x", StiffenerProperties.X_DIRECTION, 20.0, 70000.0, 200.0, 27000.0, 50.0, 40.0, 5.0, 2.7e-9));

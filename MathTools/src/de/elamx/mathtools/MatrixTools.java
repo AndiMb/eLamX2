@@ -605,11 +605,15 @@ public class MatrixTools {
         Arrays.setAll(order, i -> i);
         Arrays.sort(order, Comparator.comparingDouble(i -> -Math.abs(diagonal[i])));
 
+        // Kleinere Werte sind Rundungsfehler von null, ihr Vorzeichen ist Zufall
+        double zero = nm > 0 ? nm * EPS * Math.abs(diagonal[order[0]]) : 0.0;
+
         double[] eigenvalues = new double[number];
         for (int i = 0; i < number; i++) {
             checkInterrupted();
-            // + 0.0 macht aus -0 die Null, der Eigenwert ist dann immer -unendlich
-            eigenvalues[i] = -1.0 / (diagonal[order[i]] + 0.0);
+            // Bei null ist der Eigenwert immer -unendlich, auch bei -0
+            double value = diagonal[order[i]];
+            eigenvalues[i] = Math.abs(value) <= zero ? Double.NEGATIVE_INFINITY : -1.0 / value;
 
             double[] x = V[order[i]];
             for (int k = 1; k < nm; k++) {

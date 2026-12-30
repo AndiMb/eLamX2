@@ -32,6 +32,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.plate.Boundary.Ansatz;
+import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.Input;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.buckling.CLT_BucklingTopComponent;
@@ -58,7 +59,9 @@ import java.util.function.Supplier;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JSpinner;
+import javax.swing.UIManager;
 import org.junit.Before;
 import org.junit.Test;
 import org.openide.DialogDescriptor;
@@ -165,6 +168,37 @@ public class PlateWindowsTest {
         BucklingModuleData data = new BucklingModuleData(laminat);
         data.getBucklingInput().setNx(-1.0);
         check(data, data.getBucklingInput(), () -> new CLT_BucklingTopComponent(data), data::getResult);
+    }
+
+    /** Die Warnung vor zu wenigen Termen steht mit Symbol am Ergebnis und verschwindet mit genug Termen. */
+    @Test
+    public void warnsAboutTooFewTerms() throws Exception {
+        BucklingModuleData data = new BucklingModuleData(laminat);
+        BucklingInput input = data.getBucklingInput();
+        input.setNxy(1.0);
+        input.setLength(3.0 * input.getWidth());
+        input.setAnsatz(Ansatz.LEGENDRE);
+        input.setM(4);
+        input.setN(4);
+        EventQueue.invokeAndWait(() -> window = new CLT_BucklingTopComponent(data));
+        calculate(data);
+        EventQueue.invokeAndWait(() -> {
+            assertTrue(data.getResult().isInaccurate());
+            assertEquals(1, warnings());
+            input.setM(20);
+            input.setN(20);
+        });
+        calculate(data);
+        EventQueue.invokeAndWait(() -> {
+            assertFalse(data.getResult().isInaccurate());
+            assertEquals(0, warnings());
+        });
+    }
+
+    private long warnings() {
+        List<JLabel> labels = new ArrayList<>();
+        collect(window, JLabel.class, labels);
+        return labels.stream().filter(l -> l.getIcon() != null && l.getIcon() == UIManager.getIcon("OptionPane.warningIcon") && l.isVisible()).count();
     }
 
     @Test

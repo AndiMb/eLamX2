@@ -30,6 +30,7 @@ import static de.elamx.clt.TestLaminates.E_PAR;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import de.elamx.laminate.DefaultMaterial;
@@ -110,6 +111,45 @@ public class LastPlyFailureTest {
             double[][] q = result.getLayerResult()[0][0].getClt_layer().getQMatLocal();
             assertEquals("Faktor " + factor, E_PAR * factor, q[0][0], 0.01 * E_PAR * factor);
             assertEquals("Faktor " + factor, E_NOR, q[1][1], 0.01 * E_NOR);
+        }
+    }
+
+    /** Der Abminderungsfaktor 0 ergab 0/0 und damit NaN; er muss dasselbe liefern wie ein sehr kleiner Faktor. */
+    @Test
+    public void zeroDegradationFactor() {
+        loads.setN_x(100.0);
+        for (boolean degradeAll : new boolean[]{true, false}) {
+            CLT_LastPlyFailureResult expected = calc(laminat(0.0, 90.0, 45.0, -45.0, 0.0), 1.0e-9, degradeAll);
+            CLT_LastPlyFailureResult actual = calc(laminat(0.0, 90.0, 45.0, -45.0, 0.0), 0.0, degradeAll);
+            assertArrayEquals(expected.getLayerNumber(), actual.getLayerNumber());
+            assertEquals(expected.getExceedance_factor(), actual.getExceedance_factor(), 1.0e-9);
+            for (Double rf : actual.getRf_min()) {
+                assertTrue("RF = " + rf, rf >= 0.0);
+            }
+        }
+        for (double factor : new double[]{-0.1, 1.1, Double.NaN}) {
+            assertThrows(ArithmeticException.class, () -> calc(laminat(0.0, 90.0), factor, true));
+        }
+    }
+
+    /** Bei gleich ausgelasteten Lagen darf nicht der Rundungsfehler, also die Höhe der Last, die Reihenfolge bestimmen. */
+    @Test
+    public void orderDoesNotDependOnTheLoadLevel() {
+        double[] angles = {0.0, 0.0, -80.81, 135.0, 135.0, -80.81, 0.0, 0.0};
+        loads.setN_x(-48.07);
+        loads.setN_y(28.21);
+        loads.setN_xy(-94.45);
+        CLT_LastPlyFailureResult expected = calc(laminat(angles), 0.1, true);
+        for (int i = 1; i < 50; i++) {
+            double scale = Math.pow(1.37, i - 25);
+            loads.setN_x(-48.07 * scale);
+            loads.setN_y(28.21 * scale);
+            loads.setN_xy(-94.45 * scale);
+            CLT_LastPlyFailureResult actual = calc(laminat(angles), 0.1, true);
+            assertArrayEquals("Lastfaktor " + scale, expected.getLayerNumber(), actual.getLayerNumber());
+            for (int k = 0; k < expected.getRf_min().length; k++) {
+                assertEquals(expected.getRf_min()[k], actual.getRf_min()[k] * scale, 1.0e-6 * expected.getRf_min()[k]);
+            }
         }
     }
 

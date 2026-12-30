@@ -105,14 +105,19 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         }
     }
     
+    /** Nicht berechenbare Ergebnisse sind NaN. Beim Öffnen werden sie neu bestimmt, in der Datei stören sie andere Programme. */
+    private static double finite(double value) {
+        return Double.isNaN(value) ? 0.0 : value;
+    }
+
     public static void storeInput(Document doc, Element dataElement, CLT_Input dataHolder){
 
-            XmlValues.add(doc, dataElement, "n_x", dataHolder.getLoad().getN_x());
-            XmlValues.add(doc, dataElement, "n_y", dataHolder.getLoad().getN_y());
-            XmlValues.add(doc, dataElement, "n_xy", dataHolder.getLoad().getN_xy());
-            XmlValues.add(doc, dataElement, "m_x", dataHolder.getLoad().getM_x());
-            XmlValues.add(doc, dataElement, "m_y", dataHolder.getLoad().getM_y());
-            XmlValues.add(doc, dataElement, "m_xy", dataHolder.getLoad().getM_xy());
+            XmlValues.add(doc, dataElement, "n_x", finite(dataHolder.getLoad().getN_x()));
+            XmlValues.add(doc, dataElement, "n_y", finite(dataHolder.getLoad().getN_y()));
+            XmlValues.add(doc, dataElement, "n_xy", finite(dataHolder.getLoad().getN_xy()));
+            XmlValues.add(doc, dataElement, "m_x", finite(dataHolder.getLoad().getM_x()));
+            XmlValues.add(doc, dataElement, "m_y", finite(dataHolder.getLoad().getM_y()));
+            XmlValues.add(doc, dataElement, "m_xy", finite(dataHolder.getLoad().getM_xy()));
 
             XmlValues.add(doc, dataElement, "deltat", dataHolder.getLoad().getDeltaT());
             XmlValues.add(doc, dataElement, "deltah", dataHolder.getLoad().getDeltaH());
@@ -127,12 +132,12 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
                 XmlValues.add(doc, dataElement, KEEPHYGROTHERMALCONSTANT_TAG, true);
             }
 
-            XmlValues.add(doc, dataElement, "epsilon_x", dataHolder.getStrains().getEpsilon_x());
-            XmlValues.add(doc, dataElement, "epsilon_y", dataHolder.getStrains().getEpsilon_y());
-            XmlValues.add(doc, dataElement, "gamma_xy", dataHolder.getStrains().getGamma_xy());
-            XmlValues.add(doc, dataElement, "kappa_x", dataHolder.getStrains().getKappa_x());
-            XmlValues.add(doc, dataElement, "kappa_y", dataHolder.getStrains().getKappa_y());
-            XmlValues.add(doc, dataElement, "kappa_xy", dataHolder.getStrains().getKappa_xy());
+            XmlValues.add(doc, dataElement, "epsilon_x", finite(dataHolder.getStrains().getEpsilon_x()));
+            XmlValues.add(doc, dataElement, "epsilon_y", finite(dataHolder.getStrains().getEpsilon_y()));
+            XmlValues.add(doc, dataElement, "gamma_xy", finite(dataHolder.getStrains().getGamma_xy()));
+            XmlValues.add(doc, dataElement, "kappa_x", finite(dataHolder.getStrains().getKappa_x()));
+            XmlValues.add(doc, dataElement, "kappa_y", finite(dataHolder.getStrains().getKappa_y()));
+            XmlValues.add(doc, dataElement, "kappa_xy", finite(dataHolder.getStrains().getKappa_xy()));
         
     }
 }

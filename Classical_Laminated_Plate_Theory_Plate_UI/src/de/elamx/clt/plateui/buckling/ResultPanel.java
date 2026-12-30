@@ -51,6 +51,7 @@ import javax.swing.JLabel;
 import javax.swing.JSpinner;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
+import javax.swing.UIManager;
 import javax.swing.border.Border;
 import org.openide.util.ImageUtilities;
 import org.openide.util.NbBundle;
@@ -291,6 +292,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             nyLabel.setText(" ");
             nxyLabel.setText(" ");
             accuracyLabel.setText(" ");
+            accuracyLabel.setIcon(null);
             eigenvalueComboBox.setModel(new DefaultComboBoxModel<>());
             plate = null;
             // Eine leere Szene, damit kein Bild zu alten Eingaben stehen bleibt
@@ -304,6 +306,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 nyLabel.setText(DF.format(ncrit[1]));
                 nxyLabel.setText(DF.format(ncrit[2]));
                 accuracyLabel.setText(getAccuracy(result));
+                accuracyLabel.setIcon(result.isInaccurate() ? UIManager.getIcon("OptionPane.warningIcon") : null);
                 DefaultComboBoxModel<String> cModel = new DefaultComboBoxModel<>();
                 double[] eigenvalues = result.getEigenvalues_();
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
@@ -317,9 +320,14 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         }
     }
 
-    /** Um wie viel die Beullast mit mehr Termen sinkt. */
+    /** Um wie viel die Beullast mit mehr Termen sinkt, mit einer Warnung, wenn die Terme nicht reichen. */
     private static String getAccuracy(BucklingResult result) {
         double change = result.getRefinementChange();
+        if (result.isInaccurate()) {
+            DecimalFormat format = change > 0.0 ? new DecimalFormat("0.0") : DFEIGVAL;
+            return NbBundle.getMessage(ResultPanel.class, change > 0.0 ? "ResultPanel.inaccurate" : "ResultPanel.noPositive",
+                    result.getRefinedM(), result.getRefinedN(), format.format(change > 0.0 ? 100.0 * change : result.getRefinedEigenValue()));
+        }
         if (Double.isNaN(change)) {
             return " ";
         }

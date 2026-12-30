@@ -29,6 +29,7 @@ import de.elamx.clt.CLT_Laminate;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.beans.PropertyEditor;
+import org.openide.util.NbBundle;
 
 /**
  *
@@ -69,6 +70,20 @@ public abstract class SpringInModel {
     public abstract Property[] getPropertyDefinitions();
 
     public abstract SpringInResult getResult(CLT_Laminate laminate, SpringInInput input);
+
+    /**
+     * Dehnung bezogen auf die verformte Dicke.
+     *
+     * @param change Dehnungsunterschied zwischen Umfang und Dicke
+     * @param thicknessStrain Dehnung in Dickenrichtung, bei -1 wäre die Dicke null
+     */
+    protected static double getRelativeStrain(double change, double thicknessStrain) {
+        double strain = change / (1.0 + thicknessStrain);
+        if (!(1.0 + thicknessStrain > 0.0) || !Double.isFinite(strain)) {
+            throw new ArithmeticException(NbBundle.getMessage(SpringInModel.class, "SpringInModel.error.thickness", 100.0 * thicknessStrain));
+        }
+        return strain;
+    }
     
     public abstract SpringInModel getCopy();
     
