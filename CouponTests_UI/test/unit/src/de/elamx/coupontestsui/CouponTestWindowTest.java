@@ -44,6 +44,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.StringWriter;
@@ -175,6 +176,58 @@ public class CouponTestWindowTest {
                 CouponTestData again = eLamXLookup.getDefault().lookup(CouponTestData.class);
                 assertEquals(typed.getText(), again.getText());
                 assertEquals(typed.getError(), again.getError());
+            }
+        } finally {
+            properties.useUSLocale(before);
+        }
+    }
+
+    /** Wer die Liste getippt hat, steht nicht in der Datei. Deshalb klärt auch das hier eingestellte Dezimalzeichen nichts, wie in der Web-Version. */
+    @Test
+    public void loadedListStaysAmbiguousInAnyLanguageUntilItIsEdited() throws Exception {
+        // So schreibt sie die Web-Version
+        String file = """
+                <elamx><coupontests>
+                    <coupontest name="a" unit="MPa" modifiedcv="false" astyped="true">
+                        <values>4.812 5.133 4.950</values>
+                    </coupontest>
+                    <coupontest name="b" unit="MPa" modifiedcv="false" astyped="true">
+                        <values>4,812 5,133 4,950</values>
+                    </coupontest>
+                    <coupontest name="c" unit="MPa" modifiedcv="false">
+                        <values>4.812 5.133 4.95</values>
+                    </coupontest>
+                </coupontests></elamx>
+                """;
+        GlobalProperties properties = GlobalProperties.getDefault();
+        boolean before = properties.isUseENUS();
+        try {
+            for (boolean english : new boolean[]{false, true}) {
+                properties.useUSLocale(english);
+                eLamXLookup.getDefault().clear();
+                new CouponLoadSaveHook().load(DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                        .parse(new ByteArrayInputStream(file.getBytes(StandardCharsets.UTF_8))).getDocumentElement());
+                List<CouponTestData> all = new ArrayList<>(eLamXLookup.getDefault().lookupAll(CouponTestData.class));
+                assertNull(all.get(2).getError(), all.get(2).getError());
+                for (CouponTestData loaded : all.subList(0, 2)) {
+                    String typed = loaded.getText();
+                    assertNotNull(typed, loaded.getError());
+                    // Nur die Liste selbst zählt als Bearbeitung
+                    loaded.setUnit("ksi");
+                    loaded.setModifiedCv(true);
+                    assertNotNull(typed, loaded.getError());
+                    assertNotNull(typed, loaded.copy().getError());
+                    Element element = (Element) store(loaded.copy()).getElementsByTagName("coupontest").item(0);
+                    assertEquals("true", element.getAttribute("astyped"));
+                    assertEquals(typed, element.getElementsByTagName("values").item(0).getTextContent());
+
+                    loaded.setText(typed + " ");
+                    boolean own = typed.contains(".") == english;
+                    assertEquals(typed, own, loaded.getError() == null);
+                    element = (Element) store(loaded).getElementsByTagName("coupontest").item(0);
+                    assertEquals(!own, element.hasAttribute("astyped"));
+                    assertEquals(own ? "4.812 5.133 4.95" : typed, element.getElementsByTagName("values").item(0).getTextContent());
+                }
             }
         } finally {
             properties.useUSLocale(before);

@@ -50,27 +50,36 @@ public final class CouponValues {
      * @throws IllegalArgumentException mit Meldung für den Nutzer, wenn ein Eintrag keine eindeutige Zahl größer 0 ist
      */
     public static double[] parse(String text) {
-        List<Double> values = new ArrayList<>();
-        String[] parts = text.replaceAll(",(?=\\s|$)", " ").split("[\\s;\u00a0]+");
-        char decimal = new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()).getDecimalSeparator();
-        char other = decimal == ',' ? '.' : ',';
-        String ambiguous = null;
-        boolean isDecimal = false;
-        for (String part : parts) {
-            if (!part.isEmpty()) {
-                values.add(parseValue(part));
-                if (part.matches(THOUSANDS) && part.indexOf(other) >= 0) {
-                    ambiguous = ambiguous == null ? part : ambiguous;
-                } else {
-                    isDecimal |= part.indexOf(other) >= 0;
-                }
+        return parse(text, getDecimalSeparator() == ',' ? "." : ",");
+    }
+
+    /**
+     * Liest eine Liste aus einer Projektdatei, die seither niemand bearbeitet hat. Mit welchem Dezimalzeichen sie getippt wurde, ist
+     * nicht bekannt; „4.812“ und „4,812“ sind deshalb bei jeder Spracheinstellung mehrdeutig.
+     *
+     * @throws IllegalArgumentException wie bei {@link #parse(String)}
+     */
+    public static double[] parseLoaded(String text) {
+        return parse(text, ".,");
+    }
+
+    private static char getDecimalSeparator() {
+        return new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()).getDecimalSeparator();
+    }
+
+    /** @param doubtful Trennzeichen, die auch Tausender trennen könnten */
+    private static double[] parse(String text, String doubtful) {
+        List<String> parts = Arrays.stream(text.replaceAll(",(?=\\s|$)", " ").split("[\\s;\u00a0]+")).filter(part -> !part.isEmpty()).toList();
+        double[] values = parts.stream().mapToDouble(CouponValues::parseValue).toArray();
+        for (String sign : doubtful.split("")) {
+            List<String> with = parts.stream().filter(part -> part.contains(sign)).toList();
+            if (!with.isEmpty() && with.stream().allMatch(part -> part.matches(THOUSANDS))) {
+                String first = with.get(0);
+                throw new IllegalArgumentException(NbBundle.getMessage(CouponValues.class, "CouponValues.ambiguous", first,
+                        first.replace(sign, ""), first.replace(sign, String.valueOf(getDecimalSeparator()))));
             }
         }
-        if (ambiguous != null && !isDecimal) {
-            throw new IllegalArgumentException(NbBundle.getMessage(CouponValues.class, "CouponValues.ambiguous", ambiguous,
-                    ambiguous.replace(String.valueOf(other), ""), ambiguous.replace(other, decimal)));
-        }
-        return values.stream().mapToDouble(Double::doubleValue).toArray();
+        return values;
     }
 
     private static double parseValue(String part) {

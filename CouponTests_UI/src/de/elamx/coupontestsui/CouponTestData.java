@@ -39,6 +39,9 @@ public final class CouponTestData extends ELamXObject {
     public static final String PROP_INPUT = "PROP_INPUT";
 
     private String text = "";
+    /** Die Liste steht noch so da, wie sie aus der Projektdatei kam. */
+    private boolean loaded;
+    private double[] values;
     private String unit = "MPa";
     private boolean modifiedCv;
     private CouponResult result;
@@ -52,7 +55,7 @@ public final class CouponTestData extends ELamXObject {
 
     public CouponTestData copy() {
         CouponTestData copy = new CouponTestData();
-        copy.setText(text);
+        copy.setText(text, loaded);
         copy.setUnit(unit);
         copy.setModifiedCv(modifiedCv);
         copy.setName(getName());
@@ -64,11 +67,27 @@ public final class CouponTestData extends ELamXObject {
         return text;
     }
 
+    /** Setzt eine hier getippte oder eingefügte Liste. */
     public void setText(String text) {
         if (!text.equals(this.text)) {
-            this.text = text;
-            evaluate();
+            setText(text, false);
         }
+    }
+
+    /** Setzt eine Liste aus einer Projektdatei. */
+    void setLoadedText(String text) {
+        setText(text, true);
+    }
+
+    private void setText(String text, boolean loaded) {
+        this.text = text;
+        this.loaded = loaded;
+        evaluate();
+    }
+
+    /** @return gelesene Werte, {@code null}, wenn die Liste nicht lesbar oder mehrdeutig ist */
+    double[] getValues() {
+        return values;
     }
 
     public String getUnit() {
@@ -94,8 +113,10 @@ public final class CouponTestData extends ELamXObject {
     }
 
     private void evaluate() {
+        values = null;
         try {
-            result = CouponEvaluation.evaluate(CouponValues.parse(text), unit, modifiedCv);
+            values = loaded ? CouponValues.parseLoaded(text) : CouponValues.parse(text);
+            result = CouponEvaluation.evaluate(values, unit, modifiedCv);
             error = null;
         } catch (IllegalArgumentException ex) {
             result = null;

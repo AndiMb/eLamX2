@@ -27,7 +27,6 @@ package de.elamx.coupontestsui;
 
 import de.elamx.core.SnapshotService;
 import de.elamx.coupontests.CouponResult;
-import de.elamx.coupontests.CouponValues;
 import de.elamx.coupontests.StrengthBasis;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -85,7 +84,7 @@ final class CouponChart extends JPanel implements SnapshotService {
             return;
         }
         XYSeries points = new XYSeries(text("values"));
-        double[] values = CouponValues.parse(data.getText());
+        double[] values = data.getValues();
         for (int i = 0; i < values.length; i++) {
             points.add(i + 1.0, values[i], false);
         }

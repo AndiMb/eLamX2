@@ -55,7 +55,7 @@ public class CouponLoadSaveHook implements LoadSaveHook {
                 data.setModifiedCv(Boolean.parseBoolean(element.getAttribute("modifiedcv")));
                 String values = XmlValues.getText(element, "values");
                 // Eine nicht lesbare Liste bleibt stehen, das Fenster nennt den Fehler
-                data.setText(values == null ? "" : element.hasAttribute(AS_TYPED) ? values : CouponValues.fromFile(values));
+                data.setLoadedText(values == null ? "" : element.hasAttribute(AS_TYPED) ? values : CouponValues.fromFile(values));
                 eLamXLookup.getDefault().add(data);
             }
         }
@@ -77,10 +77,9 @@ public class CouponLoadSaveHook implements LoadSaveHook {
             element.setAttribute("name", data.getName());
             element.setAttribute("unit", data.getUnit());
             element.setAttribute("modifiedcv", Boolean.toString(data.isModifiedCv()));
-            try {
-                XmlValues.add(doc, element, "values", CouponValues.toFile(CouponValues.parse(data.getText())));
-            } catch (IllegalArgumentException ex) {
-                XmlValues.add(doc, element, "values", data.getText().strip());
+            boolean readable = data.getValues() != null;
+            XmlValues.add(doc, element, "values", readable ? CouponValues.toFile(data.getValues()) : data.getText().strip());
+            if (!readable) {
                 element.setAttribute(AS_TYPED, "true");
             }
             list.appendChild(element);

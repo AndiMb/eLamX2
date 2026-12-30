@@ -175,6 +175,9 @@ public class CouponEvaluationTest {
                 for (String text : List.of("1#000", "4#800 5#100 4#950", "950 1#050 1100", "137#412;139#503")) {
                     IllegalArgumentException ex = assertThrows(text, IllegalArgumentException.class, () -> CouponValues.parse(text.replace('#', other)));
                     assertFalse(ex.getMessage(), ex.getMessage().contains("{"));
+                    for (char sign : new char[]{'.', ','}) {
+                        assertThrows(text, IllegalArgumentException.class, () -> CouponValues.parseLoaded(text.replace('#', sign)));
+                    }
                     // Das eingestellte Dezimalzeichen ist eindeutig
                     CouponValues.parse(text.replace('#', decimal));
                 }
@@ -187,6 +190,8 @@ public class CouponEvaluationTest {
                 double[] thousandths = {137.412, 139.503, 1.234, 1.234E-9, 1.0E10};
                 assertEquals("137.412 139.503 1.234 1.234E-9 1.0E10", CouponValues.toFile(thousandths));
                 assertArrayEquals(thousandths, CouponValues.parse(CouponValues.fromFile(CouponValues.toFile(thousandths))), 0.0);
+                assertArrayEquals(thousandths, CouponValues.parseLoaded(CouponValues.fromFile(CouponValues.toFile(thousandths))), 0.0);
+                assertArrayEquals(new double[]{137.412, 139.5}, CouponValues.parseLoaded("137#412 139#5".replace('#', other)), 0.0);
                 assertEquals("1,234 x", CouponValues.fromFile("1,234 x"));
             }
         } finally {
