@@ -152,6 +152,25 @@ public class BatchRunTest {
         assertTrue(hdf5.contains("core_shear"));
     }
 
+    /** Je Beispiel zwei Berechnungen am ersten Laminat, mit allen Zwischengrößen */
+    @Test
+    public void calculatesJointsProfilesAndNotches() throws Exception {
+        String[][] examples = {
+            {"notchexample1.elamx", "NOTCHED STRENGTH", "notch.sigma_n", "notched strength"},
+            {"boltedjointexample1.elamx", "BOLTED JOINT", "bolt.flexibility", "bolted joint"},
+            {"bondedjointexample1.elamx", "BONDED JOINT", "bond.tau_max", "bonded joint"},
+            {"profileexample1.elamx", "PROFILE", "profile.p_column", "profile"}};
+        for (String[] example : examples) {
+            resetExits();
+            String text = runExample(example[0], "-haus.h5");
+            assertEquals(example[0], 2, count(text, "*" + example[1] + "*"));
+            assertEquals(example[0], 2, count(text, "  " + example[2] + " ["));
+            String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+            assertTrue(example[0], hdf5.contains(example[2]) && hdf5.contains(example[3]));
+            assertEquals("", errors.toString());
+        }
+    }
+
     /**
      * Mit einem als geändert gekennzeichneten Projekt fragt eLamX beim Beenden
      * nach und bleibt im Batchlauf für immer stehen. Der Swing-Thread ist hier

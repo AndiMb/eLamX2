@@ -28,6 +28,7 @@ The module `Sandwich` calls a finite element kernel written in Rust (`Sandwich/k
 - `cargo test --release` in `Sandwich/kernel` compares the kernel with analytical solutions.
 - The CI builds the kernel for Windows, Linux and macOS and passes `-Dkernel.prebuilt=true`, so that Ant uses these files from `Sandwich/release/modules/lib`.
 - `Example_Files/sandwichexample1.elamx` contains a compressed plate and a four-point bending test.
+- `notchexample1.elamx`, `boltedjointexample1.elamx`, `bondedjointexample1.elamx` and `profileexample1.elamx` in the same folder show the notched strength, the joints and the profiles.
 
 ### Conventions
 

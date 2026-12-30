@@ -251,6 +251,16 @@
                         <compile-dependency/>
                     </test-dependency>
                     <test-dependency>
+                        <code-name-base>de.elamx.joints</code-name-base>
+                        <recursive/>
+                        <compile-dependency/>
+                    </test-dependency>
+                    <test-dependency>
+                        <code-name-base>de.elamx.jointsui</code-name-base>
+                        <recursive/>
+                        <compile-dependency/>
+                    </test-dependency>
+                    <test-dependency>
                         <code-name-base>de.elamx.laminate</code-name-base>
                         <recursive/>
                         <compile-dependency/>
@@ -302,6 +312,16 @@
                     </test-dependency>
                     <test-dependency>
                         <code-name-base>de.elamx.micromechanicsui</code-name-base>
+                        <recursive/>
+                        <compile-dependency/>
+                    </test-dependency>
+                    <test-dependency>
+                        <code-name-base>de.elamx.profile</code-name-base>
+                        <recursive/>
+                        <compile-dependency/>
+                    </test-dependency>
+                    <test-dependency>
+                        <code-name-base>de.elamx.profileui</code-name-base>
                         <recursive/>
                         <compile-dependency/>
                     </test-dependency>

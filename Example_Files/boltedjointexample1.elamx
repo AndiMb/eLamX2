@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<elamx version="1">
+    <laminates>
+        <laminate invert_z="false" name="Skin" offset="0.0" symmetric="true" uuid="40849fa3-5c3e-5efa-9f49-11de95ec9f73" with_middle_layer="false">
+            <layer name="Ply" uuid="15a474c3-1bf5-5351-b4a8-ad37e1cf8e74">
+                <thickness>0.125</thickness>
+                <angle>45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="552e9125-7483-5836-8ed4-addf5c7d7329">
+                <thickness>0.125</thickness>
+                <angle>0.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="7111d0c7-e318-50da-a797-51b071814b4a">
+                <thickness>0.125</thickness>
+                <angle>-45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="f83aec6f-7b43-5854-887b-0cfb38a15432">
+                <thickness>0.125</thickness>
+                <angle>90.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="153913a4-55fc-5642-a852-64d7d0df66b2">
+                <thickness>0.125</thickness>
+                <angle>45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="f544ff66-01e8-5549-8873-a94511563121">
+                <thickness>0.125</thickness>
+                <angle>0.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="f602d0e3-766d-5207-b517-5f3cc43094b1">
+                <thickness>0.125</thickness>
+                <angle>-45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="86bb8037-a333-5d09-b39e-0feb870a6837">
+                <thickness>0.125</thickness>
+                <angle>90.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <boltedjoint name="Three bolts to metal, double shear">
+                <load>12000.0</load>
+                <diameter>4.8</diameter>
+                <pitch_width>24.0</pitch_width>
+                <edge_distance>15.0</edge_distance>
+                <pitch_length>20.0</pitch_length>
+                <partner_e>70000.0</partner_e>
+                <partner_t>1.5</partner_t>
+                <bolt_e>110000.0</bolt_e>
+                <allow_bolt_shear>650.0</allow_bolt_shear>
+                <allow_tension>500.0</allow_tension>
+                <allow_bearing>550.0</allow_bearing>
+                <allow_shearout>120.0</allow_shearout>
+                <relief_c>0.27</relief_c>
+                <bolts>3</bolts>
+                <shear_planes>2</shear_planes>
+                <fastener>composite_bolted</fastener>
+            </boltedjoint>
+            <boltedjoint name="Two bolts to strap, single shear">
+                <load>6000.0</load>
+                <diameter>4.8</diameter>
+                <pitch_width>24.0</pitch_width>
+                <edge_distance>15.0</edge_distance>
+                <pitch_length>20.0</pitch_length>
+                <bolt_e>110000.0</bolt_e>
+                <allow_bolt_shear>650.0</allow_bolt_shear>
+                <allow_tension>500.0</allow_tension>
+                <allow_bearing>550.0</allow_bearing>
+                <allow_shearout>120.0</allow_shearout>
+                <relief_c>0.27</relief_c>
+                <partner uuid="a637822b-a3b2-5f60-aabb-1ab158d9d35e"/>
+                <bolts>2</bolts>
+                <shear_planes>1</shear_planes>
+                <fastener>composite_bolted</fastener>
+            </boltedjoint>
+        </laminate>
+        <laminate invert_z="false" name="Strap" offset="0.0" symmetric="true" uuid="a637822b-a3b2-5f60-aabb-1ab158d9d35e" with_middle_layer="false">
+            <layer name="Ply" uuid="a2dff4e1-df2f-5d2a-9577-df33b24dc8bc">
+                <thickness>0.125</thickness>
+                <angle>45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="7f722364-b9d0-5fb4-b1bb-9b45ac09ab0b">
+                <thickness>0.125</thickness>
+                <angle>0.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="d09da3ce-6b67-5a88-b05a-2b9c382cbb9f">
+                <thickness>0.125</thickness>
+                <angle>-45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="6150a99c-b065-5965-896a-aff3967593cd">
+                <thickness>0.125</thickness>
+                <angle>90.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="a8809bf0-bec9-581f-8d7e-2a3c6fbeef43">
+                <thickness>0.125</thickness>
+                <angle>45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="f72e77da-3142-5a2b-b816-ec7828531158">
+                <thickness>0.125</thickness>
+                <angle>0.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="6ea8f5e0-1017-56ea-9258-792b247172a7">
+                <thickness>0.125</thickness>
+                <angle>-45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="dd57a301-3f6d-544f-9280-d038459f97b3">
+                <thickness>0.125</thickness>
+                <angle>90.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="e1de4c62-7c1a-5218-9ba0-69c510c5389b">
+                <thickness>0.125</thickness>
+                <angle>45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="c10e56b2-2bb0-545f-95cd-5c3524832e1a">
+                <thickness>0.125</thickness>
+                <angle>0.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="1ef917bf-5c41-5adf-9ff5-61d86fa68d0e">
+                <thickness>0.125</thickness>
+                <angle>-45.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+            <layer name="Ply" uuid="03a23eba-d315-5c7c-858d-2308f361d3bf">
+                <thickness>0.125</thickness>
+                <angle>90.0</angle>
+                <material>6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11</material>
+                <criterion>de.elamx.laminate.failure.Puck</criterion>
+            </layer>
+        </laminate>
+    </laminates>
+    <materials>
+        <material class="de.elamx.laminate.DefaultMaterial" name="CFRP" uuid="6c1c0a52-6a0e-4c5e-9d0f-0b9a5b5b7d11">
+            <Epar>141000.0</Epar>
+            <Enor>9340.0</Enor>
+            <nue12>0.35</nue12>
+            <G>4500.0</G>
+            <G13>0.0</G13>
+            <G23>0.0</G23>
+            <rho>1.7E-9</rho>
+            <alphaTPar>1.0E-6</alphaTPar>
+            <alphaTNor>3.5E-5</alphaTNor>
+            <betaPar>0.01</betaPar>
+            <betaNor>0.38</betaNor>
+            <RParTen>1500.0</RParTen>
+            <RParCom>1000.0</RParCom>
+            <RNorTen>180.0</RNorTen>
+            <RNorCom>240.0</RNorCom>
+            <RShear>150.0</RShear>
+            <de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskHashin.alp>1.0</de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskHashin.alp>
+            <de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerCamanho.g1c>0.28</de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerCamanho.g1c>
+            <de.elamx.laminate.failure.Puck.lambda_min>0.5</de.elamx.laminate.failure.Puck.lambda_min>
+            <de.elamx.laminate.addFailureCriteria.TsaiWu.f12star>-0.5</de.elamx.laminate.addFailureCriteria.TsaiWu.f12star>
+            <de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.alp0>53.0</de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.alp0>
+            <de.elamx.laminate.failure.Puck.pspd>0.3</de.elamx.laminate.failure.Puck.pspd>
+            <de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNAChangChang.beta>0.0</de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNAChangChang.beta>
+            <de.elamx.laminate.addFailureCriteria.ZTL.f12star>-0.5</de.elamx.laminate.addFailureCriteria.ZTL.f12star>
+            <de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.g1c>0.28</de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.g1c>
+            <de.elamx.laminate.addFailureCriteria.Rotem.rmt>50.0</de.elamx.laminate.addFailureCriteria.Rotem.rmt>
+            <de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskTsaiWu.f12star>-0.5</de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskTsaiWu.f12star>
+            <de.elamx.laminate.addFailureCriteria.MaxStrain.eps_x>0.003</de.elamx.laminate.addFailureCriteria.MaxStrain.eps_x>
+            <de.elamx.laminate.addFailureCriteria.MaxStrain.eps_y>0.003</de.elamx.laminate.addFailureCriteria.MaxStrain.eps_y>
+            <de.elamx.laminate.addFailureCriteriaAbaqus.AbaqusTsaiWu.f12star>-0.5</de.elamx.laminate.addFailureCriteriaAbaqus.AbaqusTsaiWu.f12star>
+            <de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNATsaiWu.beta>0.0</de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNATsaiWu.beta>
+            <de.elamx.laminate.addFailureCriteria.Rotem.rmc>50.0</de.elamx.laminate.addFailureCriteria.Rotem.rmc>
+            <de.elamx.laminate.addFailureCriteria.MaxStrain.gamma_xy>0.006</de.elamx.laminate.addFailureCriteria.MaxStrain.gamma_xy>
+            <de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerCamanho.g2c>0.79</de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerCamanho.g2c>
+            <de.elamx.laminate.addFailureCriteria.FMC.muesp>0.15</de.elamx.laminate.addFailureCriteria.FMC.muesp>
+            <de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskTsaiWu.sigbiax>0.0</de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskTsaiWu.sigbiax>
+            <de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.g2c>0.79</de.elamx.laminate.addFailureCriteriaAnsys.AnsysLaRC03.g2c>
+            <de.elamx.laminate.addFailureCriteria.MaxStrain.global_lokal>0.3</de.elamx.laminate.addFailureCriteria.MaxStrain.global_lokal>
+            <de.elamx.laminate.failure.Puck.pspz>0.35</de.elamx.laminate.failure.Puck.pspz>
+            <de.elamx.laminate.addFailureCriteria.Rotem.em>4500.0</de.elamx.laminate.addFailureCriteria.Rotem.em>
+            <de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerPinho.alp0>53.0</de.elamx.laminate.addFailureCriteriaLSDYNA.LSDYNADaimlerPinho.alp0>
+            <de.elamx.laminate.addFailureCriteria.FMC.m>3.1</de.elamx.laminate.addFailureCriteria.FMC.m>
+            <de.elamx.laminate.failure.Puck.a0>0.5</de.elamx.laminate.failure.Puck.a0>
+            <de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskHashin.R23>150.0</de.elamx.laminate.addFailureCriteriaAutodesk.AutodeskHashin.R23>
+            <de.elamx.laminate.addFailureCriteriaAbaqus.AbaqusTsaiWu.sigbiax>0.0</de.elamx.laminate.addFailureCriteriaAbaqus.AbaqusTsaiWu.sigbiax>
+        </material>
+    </materials>
+    <fibres/>
+    <matrices/>
+    <optimizations/>
+</elamx>
