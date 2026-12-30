@@ -151,9 +151,8 @@ public class TubeTest {
         assertRelative(258.752, tube.critical(Load.AXIAL).load(), 1.0E-3);
         TubeBuckling antisymmetric = buckling(createLaminate(false, 45.0, 45.0, 45.0, 45.0, -45.0, -45.0, -45.0, -45.0), 50.0, 300.0);
         assertRelative(422.90, antisymmetric.uncoupled(Load.AXIAL).load(), 1.0E-4);
-        // Bei starker Kopplung B16 ist das verkürzte Rohr für kleine Beulen etwas weicher als das ganze
-        double coupled = antisymmetric.critical(Load.AXIAL).load();
-        assertTrue("" + coupled, coupled <= 288.65 && coupled > 0.98 * 288.642);
+        // Ein kürzeres Stück wäre hier fast 2 % weicher; Vergleichswert aus ring_elements.py
+        assertRelative(288.296, antisymmetric.critical(Load.AXIAL).load(), 1.0E-3);
         assertRelative(0.220960, antisymmetric.critical(Load.LATERAL).load(), 1.0E-3);
     }
 
@@ -166,10 +165,12 @@ public class TubeTest {
         // Knicken nach Euler: N = π²·E·r²/(2·L²)·t
         double euler = Math.PI * Math.PI * 70000.0 * 25.0 * 25.0 / (2.0 * 2000.0 * 2000.0);
         assertRelative(euler, buckling(laminate, 25.0, 2000.0).critical(Load.AXIAL).load(), 5.0E-3);
-        // Torsion langer Rohre nach Timoshenko: τ = E/(3·√2·(1−ν²)^0,75)·(t/r)^1,5
+        // Torsion sehr langer Rohre nach Timoshenko: τ = E/(3·√2·(1−ν²)^0,75)·(t/r)^1,5
         double torsion = 70000.0 / (3.0 * Math.sqrt(2.0) * Math.pow(0.91, 0.75)) * 1.0E-3;
         double actual = buckling(laminate, 100.0, 20000.0).critical(Load.TORSION_POSITIVE).load();
-        assertTrue("" + actual, actual > torsion && actual < 1.06 * torsion);
+        assertTrue("" + actual, actual > torsion);
+        // Die gelenkigen Ränder heben die Last bei L/r = 200 noch um 2 %; Vergleichswert aus ring_elements.py
+        assertRelative(18.0745, actual, 2.0E-3);
     }
 
     /** Kleine Beulen eines langen Rohres brauchen nicht beliebig viele Glieder. */
@@ -177,8 +178,9 @@ public class TubeTest {
     public void localBucklesOfLongTubes() {
         TubeBuckling tube = buckling(createIsotropic(), 1000.0, 5000.0);
         assertRelative(tube.uncoupled(Load.AXIAL).load(), tube.critical(Load.AXIAL).load(), 3.0E-3);
-        // Die Formel nach Donnell gilt nur für viele Wellen am Umfang, sonst liegt sie einige Prozent darüber
-        assertRelative(70000.0 / (1000.0 * Math.sqrt(3.0 * 0.91)), tube.critical(Load.AXIAL).load(), 6.0E-2);
+        // Die Formel nach Donnell gilt nur für viele Wellen am Umfang. Hier sind es 6, sie liegt mit 42,366 um 6 % zu hoch;
+        // Vergleichswert aus ring_elements.py
+        assertRelative(40.0664, tube.critical(Load.AXIAL).load(), 1.0E-3);
     }
 
     @Test

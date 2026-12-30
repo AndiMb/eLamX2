@@ -58,18 +58,27 @@ final class TubeBuckling {
 
     /** Glieder der Reihe über die Länge */
     private static final int TERMS = 40;
-    /** Dazu das konstante Glied von u: Die Ränder können sich frei verwölben, ohne es wäre das Rohr zu steif */
-    private static final int SIZE = 3 * TERMS + 1;
+    /** So viele, wenn sich kleine Beulen als maßgebend herausstellen */
+    private static final int FINE_TERMS = 80;
 
     private final double[][] abd;
     private final double r;
     private final double length;
+    private final int terms;
+    /** 3 je Glied, dazu das konstante Glied von u: Die Ränder können sich frei verwölben, ohne es wäre das Rohr zu steif */
+    private final int size;
 
     /** @param abd bezogen auf die Mitte der Wand, z nach außen */
     TubeBuckling(double[][] abd, double r, double length) {
+        this(abd, r, length, TERMS);
+    }
+
+    private TubeBuckling(double[][] abd, double r, double length, int terms) {
         this.abd = abd;
         this.r = r;
         this.length = length;
+        this.terms = terms;
+        size = 3 * terms + 1;
     }
 
     /** Beullast mit allen Kopplungen. */
@@ -81,7 +90,25 @@ final class TubeBuckling {
         int waves = (int) Math.max(8.0, Math.ceil(1.3 * Math.PI * r / local));
         Mode mode = critical(load, length, waves, null);
         double shorter = 20.0 * local;
-        return length > shorter ? critical(load, shorter, waves, mode) : mode;
+        if (length <= shorter) {
+            return mode;
+        }
+        Mode small = critical(load, shorter, waves, mode);
+        if (small == mode) {
+            return mode;
+        }
+        // Mit Kopplungen schwankt die Beullast mit der Länge, das kurze Rohr allein kann einige Prozent zu weich sein.
+        // Deshalb zählt für die gefundene Wellenzahl das ganze Rohr mit mehr Gliedern oder ein möglichst langes Stück.
+        TubeBuckling fine = new TubeBuckling(abd, r, length, FINE_TERMS);
+        double l = Math.min(length, 2.0 * shorter);
+        for (int n = Math.max(small.circumferential() - 1, getFirstWave(load)); n <= small.circumferential() + 1; n++) {
+            mode = fine.getMode(load, l, n, mode);
+        }
+        return mode;
+    }
+
+    private static int getFirstWave(Load load) {
+        return load == Load.LATERAL || load == Load.HYDROSTATIC ? 2 : 0;
     }
 
     private Mode critical(Load load, double l, int waves, Mode best) {
@@ -89,7 +116,7 @@ final class TubeBuckling {
         // Halbe Wellen am Umfang sind nie kürzer als die Wand dick ist
         int limit = Math.max(waves, (int) (Math.PI * r / Math.sqrt(12.0 * abd[3][3] / abd[0][0])));
         // Bei vielen Wellen ändert sich die Beullast von einer zur nächsten kaum: erst grob suchen, dann um das Minimum
-        for (int n = load == Load.LATERAL || load == Load.HYDROSTATIC ? 2 : 0; n <= waves; n += 1 + n / 40) {
+        for (int n = getFirstWave(load); n <= waves; n += 1 + n / 40) {
             Mode next = getMode(load, l, n, best);
             if (next != best && n + n / 40 >= waves) {
                 waves = Math.min(waves + Math.max(4, waves / 2), limit);
@@ -188,18 +215,18 @@ final class TubeBuckling {
 
     private double[][] stiffness(double l, int n) {
         double b = n / r;
-        double[][][] sin = new double[TERMS + 1][][];
-        double[][][] cos = new double[TERMS + 1][][];
-        for (int m = 1; m <= TERMS; m++) {
+        double[][][] sin = new double[terms + 1][][];
+        double[][][] cos = new double[terms + 1][][];
+        for (int m = 1; m <= terms; m++) {
             sin[m] = getStrains(false, m * Math.PI / l, b);
             cos[m] = getStrains(true, m * Math.PI / l, b);
         }
-        double[][] k = new double[SIZE][SIZE];
-        for (int m = 1; m <= TERMS; m++) {
+        double[][] k = new double[size][size];
+        for (int m = 1; m <= terms; m++) {
             double[][] ss = multiply(sin[m], sin[m]);
             double[][] cc = multiply(cos[m], cos[m]);
             put(k, m, m, 0.5, ss, 0.5, cc);
-            for (int j = m + 1; j <= TERMS; j += 2) {
+            for (int j = m + 1; j <= terms; j += 2) {
                 // Gerade Glieder sind um eine Viertelwelle gedreht, dadurch bleibt alles reell
                 double sign = m % 2 == 1 ? -1.0 : 1.0;
                 double[][] sc = multiply(sin[m], cos[j]);
@@ -207,11 +234,11 @@ final class TubeBuckling {
                 put(k, m, j, sign * mixed(m, j), sc, -sign * mixed(j, m), cs);
             }
         }
-        int last = SIZE - 1;
+        int last = size - 1;
         double[][] constant = getStrains(true, 0.0, b);
         // Ohne Wellen am Umfang ist es eine reine Verschiebung
         k[last][last] = n == 0 ? k[0][0] : multiply(constant, constant)[0][0];
-        for (int m = 1; m <= TERMS; m += 2) {
+        for (int m = 1; m <= terms; m += 2) {
             double[][] cs = multiply(constant, sin[m]);
             for (int q = 0; q < 3; q++) {
                 k[last][3 * (m - 1) + q] = -mixed(m, 0) * cs[0][q];
@@ -234,11 +261,11 @@ final class TubeBuckling {
 
     private double[][] geometric(Load load, double l, int n) {
         double b = n / r;
-        double[][] g = new double[SIZE][SIZE];
-        for (int m = 1; m <= TERMS; m++) {
+        double[][] g = new double[size][size];
+        for (int m = 1; m <= terms; m++) {
             double a = m * Math.PI / l;
             if (load == Load.TORSION_POSITIVE || load == Load.TORSION_NEGATIVE) {
-                for (int j = m + 1; j <= TERMS; j += 2) {
+                for (int j = m + 1; j <= terms; j += 2) {
                     double sign = (load == Load.TORSION_POSITIVE ? -1.0 : 1.0) * (m % 2 == 1 ? -1.0 : 1.0);
                     put(g, m, j, sign * mixed(j, m), getRotations(a, b), -sign * mixed(m, j), transpose(getRotations(j * Math.PI / l, b)));
                 }
@@ -310,7 +337,7 @@ final class TubeBuckling {
     }
 
     /** Inverse Iteration knapp unter der Beullast; zurück kommt das größte Glied der Durchbiegung. */
-    private static int getAxialWaves(double[][] k, double[][] g, double load) {
+    private int getAxialWaves(double[][] k, double[][] g, double load) {
         double[][] c = decompose(k, g, load * (1.0 - 1.0E-6));
         if (c == null) {
             return 1;
@@ -340,7 +367,7 @@ final class TubeBuckling {
             }
         }
         int waves = 1;
-        for (int m = 2; m <= TERMS; m++) {
+        for (int m = 2; m <= terms; m++) {
             if (Math.abs(x[3 * m - 1]) > Math.abs(x[3 * waves - 1])) {
                 waves = m;
             }
