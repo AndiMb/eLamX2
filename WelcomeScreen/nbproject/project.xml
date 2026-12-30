@@ -17,21 +17,21 @@
                     <code-name-base>de.elamx.coupontestsui</code-name-base>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
                     <code-name-base>de.elamx.jointsui</code-name-base>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
                     <code-name-base>de.elamx.profileui</code-name-base>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>

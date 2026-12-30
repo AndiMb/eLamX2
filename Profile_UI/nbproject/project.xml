@@ -21,7 +21,7 @@
                     <compile-dependency/>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
@@ -48,7 +48,7 @@
                     <compile-dependency/>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
@@ -93,7 +93,7 @@
                     <compile-dependency/>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
@@ -102,7 +102,7 @@
                     <compile-dependency/>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.3.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
