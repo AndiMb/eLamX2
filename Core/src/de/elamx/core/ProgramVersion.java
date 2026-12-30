@@ -25,7 +25,8 @@
  */
 package de.elamx.core;
 
-import org.openide.util.NbBundle;
+import org.openide.modules.ModuleInfo;
+import org.openide.modules.Modules;
 
 /** Name und Version des Programms für Ausgabedateien. */
 public final class ProgramVersion {
@@ -33,8 +34,16 @@ public final class ProgramVersion {
     private ProgramVersion() {
     }
 
-    /** @return zum Beispiel "eLamX 3.2.0", ohne den Platzhalter für die Build-Nummer von NetBeans */
+    /**
+     * Die Version stammt aus diesem Modul und nicht aus dem Branding: Ein
+     * Update im Programm kann das Branding alt lassen, gerechnet wird dann
+     * trotzdem mit den neuen Modulen.
+     *
+     * @return zum Beispiel "eLamX 3.3.0"
+     */
     public static String get() {
-        return NbBundle.getBundle("org.netbeans.core.startup.Bundle").getString("currentVersion").replaceFirst("\\s*\\(Build \\{0\\}\\)", "");
+        ModuleInfo core = Modules.getDefault().ownerOf(ProgramVersion.class);
+        // Ohne Modulsystem, also nur in Tests, gibt es keine Version
+        return "eLamX " + (core == null ? "(unknown version)" : core.getSpecificationVersion());
     }
 }

@@ -51,4 +51,5 @@ The update center of eLamX² loads its packages from the latest GitHub release. 
 - A module is only offered as an update if its `OpenIDE-Module-Specification-Version` was raised.
 - A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `Draping_UI` and `Sandwich_UI`; add further new modules there.
 - If a module uses something new in another module, raise the `specification-version` of that dependency in `nbproject/project.xml`. Otherwise eLamX² may combine an updated module with an old one.
+- Batch and HDF5 output name the version of the module `Core`. The branding (title bar, splash screen, about dialog) belongs to no module and travels in the package of `Core`. Raise the version of `Core` with every release, therefore.
 - Updates replace the modules of eLamX², but neither the Java runtime nor the NetBeans Platform. When the platform changes, change `updates.catalog` in `nbproject/project.properties` and the address in `Core/src/de/elamx/core/Bundle.properties`, so that older installations are not offered modules that do not fit.
