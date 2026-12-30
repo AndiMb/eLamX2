@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<elamx version="1">
+<elamx version="2">
     <laminates>
         <laminate invert_z="false" name="Web" offset="0.0" symmetric="true" uuid="c02a317c-522b-5fbb-b221-969794be8298" with_middle_layer="false">
             <layer name="Ply" uuid="4bccd276-a7d6-5552-a0b5-820f529f8017">

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<elamx version="1">
+<elamx version="2">
     <laminates>
         <laminate invert_z="false" name="Two criteria" offset="0.0" symmetric="true" uuid="31e95d22-ebc4-5275-bfdb-4f9c051d5024" with_middle_layer="false">
             <layer name="Ply" uuid="6795290c-58a0-51e4-9ff5-379f90316730">

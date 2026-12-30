@@ -29,6 +29,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 import org.junit.Rule;
@@ -120,5 +121,18 @@ public class MaterialDataBaseTest {
                 + "<alphaTPar>0</alphaTPar><alphaTNor>0</alphaTNor><betaPar>0</betaPar><betaNor>0</betaNor>"
                 + "<RParTen>1</RParTen><RParCom>2</RParCom><RNorTen>3</RNorTen><RNorCom>4</RNorCom><RShear>5</RShear>"
                 + origin + "</material>";
+    }
+
+    @Test
+    public void projectsWithNewInputsAreReadAndNewerFilesRejected() throws Exception {
+        write("neu.elamx", "<elamx version=\"2\"><materials>" + material("u1", "") + "</materials></elamx>");
+        write("zukunft.elamx", "<elamx version=\"3\"><materials>" + material("u1", "") + "</materials></elamx>");
+        OwnLibrary own = OwnLibrary.read(folder.getRoot());
+        assertEquals(1, own.materials().length);
+        assertEquals(List.of("zukunft.elamx"), own.unreadable());
+        try (java.io.InputStream in = Files.newInputStream(new File(folder.getRoot(), "zukunft.elamx").toPath())) {
+            IOException error = org.junit.Assert.assertThrows(IOException.class, () -> MaterialDataBase.readMaterials(in));
+            assertEquals(org.openide.util.NbBundle.getMessage(de.elamx.filesupport.FileVersion.class, "FileVersion.newer"), error.getMessage());
+        }
     }
 }

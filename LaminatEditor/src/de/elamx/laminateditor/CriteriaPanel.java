@@ -82,7 +82,7 @@ final class CriteriaPanel extends FormPanel {
 
     private void update(NotesLabel notes) {
         secondLevel.setEnabled(getSelected(second) != null);
-        notes.show(List.of(text("levels"), text("olderVersions")));
+        notes.show(List.of(text("levels")));
     }
 
     static String text(String key) {

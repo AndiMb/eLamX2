@@ -39,6 +39,7 @@ import org.netbeans.spi.actions.AbstractSavable;
 import org.openide.DialogDisplayer;
 import org.openide.NotifyDescriptor;
 import org.openide.NotifyDescriptor.Confirmation;
+import org.openide.awt.NotificationDisplayer;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 import org.openide.filesystems.MIMEResolver;
@@ -48,6 +49,7 @@ import org.openide.loaders.MultiDataObject;
 import org.openide.loaders.MultiFileLoader;
 import org.openide.nodes.Children;
 import org.openide.nodes.Node;
+import org.openide.util.ImageUtilities;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 import org.openide.util.lookup.AbstractLookup;
@@ -166,12 +168,17 @@ public class eLamXFileDataObject extends MultiDataObject {
 
     /** Schreibt das offene Projekt; bei einem Fehler bleibt die vorhandene Datei erhalten. */
     void writeTo(File file) throws IOException {
-        byte[] content;
+        ProjectXml.Content content;
         try (InputStream is = getPrimaryFile().getInputStream()) {
-            content = ProjectXml.store(is);
+            content = ProjectXml.create(is);
         }
-        FileOutput.writeFile(file, side -> Files.write(side.toPath(), content));
+        FileOutput.writeFile(file, side -> Files.write(side.toPath(), content.bytes()));
         FileUtil.refreshFor(file);
+        if (content.newlyIncompatible()) {
+            NotificationDisplayer.getDefault().notify(NbBundle.getMessage(eLamXFileDataObject.class, "FileVersion.raised", file.getName()),
+                    ImageUtilities.loadImageIcon("de/elamx/filesupport/resources/save.png", false),
+                    NbBundle.getMessage(eLamXFileDataObject.class, "FileVersion.raised.detail"), null);
+        }
     }
 
     private void storeData() throws IOException {

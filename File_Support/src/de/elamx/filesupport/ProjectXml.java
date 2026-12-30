@@ -40,8 +40,6 @@ import org.xml.sax.SAXException;
 /** Überträgt das offene Projekt über alle {@link LoadSaveHook} in die Projektdatei und zurück. */
 public final class ProjectXml {
 
-    private static final int VERSION = 1;
-
     private ProjectXml() {
     }
 
@@ -58,9 +56,7 @@ public final class ProjectXml {
         doc.getDocumentElement().normalize();
         Element root = getRoot(doc);
         try {
-            if (XmlValues.getDoubleAttribute(root, "version", 1) > VERSION) {
-                throw new IOException(NbBundle.getMessage(ProjectXml.class, "Error.wrongFileVersion"));
-            }
+            FileVersion.check(root);
             for (LoadSaveHook hook : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
                 hook.load(root);
             }
@@ -75,15 +71,23 @@ public final class ProjectXml {
      * @param in bisherige Datei; was darin zu keinem Modul gehört, bleibt erhalten
      */
     public static byte[] store(InputStream in) throws IOException {
+        return create(in).bytes();
+    }
+
+    /** @param newlyIncompatible ob eLamX² bis 3.3 die bisherige Datei öffnen konnte, diesen Inhalt aber nicht mehr */
+    record Content(byte[] bytes, boolean newlyIncompatible) {
+    }
+
+    static Content create(InputStream in) throws IOException {
         Document doc = parse(in);
         Element root = getRoot(doc);
-        root.setAttribute("version", Integer.toString(VERSION));
         for (LoadSaveHook hook : Lookup.getDefault().lookupAll(LoadSaveHook.class)) {
             hook.store(doc, root);
         }
+        boolean newlyIncompatible = FileVersion.update(root);
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         XMLUtil.write(doc, buffer, "UTF-8"); // NOI18N
-        return buffer.toByteArray();
+        return new Content(buffer.toByteArray(), newlyIncompatible);
     }
 
     private static Document parse(InputStream in) throws IOException {

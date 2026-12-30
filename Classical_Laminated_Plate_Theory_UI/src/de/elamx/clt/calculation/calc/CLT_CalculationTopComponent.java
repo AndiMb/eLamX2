@@ -292,9 +292,6 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         if (!tabModel.isShowMiddle() && shown.critical() != null && !Double.isNaN(shown.critical().getValue())) {
             addMiddleHint(hints, shown.critical().getValue());
         }
-        if (isUnsafeInOlderVersions()) {
-            hints.add(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.olderVersions"));
-        }
         notes.show(hints);
         shearPanel.calculate(clt_lam);
     }
@@ -308,11 +305,6 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
             hints.add(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.middleDecisive",
                     critical.result().getLayer().getNumber(), GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, critical.getValue())));
         }
-    }
-
-    /** Ältere Versionen lesen weder das zweite Kriterium noch das Lastniveau und zeigen dann einen zu großen Reservefaktor. */
-    private boolean isUnsafeInOlderVersions() {
-        return data.getLaminat().getLayers().stream().anyMatch(layer -> layer.getSecondCriterion() != null || layer.getCriterionLevel() > 1.0);
     }
 
     private void addStrengthControls() {
