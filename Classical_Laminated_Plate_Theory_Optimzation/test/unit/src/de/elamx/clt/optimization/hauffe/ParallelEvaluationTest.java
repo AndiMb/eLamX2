@@ -81,7 +81,7 @@ public class ParallelEvaluationTest {
 
     /** Gleiche Laminate werden nur einmal berechnet; nur die Berechnungen zählen als Auswertung. */
     @Test(timeout = 60000)
-    public void equalLaminatesAreCalculatedOnce() {
+    public void equalLaminatesAreCalculatedOnce() throws Exception {
         Thread caller = Thread.currentThread();
         Map<String, Integer> calculated = new ConcurrentHashMap<>();
         HauffeOptimizer optimizer = createOptimizer(8, laminat -> {
@@ -115,7 +115,7 @@ public class ParallelEvaluationTest {
 
     /** Die übersetzte Meldung steht in der Ausnahme, sie muss unverändert ankommen. */
     @Test(timeout = 30000)
-    public void exceptionOfHelperThreadReachesCaller() {
+    public void exceptionOfHelperThreadReachesCaller() throws Exception {
         Thread caller = Thread.currentThread();
         for (Throwable expected : new Throwable[]{new ArithmeticException("Meldung"), new StackOverflowError("Fehler")}) {
             AtomicInteger calls = new AtomicInteger();
@@ -178,9 +178,12 @@ public class ParallelEvaluationTest {
         };
     }
 
-    private static void assertNoThreads() {
+    private static void assertNoThreads() throws InterruptedException {
         for (Thread thread : Thread.getAllStackTraces().keySet()) {
-            assertFalse(thread.getName(), thread.getName().startsWith("eLamX optimization") && thread.isAlive());
+            if (thread.getName().startsWith("eLamX optimization")) {
+                thread.join(10000);                         // er kann gerade noch dabei sein, sich zu beenden
+                assertFalse(thread.getName(), thread.isAlive());
+            }
         }
     }
 
