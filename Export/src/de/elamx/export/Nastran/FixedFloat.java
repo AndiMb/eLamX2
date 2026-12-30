@@ -25,6 +25,8 @@
  */
 package de.elamx.export.Nastran;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 
 /**
@@ -57,13 +59,19 @@ public class FixedFloat {
                     tFac *= 10.0;
                 }
                 if (value <= maxFloatVal && s.indexOf('E') < 0){
-                    s = "" + value;
-                    return s.length() > digits ? s.substring(0, digits) : s;
+                    int decimals = digits - s.indexOf('.') - 1;
+                    s = new BigDecimal(s).setScale(decimals, RoundingMode.HALF_UP).toPlainString() + (decimals == 0 ? "." : "");
+                    // Aus 9.99… wird 10.0…, die letzte Null passt nicht mehr ins Feld
+                    return s.substring(0, digits);
                 }else{
                     return getExponential(value, digits);
                 }
             }else{
-                s = String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-1) + "f", value).substring(1);
+                s = String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-1) + "f", value);
+                if (s.charAt(0) != '0') { // auf 1.0 gerundet
+                    return s.substring(0, digits);
+                }
+                s = s.substring(1);
                 int zeros = 0;
                 for (int ii = 2; ii < s.length(); ii++){
                     if (s.charAt(ii) == '0'){
@@ -78,7 +86,8 @@ public class FixedFloat {
                 return s;
             }
         }else{
-            return "-" + getString(-value, digits-1);
+            s = "-" + getString(-value, digits-1).trim();
+            return " ".repeat(digits - s.length()) + s;
         }
 
         /*s = "";
