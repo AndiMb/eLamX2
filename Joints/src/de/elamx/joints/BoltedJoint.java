@@ -221,6 +221,8 @@ public final class BoltedJoint {
             notes.add(text("compression"));
         }
         addWarnings(notes, laminate, input, t1);
+        // Steht in jeder Ausgabe: Der kleinste Reservefaktor ist nicht der der ganzen Verbindung
+        notes.add(text(input.isPartnerPlate() ? "scope.plate" : input.getShearPlanes() == 1 ? "scope.single" : "scope.double"));
 
         List<RawQuantity> raw = new ArrayList<>(input.toRaw("bolt"));
         if (!input.isPartnerPlate()) {

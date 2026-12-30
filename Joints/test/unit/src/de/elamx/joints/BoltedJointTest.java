@@ -36,6 +36,7 @@ import de.elamx.core.RawQuantity;
 import java.util.Arrays;
 import java.util.Set;
 import org.junit.Test;
+import org.openide.util.NbBundle;
 
 /** Prüfwerte aus einem getrennt gelösten Federmodell und aus NASA CR-144899. */
 public class BoltedJointTest {
@@ -163,6 +164,7 @@ public class BoltedJointTest {
         assertTrue(none.reserveFactors().isEmpty());
         assertTrue(Double.isNaN(none.getMinimalReserveFactor()));
         String all = none.raw().notes().get(0);
+        assertEquals(NbBundle.getMessage(BoltedJoint.class, "BoltedJoint.scope.single"), none.raw().notes().getLast());
         input.set(BoltQuantity.ALLOW_BEARING, 400.0);
         BoltedJointResult one = BoltedJoint.calc(part(), part(), input);
         assertEquals(Set.of(BoltCheck.BEARING), one.reserveFactors().keySet());
