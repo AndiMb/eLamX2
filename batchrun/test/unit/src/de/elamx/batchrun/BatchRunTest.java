@@ -161,6 +161,7 @@ public class BatchRunTest {
             {"bondedjointexample1.elamx", "BONDED JOINT", "bond.tau_max", "bonded joint"},
             {"profileexample1.elamx", "PROFILE", "profile.p_column", "profile"},
             {"couponexample1.elamx", "TEST DATA EVALUATION", "coupon.b_basis", "coupon tests"},
+            {"tubeexample1.elamx", "TUBE", "tube.twist", "tube"},
             {"strengthexample1.elamx", "CORNER UNFOLDING", "corner.e_theta", "corner unfolding"}};
         for (String[] example : examples) {
             resetExits();

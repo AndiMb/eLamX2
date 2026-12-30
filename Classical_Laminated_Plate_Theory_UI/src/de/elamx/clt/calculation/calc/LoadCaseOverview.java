@@ -92,10 +92,11 @@ final class LoadCaseOverview extends JPanel {
             }
         }
         table.show(rows);
-        table.getColumnModel().getColumn(0).setPreferredWidth(160);
+        table.getColumnModel().getColumn(0).setPreferredWidth(200);
         table.getColumnModel().getColumn(4).setPreferredWidth(160);
         table.getColumnModel().getColumn(5).setPreferredWidth(200);
-        table.setPreferredScrollableViewportSize(new Dimension(820, table.getPreferredScrollableViewportSize().height));
+        table.getColumnModel().getColumn(6).setPreferredWidth(110);
+        table.setPreferredScrollableViewportSize(new Dimension(900, table.getPreferredScrollableViewportSize().height));
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new BorderLayout(0, 5));
@@ -103,7 +104,7 @@ final class LoadCaseOverview extends JPanel {
                 : text(notes.isEmpty() ? "minimum" : "minimumOfOthers", format(smallest.getMinimalReserveFactor()), smallest.data().getName()));
         minimum.setName("minimum");
         bottom.add(minimum, BorderLayout.PAGE_START);
-        NotesLabel notesLabel = new NotesLabel(800);
+        NotesLabel notesLabel = new NotesLabel(880);
         notesLabel.show(notes);
         bottom.add(notesLabel, BorderLayout.CENTER);
         add(bottom, BorderLayout.PAGE_END);
