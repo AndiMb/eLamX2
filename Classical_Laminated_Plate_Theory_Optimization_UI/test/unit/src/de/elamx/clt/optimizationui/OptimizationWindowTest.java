@@ -36,11 +36,13 @@ import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.optimization.OptimizationInput;
 import de.elamx.clt.optimization.Optimizer;
+import de.elamx.clt.optimization.sda.SequentialDecisionApproach;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.failure.Puck;
+import de.elamx.laminate.optimization.MinimalReserveFactorCalculator;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -224,6 +226,40 @@ public class OptimizationWindowTest {
         DataLayer layer = laminates().iterator().next().getOriginalLayers().get(0);
         assertSame(material, layer.getMaterial());
         assertEquals(30.0, layer.getAngle(), 0.0);
+    }
+
+    /** Der Startwert der Suche ist kein Ergebnis, das Diagramm lässt sich mit ihm nicht zeichnen. */
+    @Test
+    public void startValueIsNoProgress() {
+        MinimalReserveFactorCalculator constraint = new MinimalReserveFactorCalculator() {
+            @Override
+            public double getMinimalReserveFactor(Laminat laminat) {
+                return 0.6 * laminat.getNumberofLayers();
+            }
+
+            @Override
+            public boolean isSymmetricLaminateNeeded() {
+                return false;
+            }
+
+            @Override
+            public MinimalReserveFactorCalculator getCopy() {
+                return this;
+            }
+
+            @Override
+            public String getHtmlString() {
+                return "";
+            }
+        };
+        data.getOptimizationInput().getCalculators().add(constraint);
+        data.setOptimizer(new SequentialDecisionApproach());
+        List<Double> reserveFactors = new ArrayList<>();
+        new OptimizationRun(data, progress -> reserveFactors.add(progress.minReserveFactor)).call();
+        assertEquals(1.2, reserveFactors.get(reserveFactors.size() - 1), 1e-12);
+        for (double reserveFactor : reserveFactors) {
+            assertTrue("" + reserveFactor, reserveFactor >= 0.0);
+        }
     }
 
     @Test

@@ -75,7 +75,8 @@ final class OptimizationRun implements Callable<Laminat> {
         input.setMaterial(MaterialSnapshot.of(material));
         optimizer = data.getOptimizer().getInstance(input);
         optimizer.getResult().addPropertyChangeListener(evt -> {
-            if (optimizer.getResult().getBestLaminate() != null) {
+            // Am Anfang steht noch der Startwert der Suche
+            if (optimizer.getResult().getBestLaminate() != null && optimizer.getResult().getMinReserveFactor() > -Double.MAX_VALUE) {
                 progress.accept(new Progress(optimizer.getResult()));
             }
         });
