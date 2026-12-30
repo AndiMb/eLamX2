@@ -178,7 +178,7 @@ final class LoadFactorSearch {
             stress[ii] = constantFactor * constant.getStress()[ii] + variableFactor * variable.getStress()[ii];
             strain[ii] = constantFactor * constant.getStrain()[ii] + variableFactor * variable.getStrain()[ii];
         }
-        return criterion.getReserveFactor(material, layer, new StressStrainState(stress, strain));
+        return criterion.getStableReserveFactor(material, layer, new StressStrainState(stress, strain));
     }
 
     private Point at(double factor) {
@@ -207,7 +207,7 @@ final class LoadFactorSearch {
                 strain[ii] = sign * variable.getStrain()[ii];
             }
         }
-        double rf = criterion.getReserveFactor(material, layer, new StressStrainState(stress, strain)).getMinimalReserveFactor();
+        double rf = criterion.getStableReserveFactor(material, layer, new StressStrainState(stress, strain)).getMinimalReserveFactor();
         return rf > 0.0 ? rf : Double.POSITIVE_INFINITY;
     }
 
