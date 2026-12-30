@@ -155,6 +155,20 @@ public class BatchRunTest {
         }
     }
 
+    /** Balken-Eigenformen sind bei [45] mit 10 Termen 13 % zu hoch, die Warnung nennt den Ausweg. */
+    @Test
+    public void warnsAboutBeamFunctions() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath()).replaceAll("<angle>[^<]*<", "<angle>45.0<");
+        File input = folder.newFile("eingabe.elamx");
+        String plate = "<n_x>-1</n_x><n_y>0</n_y><n_xy>0</n_xy><length>500</length><width>500</width><bcx>0</bcx><bcy>0</bcy><m>10</m><n>10</n>";
+        Files.writeString(input.toPath(), xml.replaceAll("(?s)(<buckling [^>]*>).*?</n>(.*?</buckling>)", "$1" + plate + "$2"));
+        run("-i" + input, "-oaus.txt", "-haus.h5");
+        String text = Files.readString(folder.getRoot().toPath().resolve("aus.txt"), StandardCharsets.UTF_8);
+        assertEquals(count(xml, "<buckling "), count(text, "WARNING: Beam mode shapes are too inaccurate here"));
+        assertEquals(count(xml, "<buckling "), count(text, "20 x 20 terms (Legendre polynomials): critical load "));
+        assertTrue(Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1).contains("Use Legendre polynomials"));
+    }
+
     /** Sandwiches gehören zu keinem Laminat und folgen am Ende. */
     @Test
     public void calculatesSandwiches() throws Exception {

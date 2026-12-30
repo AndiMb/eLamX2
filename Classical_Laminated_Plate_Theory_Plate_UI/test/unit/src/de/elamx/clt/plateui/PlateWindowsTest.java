@@ -193,6 +193,23 @@ public class PlateWindowsTest {
             assertFalse(data.getResult().isInaccurate());
             assertEquals(0, warnings());
         });
+        // Mit Balken-Eigenformen nennt die Warnung den Ausweg
+        EventQueue.invokeAndWait(() -> {
+            laminat.getOriginalLayers().forEach(layer -> layer.setAngle(45.0));
+            input.setNx(-1.0);
+            input.setNxy(0.0);
+            input.setLength(input.getWidth());
+            input.setAnsatz(Ansatz.BEAM);
+            input.setM(10);
+            input.setN(10);
+        });
+        calculate(data);
+        EventQueue.invokeAndWait(() -> {
+            assertEquals(1, warnings());
+            List<JLabel> labels = new ArrayList<>();
+            collect(window, JLabel.class, labels);
+            assertTrue(labels.stream().anyMatch(l -> l.getIcon() != null && l.getText().contains("Legendre")));
+        });
     }
 
     private long warnings() {

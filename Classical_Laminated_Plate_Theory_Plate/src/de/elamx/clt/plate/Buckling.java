@@ -26,6 +26,7 @@
 package de.elamx.clt.plate;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Boundary.Boundary;
 import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Mechanical.InplaneLoad;
@@ -53,21 +54,36 @@ public class Buckling {
 
     /**
      * Wie {@link #calc}, rechnet aber den kleinsten positiven Eigenwert mit
-     * doppelt so vielen Termen nach. Der Unterschied zeigt, wie genau das
-     * Ergebnis ist, siehe {@link BucklingResult#getRefinedEigenValue}.
+     * doppelt so vielen Termen nach, bei Balken-Eigenformen auch mit
+     * Legendre-Polynomen. Jeder Ansatz liefert eine obere Schranke, deshalb gilt
+     * der kleinere Wert. Der Unterschied zeigt, wie genau das Ergebnis ist, siehe
+     * {@link BucklingResult#getRefinedEigenValue}.
      */
     public static BucklingResult calcWithAccuracy(CLT_Laminate laminat, BucklingInput input) {
         BucklingResult result = calc(laminat, input);
         int m = Math.max(input.getM(), Math.min(2 * input.getM(), input.getAnsatz().getMaxTerms(input.getBcx())));
         int n = Math.max(input.getN(), Math.min(2 * input.getN(), input.getAnsatz().getMaxTerms(input.getBcy())));
         if (m > input.getM() || n > input.getN()) {
-            try {
-                result.setRefinedEigenValue(calcSmallestPositiveEigenValue(laminat, input, m, n), m, n);
-            } catch (ArithmeticException ex) {
-                // Das eigentliche Ergebnis gilt trotzdem, nur seine Genauigkeit bleibt offen
-            }
+            refine(result, laminat, input, m, n);
+        }
+        if (input.getAnsatz() == Ansatz.BEAM) {
+            BucklingInput legendre = (BucklingInput) input.copy();
+            legendre.setAnsatz(Ansatz.LEGENDRE);
+            refine(result, laminat, legendre, Ansatz.LEGENDRE.getDefaultTerms(), Ansatz.LEGENDRE.getDefaultTerms());
         }
         return result;
+    }
+
+    private static void refine(BucklingResult result, CLT_Laminate laminat, BucklingInput input, int m, int n) {
+        try {
+            double eigenValue = calcSmallestPositiveEigenValue(laminat, input, m, n);
+            double before = result.getRefinedEigenValue();
+            if (Double.isNaN(before) || eigenValue > 0.0 && !(before > 0.0 && before <= eigenValue)) {
+                result.setRefinedEigenValue(eigenValue, m, n, input.getAnsatz());
+            }
+        } catch (ArithmeticException ex) {
+            // Das eigentliche Ergebnis gilt trotzdem, nur seine Genauigkeit bleibt offen
+        }
     }
 
     /**
