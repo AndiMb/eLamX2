@@ -344,4 +344,12 @@ public class ProjectFileTest {
         assertEquals(file, eLamXLookup.getDefault().getFileObject());
         assertEquals(4, laminates().size());
     }
+
+    /** Ohne Lösung sind die Ergebnisse NaN. In der Datei stören sie andere Programme. */
+    @Test
+    public void unsolvedCalculationsAreStoredWithoutNaN() throws Exception {
+        String xml = all.replaceAll("<nue12>[^<]*<", "<nue12>5.0<");
+        open(xml);
+        assertFalse(store(xml).contains("NaN"));
+    }
 }
