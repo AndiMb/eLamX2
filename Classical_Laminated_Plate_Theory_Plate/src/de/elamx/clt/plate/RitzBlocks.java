@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.plate;
 
+import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.Boundary.PlateBoundaries;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
@@ -46,6 +47,8 @@ import org.openide.util.NbBundle;
  */
 final class RitzBlocks {
 
+    private static final int LAST_BOUNDARY = 5; // SF, siehe Input.getBcx
+
     private final int m;
     private final int n;
     private final int[][] blocks;
@@ -61,6 +64,23 @@ final class RitzBlocks {
             blocks = new int[][]{filter(all, boundaries, 1), filter(all, boundaries, -1)};
         } else {
             blocks = new int[][]{all};
+        }
+    }
+
+    /** @throws ArithmeticException mit einer Meldung, wenn sich mit den Eingaben nicht rechnen lässt */
+    static void checkInput(CLT_Laminate laminate, Input input) {
+        if (laminate.getCLTLayers().length == 0) {
+            throw new ArithmeticException(NbBundle.getMessage(RitzBlocks.class, "RitzBlocks.noLayers"));
+        }
+        laminate.checkInput();
+        if (!(input.getLength() > 0.0 && input.getWidth() > 0.0 && Double.isFinite(input.getLength()) && Double.isFinite(input.getWidth()))) {
+            throw new ArithmeticException(NbBundle.getMessage(RitzBlocks.class, "RitzBlocks.dimensions"));
+        }
+        if (input.getM() < 1 || input.getN() < 1) {
+            throw new ArithmeticException(NbBundle.getMessage(RitzBlocks.class, "RitzBlocks.terms"));
+        }
+        if (input.getBcx() < 0 || input.getBcx() > LAST_BOUNDARY || input.getBcy() < 0 || input.getBcy() > LAST_BOUNDARY) {
+            throw new ArithmeticException(NbBundle.getMessage(RitzBlocks.class, "RitzBlocks.boundary"));
         }
     }
 

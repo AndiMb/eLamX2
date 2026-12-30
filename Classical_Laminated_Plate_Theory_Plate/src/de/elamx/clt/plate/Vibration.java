@@ -59,6 +59,7 @@ public class Vibration {
      * @return Ergebnisse der Vibrationsberechnung
      */
     public static VibrationResult calc(CLT_Laminate laminat, VibrationInput input){
+        RitzBlocks.checkInput(laminat, input);
         
         VibrationResult result = new VibrationResult(laminat, input);
 

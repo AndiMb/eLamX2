@@ -28,6 +28,7 @@ package de.elamx.mathtools;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -201,6 +202,9 @@ public class MatrixToolsTest {
             }
         }
         assertEquals(Double.NaN, MatrixTools.getSmallestPositiveEigenValue(tension, k), 0.0);
+        for (double value : MatrixTools.getEigenValues(copy(tension), copy(k), 9, 3, 3, new double[9][3][3])) {
+            assertTrue("Eigenwert " + value, value < 0.0);
+        }
     }
 
     /** Jedes Paar erfüllt K*x = -lambda*Kg*x und jeder Vektor hat die Länge 1. */
