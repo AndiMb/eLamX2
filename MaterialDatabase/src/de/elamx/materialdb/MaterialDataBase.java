@@ -26,6 +26,7 @@
 package de.elamx.materialdb;
 
 import de.elamx.filesupport.DefaultMaterialLoadSaveImpl;
+import de.elamx.filesupport.FileVersion;
 import de.elamx.filesupport.ProjectOpener;
 import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.DefaultMaterial;
@@ -39,6 +40,7 @@ import java.util.HashMap;
 import java.util.UUID;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
+import org.openide.util.NbBundle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -858,8 +860,6 @@ public class MaterialDataBase {
         }
     }
 
-    private static final int ACTELAMXFILEVERSION = 1;
-
     /**
      * Liest eine Projektdatei als Datenbank. Je Werkstoff sind zusätzlich zu den
      * Feldern des Projekts möglich: fibreType, fibreName, matrixType, matrixName,
@@ -878,7 +878,7 @@ public class MaterialDataBase {
         return new ExtendedDefaultMaterial[0];
     }
 
-    private static ExtendedDefaultMaterial[] readMaterials(InputStream is) throws IOException, SAXException {
+    static ExtendedDefaultMaterial[] readMaterials(InputStream is) throws IOException, SAXException {
         ExtendedDefaultMaterial[] edMaterials = null;
 
         Document doc = SecureXml.parse(new InputSource(is));
@@ -889,98 +889,101 @@ public class MaterialDataBase {
 
         //Find the car node:
         org.w3c.dom.Node n1Node = doc.getElementsByTagName("elamx").item(0);
-        String versionString = ((Element) n1Node).getAttribute("version");
-        int version = 1;
-        if (!versionString.isEmpty()) {
-            version = Integer.parseInt(versionString);
+        if (n1Node == null) {
+            throw new IOException(NbBundle.getMessage(MaterialDataBase.class, "MaterialDataBase.noProject"));
         }
-        if (version <= ACTELAMXFILEVERSION) {
-            if (n1Node.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                Element eLamXElement = (Element) n1Node;
-                ArrayList<DefaultMaterial> tempMatList = DefaultMaterialLoadSaveImpl.readDefaultMaterials(eLamXElement, false);
+        FileVersion.check((Element) n1Node);
+        if (n1Node.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+            Element eLamXElement = (Element) n1Node;
+            ArrayList<DefaultMaterial> tempMatList = DefaultMaterialLoadSaveImpl.readDefaultMaterials(eLamXElement, false);
 
-                HashMap<String, ExtendedDefaultMaterial> matMap = new HashMap<>(tempMatList.size());
-                edMaterials = new ExtendedDefaultMaterial[tempMatList.size()];
+            HashMap<String, ExtendedDefaultMaterial> matMap = new HashMap<>(tempMatList.size());
+            edMaterials = new ExtendedDefaultMaterial[tempMatList.size()];
 
-                int index = 0;
-                for (DefaultMaterial m : tempMatList) {
-                    // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
-                    edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
-                    matMap.put(m.getUUID(), edMaterials[index]);
-                    index++;
-                }
+            int index = 0;
+            for (DefaultMaterial m : tempMatList) {
+                // Eigene UUID, damit dasselbe Material mehrfach ins Projekt kann
+                edMaterials[index] = (ExtendedDefaultMaterial) m.copyValues(new ExtendedDefaultMaterial(UUID.randomUUID().toString(), "", 0.0, 0.0, 0.0, 0.0, 0.0, false));
+                matMap.put(m.getUUID(), edMaterials[index]);
+                index++;
+            }
 
-                org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-                if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                    Element materials = (Element) nNode;
-                    NodeList list = materials.getElementsByTagName("material");
-                    if (list.getLength() > 0) {
-                        for (int ii = 0; ii < list.getLength(); ii++) {
-                            org.w3c.dom.Node materialNode = list.item(ii);
-                            if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
-                                Element materialElem = (Element) materialNode;
-                                String uuid = materialElem.getAttribute("uuid");
-                                String classname = materialElem.getAttribute("class");
-                                if (classname.equals(DefaultMaterial.class.getName())) {
-                                    String fibreName = XmlValues.getText(materialElem, "fibreName");
-                                    String fibreType = XmlValues.getText(materialElem, "fibreType");
-                                    String matrixName = XmlValues.getText(materialElem, "matrixName");
-                                    String matrixType = XmlValues.getText(materialElem, "matrixType");
-                                    String phi = XmlValues.getText(materialElem, "phi");
-                                    String type = XmlValues.getText(materialElem, "type");
-                                    String source = XmlValues.getText(materialElem, "source");
-                                    String basis = XmlValues.getText(materialElem, "basis");
-                                    String condition = XmlValues.getText(materialElem, "condition");
-                                    
-                                    if (fibreName != null){
-                                        matMap.get(uuid).setFibreName(fibreName);
-                                    }else{
-                                        matMap.get(uuid).setFibreName("");
-                                    }
-                                    if (fibreType != null){
-                                        matMap.get(uuid).setFibreType(fibreType);
-                                    }else{
-                                        matMap.get(uuid).setFibreType("");
-                                    }
-                                    if (matrixName != null){
-                                        matMap.get(uuid).setMatrixName(matrixName);
-                                    }else{
-                                        matMap.get(uuid).setMatrixName("");
-                                    }
-                                    if (matrixType != null){
-                                        matMap.get(uuid).setMatrixType(matrixType);
-                                    }else{
-                                        matMap.get(uuid).setMatrixType("");
-                                    }
-                                    if (phi != null){
-                                        matMap.get(uuid).setPhi(Double.parseDouble(phi));
-                                    }else{
-                                        matMap.get(uuid).setPhi(0.0);
-                                    }
-                                    if (type != null){
-                                        matMap.get(uuid).setType(Integer.parseInt(type));
-                                    }else{
-                                        matMap.get(uuid).setType(0);
-                                    }
-                                    if (source != null){
-                                        matMap.get(uuid).setSource(source);
-                                    }
-                                    if (basis != null){
-                                        matMap.get(uuid).setBasis(basis);
-                                    }
-                                    if (condition != null){
-                                        matMap.get(uuid).setCondition(condition);
-                                    }
+            org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
+            if (nNode != null && nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                Element materials = (Element) nNode;
+                NodeList list = materials.getElementsByTagName("material");
+                if (list.getLength() > 0) {
+                    for (int ii = 0; ii < list.getLength(); ii++) {
+                        org.w3c.dom.Node materialNode = list.item(ii);
+                        if (materialNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                            Element materialElem = (Element) materialNode;
+                            String uuid = materialElem.getAttribute("uuid");
+                            String classname = materialElem.getAttribute("class");
+                            if (classname.equals(DefaultMaterial.class.getName())) {
+                                String fibreName = XmlValues.getText(materialElem, "fibreName");
+                                String fibreType = XmlValues.getText(materialElem, "fibreType");
+                                String matrixName = XmlValues.getText(materialElem, "matrixName");
+                                String matrixType = XmlValues.getText(materialElem, "matrixType");
+                                String phi = XmlValues.getText(materialElem, "phi");
+                                String type = XmlValues.getText(materialElem, "type");
+                                String source = getOrigin(materialElem, "source");
+                                String basis = getOrigin(materialElem, "basis");
+                                String condition = XmlValues.getText(materialElem, "condition");
+                                
+                                if (fibreName != null){
+                                    matMap.get(uuid).setFibreName(fibreName);
+                                }else{
+                                    matMap.get(uuid).setFibreName("");
+                                }
+                                if (fibreType != null){
+                                    matMap.get(uuid).setFibreType(fibreType);
+                                }else{
+                                    matMap.get(uuid).setFibreType("");
+                                }
+                                if (matrixName != null){
+                                    matMap.get(uuid).setMatrixName(matrixName);
+                                }else{
+                                    matMap.get(uuid).setMatrixName("");
+                                }
+                                if (matrixType != null){
+                                    matMap.get(uuid).setMatrixType(matrixType);
+                                }else{
+                                    matMap.get(uuid).setMatrixType("");
+                                }
+                                if (phi != null){
+                                    matMap.get(uuid).setPhi(Double.parseDouble(phi));
+                                }else{
+                                    matMap.get(uuid).setPhi(0.0);
+                                }
+                                if (type != null){
+                                    matMap.get(uuid).setType(Integer.parseInt(type));
+                                }else{
+                                    matMap.get(uuid).setType(0);
+                                }
+                                if (source != null){
+                                    matMap.get(uuid).setSource(source);
+                                }
+                                if (basis != null){
+                                    matMap.get(uuid).setBasis(basis);
+                                }
+                                if (condition != null){
+                                    matMap.get(uuid).setCondition(condition);
                                 }
                             }
                         }
                     }
                 }
-
             }
+
         }
 
         return edMaterials == null ? new ExtendedDefaultMaterial[0] : edMaterials;
+    }
+
+    /** Projekte mit Festigkeiten aus der Versuchsauswertung speichern die Herkunft als Attribut. */
+    private static String getOrigin(Element material, String name) {
+        String text = XmlValues.getText(material, name);
+        return text == null && material.hasAttribute(name) ? material.getAttribute(name) : text;
     }
 
 }

@@ -33,7 +33,7 @@ import de.elamx.laminate.eLamXLookup;
 import de.elamx.laminate.failure.Criterion;
 import de.elamx.laminate.failure.Puck;
 import java.text.DecimalFormat;
-import java.text.ParsePosition;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -114,8 +114,11 @@ public final class OptimizationVisualPanel1 extends JPanel {
 
     /** @return {@code null}, wenn der Text keine Zahl ist */
     public Double getThickness() {
-        Number thickness = thicknessFormat.parse(thicknessField.getText(), new ParsePosition(0));
-        return thickness == null ? null : thickness.doubleValue();
+        try {
+            return thicknessFormat.parse(thicknessField.getText()).doubleValue();
+        } catch (ParseException ex) {
+            return null;
+        }
     }
 
     public void setThickness(Double thickness) {

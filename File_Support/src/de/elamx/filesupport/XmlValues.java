@@ -170,6 +170,14 @@ public final class XmlValues {
         set(doc, parent, tag, Double.toString(value));
     }
 
+    /** Entfernt das Element, wenn es eines dieses Namens gibt. */
+    public static void remove(Element parent, String tag) {
+        Element element = (Element) parent.getElementsByTagName(tag).item(0);
+        if (element != null) {
+            element.getParentNode().removeChild(element);
+        }
+    }
+
     /** Ersetzt den Text des Elements oder legt es an. */
     public static void set(Document doc, Element parent, String tag, String value) {
         NodeList list = parent.getElementsByTagName(tag);

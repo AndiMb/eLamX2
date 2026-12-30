@@ -29,7 +29,6 @@ import de.elamx.laminate.Material;
 import de.elamx.laminate.eLamXLookup;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.File;
 import org.openide.DialogDescriptor;
 import org.openide.DialogDisplayer;
 import org.openide.awt.ActionID;
@@ -37,7 +36,6 @@ import org.openide.awt.ActionReference;
 import org.openide.awt.ActionReferences;
 import org.openide.awt.ActionRegistration;
 import org.openide.util.NbBundle;
-import org.openide.util.NbPreferences;
 
 @ActionID(category = "Materials",
         id = "de.elamx.materialdb.ImportAction")
@@ -50,19 +48,9 @@ import org.openide.util.NbPreferences;
 })
 public final class ImportAction implements ActionListener {
 
-    private MaterialImportPanel panel;
-
     @Override
     public void actionPerformed(ActionEvent e) {
-        boolean useFile = NbPreferences.forModule(MaterialsDBOptionsPanel.class).getBoolean("MaterialsDBOptions.useFile", false);
-        String path = NbPreferences.forModule(ImportAction.class).get("MaterialsDBOptions.path", "");
-
-        panel = new MaterialImportPanel();
-        if (useFile) {
-            panel.setMaterials(MaterialDataBase.getMaterialsFromFile(new File(path)));
-        } else {
-            panel.setMaterials(MaterialDataBase.getMaterials());
-        }
+        MaterialLibraryPanel panel = new MaterialLibraryPanel();
         String importText = NbBundle.getMessage(ImportAction.class, "ImportAction.Dialog.Import");
         String cancelText = NbBundle.getMessage(ImportAction.class, "ImportAction.Dialog.Cancel");
         DialogDescriptor dd = new DialogDescriptor(

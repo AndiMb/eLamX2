@@ -170,7 +170,11 @@ public class MicroMechanicMaterialLoadSaveImpl {
             XmlValues.set(doc, materialElem, "G_micromechmodel", mmm.getGModel().getClass().getName());
             XmlValues.set(doc, materialElem, "Rho_micromechmodel", mmm.getRhoModel().getClass().getName());
             for (String key : mmm.getAdditionalValueKeySet()) {
-                XmlValues.set(doc, materialElem, key, mmm.getAdditionalValue(key));
+                if (mmm.isAdditionalValueGiven(key)) {
+                    XmlValues.set(doc, materialElem, key, mmm.getAdditionalValue(key));
+                } else {
+                    XmlValues.remove(materialElem, key);
+                }
             }
         }
     }

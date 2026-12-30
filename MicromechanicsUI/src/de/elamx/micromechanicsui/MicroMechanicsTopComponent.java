@@ -25,7 +25,9 @@
  */
 package de.elamx.micromechanicsui;
 
+import de.elamx.core.ControlColumn;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.RawResult;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.micromechanics.Fiber;
@@ -36,7 +38,9 @@ import de.elamx.utilities.AutoRowHeightTable;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -45,13 +49,17 @@ import java.io.Writer;
 import java.io.IOException;
 import java.text.AttributedString;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import javax.swing.BorderFactory;
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.border.Border;
 import javax.swing.table.AbstractTableModel;
@@ -111,6 +119,10 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
     private JFreeChart chart = null;
     private ChartPanel chartPanel;
     private AttributedString captionX;
+    private final PlyInput plyInput = new PlyInput();
+    private boolean plyUsed;
+    private boolean plyUpdating;
+    private List<Object> plyDensities = List.of();
 
     public MicroMechanicsTopComponent() {
 
@@ -148,6 +160,55 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
         show = new boolean[mmModels.length];
 
         initChart();
+        initPlyThickness();
+    }
+
+    /** Rechner für die Lagendicke unter der Bedienspalte */
+    private void initPlyThickness() {
+        JButton thickness = new JButton(PlyInput.text("takethickness"));
+        thickness.addActionListener(evt -> PlyTakeOver.askForLaminate(plyInput));
+        JButton phi = new JButton(PlyInput.text("takephi"));
+        phi.addActionListener(evt -> PlyTakeOver.askForMaterial(plyInput));
+        plyInput.addPropertyChangeListener(evt -> {
+            plyUsed |= !plyUpdating;
+            thickness.setEnabled(plyInput.isUsable());
+            phi.setEnabled(plyInput.isUsable());
+        });
+        JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 5));
+        buttons.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
+        buttons.add(thickness);
+        buttons.add(phi);
+        JPanel ply = new JPanel(new BorderLayout());
+        ply.setBorder(BorderFactory.createTitledBorder(PlyInput.text("title")));
+        ply.add(new PlyThicknessPanel(plyInput, 230), BorderLayout.CENTER);
+        ply.add(buttons, BorderLayout.SOUTH);
+        // Alle Felder gleich breit; die Tabelle zeigt alle Modelle
+        remove(rightPanel);
+        mmModelPanel.setPreferredSize(new Dimension(100, 200));
+        add(ControlColumn.create(jPanel1, jPanel2, mmModelPanel, ply), BorderLayout.LINE_END);
+        updateDensities();
+        thickness.setEnabled(plyInput.isUsable());
+        phi.setEnabled(plyInput.isUsable());
+    }
+
+    /** Die Dichten folgen der gewählten Faser und Matrix. */
+    private void updateDensities() {
+        Fiber fiber = (Fiber) fiberBox.getSelectedItem();
+        Matrix matrix = (Matrix) matrixBox.getSelectedItem();
+        double fibreDensity = fiber == null ? Double.NaN : fiber.getRho();
+        double matrixDensity = matrix == null ? Double.NaN : matrix.getRho();
+        List<Object> densities = Arrays.asList(fiber, fibreDensity, matrix, matrixDensity);
+        if (densities.equals(plyDensities)) {
+            // Von Hand eingegebene Dichten bleiben, solange Faser und Matrix dieselben sind
+            return;
+        }
+        plyDensities = densities;
+        plyUpdating = true;
+        try {
+            plyInput.setDensities(fibreDensity, matrixDensity);
+        } finally {
+            plyUpdating = false;
+        }
     }
 
     /**
@@ -438,6 +499,7 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
 
     private void displayModels() {
 
+        updateDensities();
         setYCaption();
         
         if (dataset == null) {
@@ -743,7 +805,14 @@ public final class MicroMechanicsTopComponent extends TopComponent implements Pr
 
         @Override
         public void export(Writer fw) throws IOException {
-            writeRawData(fw, dataset);
+            // Ohne Eingabe im Rechner bleibt der Export, wie er war
+            if (!plyUsed || dataset.getSeriesCount() > 0) {
+                writeRawData(fw, dataset);
+            }
+            if (plyUsed) {
+                fw.write(System.lineSeparator());
+                RawResult.export(plyInput::toRaw).export(fw);
+            }
         }
 
         @Override

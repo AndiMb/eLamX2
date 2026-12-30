@@ -39,7 +39,7 @@
                     <compile-dependency/>
                     <run-dependency>
                         <release-version>3</release-version>
-                        <specification-version>3.0.0</specification-version>
+                        <specification-version>3.4.0</specification-version>
                     </run-dependency>
                 </dependency>
                 <dependency>
@@ -190,6 +190,8 @@
                 <package>de.elamx.clt.plateui</package>
                 <package>de.elamx.clt.plateui.buckling</package>
                 <package>de.elamx.clt.plateui.buckling.batchrun</package>
+                <package>de.elamx.clt.plateui.deformation</package>
+                <package>de.elamx.clt.plateui.vibration</package>
                 <package>de.elamx.clt.plateui.stiffenerui</package>
             </public-packages>
         </data>

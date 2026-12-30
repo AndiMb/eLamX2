@@ -41,6 +41,7 @@ public class SpringInInput {
     public static final String PROP_BASETEMP = "baseTemp";
     public static final String PROP_HARDENINGTEMP = "hardeningTemp";
     public static final String PROP_USEAUTOCALCALPHAT_THICK = "useAutoCalcAlphat_thick";
+    public static final String PROP_OPENING_MOMENT = "openingMoment";
     public static final String PROP_ZERODEGASCIRCUMDIR = "zeroDegAsCircumDir";
     
     private SpringInModel model;
@@ -51,6 +52,7 @@ public class SpringInInput {
     private double hardeningTemp;
     private boolean useAutoCalcAlphat_thick;
     private boolean zeroDegAsCircumDir;
+    private double openingMoment;
 
     public SpringInInput(){
         this(new SimpleRadfordSpringInModel(), 90.0, 10.0, 3.0E-5, 25.0, 180.0, false, true);
@@ -196,6 +198,17 @@ public class SpringInInput {
         propertyChangeSupport.firePropertyChange(PROP_ZERODEGASCIRCUMDIR, oldZeroDegAsCircumDir, zeroDegAsCircumDir);
     }
     
+    /** @return Moment je Breite in N, positiv öffnet es den Winkel; 0, wenn das Aufreißen nicht nachzuweisen ist */
+    public double getOpeningMoment() {
+        return openingMoment;
+    }
+
+    public void setOpeningMoment(double openingMoment) {
+        double oldOpeningMoment = this.openingMoment;
+        this.openingMoment = openingMoment;
+        propertyChangeSupport.firePropertyChange(PROP_OPENING_MOMENT, oldOpeningMoment, openingMoment);
+    }
+
     public double getFlangeLength(){
         return radius*2.0;
     }
@@ -222,6 +235,8 @@ public class SpringInInput {
     }
 
     public SpringInInput copy(){
-        return new SpringInInput(model.getCopy(), angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
+        SpringInInput copy = new SpringInInput(model.getCopy(), angle, radius, alphat_thick, baseTemp, hardeningTemp, useAutoCalcAlphat_thick, zeroDegAsCircumDir);
+        copy.setOpeningMoment(openingMoment);
+        return copy;
     }
 }

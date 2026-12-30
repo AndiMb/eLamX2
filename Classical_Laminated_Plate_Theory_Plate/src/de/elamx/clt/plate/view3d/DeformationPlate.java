@@ -241,7 +241,7 @@ public class DeformationPlate extends Plate<DeformationInput> {
             scale = maxVal - minVal;
             Layer layer = result.getLaminate().getCLTLayers()[layerNumber].getLayer();
             // Ohne die nötigen Festigkeiten bleibt es bei NaN, die Fläche wird grau
-            double undefined = layer.getCriterion().getInputError(layer.getMaterial()) == null ? 1 : Double.NaN;
+            double undefined = layer.getCriterionError() == null ? 1 : Double.NaN;
             for (double[] value1 : values) {
                 for (int jj = 0; jj < values[0].length; jj++) {
                     // Achtung: Das könnte ins Auge gehen. Wenn NaN wird hier davon ausgegangen, dass die 
@@ -351,7 +351,7 @@ public class DeformationPlate extends Plate<DeformationInput> {
                         values[ii][jj] = sss.getStress()[2];
                         break;
                     case MIN_RESERVE_FACTOR:
-                        values[ii][jj] = layer.getLayer().getCriterion().getCheckedReserveFactor(layer.getLayer().getMaterial(), layer.getLayer(), sss).getMinimalReserveFactor();
+                        values[ii][jj] = layer.getLayer().getReserveFactor(sss).getMinimalReserveFactor();
                         break;
                 }
             }

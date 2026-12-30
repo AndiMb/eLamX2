@@ -39,6 +39,8 @@ public class CutoutResult{
     private final double[]   alpha, nalpha, malpha;
     private final double[]   nx, ny, nxy, mx, my, mxy;
     
+    private       NotchResult notch;
+    
     public CutoutResult(CLT_Laminate laminate, CutoutInput input, double[][] results){
         this.laminate = laminate;
         this.input = input.copy();
@@ -61,6 +63,15 @@ public class CutoutResult{
 
     public CutoutInput getInput() {
         return input;
+    }
+    
+    /** @return Kerbfestigkeit; {@code null}, wenn sie nicht verlangt ist */
+    public NotchResult getNotch() {
+        return notch;
+    }
+
+    void setNotch(NotchResult notch) {
+        this.notch = notch;
     }
     
     public double[] getAlpha(){return alpha;}

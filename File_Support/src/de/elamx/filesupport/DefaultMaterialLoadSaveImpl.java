@@ -138,7 +138,11 @@ public class DefaultMaterialLoadSaveImpl implements LoadSaveHook {
             XmlValues.set(doc, materialElem, "RNorCom", dm.getRNorCom());
             XmlValues.set(doc, materialElem, "RShear", dm.getRShear());
             for (String key : dm.getAdditionalValueKeySet()) {
-                XmlValues.set(doc, materialElem, key, dm.getAdditionalValue(key));
+                if (dm.isAdditionalValueGiven(key)) {
+                    XmlValues.set(doc, materialElem, key, dm.getAdditionalValue(key));
+                } else {
+                    XmlValues.remove(materialElem, key);
+                }
             }
         }
     }

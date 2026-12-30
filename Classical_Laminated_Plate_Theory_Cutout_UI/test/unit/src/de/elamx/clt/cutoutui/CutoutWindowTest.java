@@ -37,6 +37,9 @@ import de.elamx.clt.cutout.CircularCutoutGeometry;
 import de.elamx.clt.cutout.Cutout;
 import de.elamx.clt.cutout.CutoutInput;
 import de.elamx.clt.cutout.CutoutResult;
+import de.elamx.clt.cutout.NotchInput;
+import de.elamx.clt.cutout.NotchQuantity;
+import de.elamx.clt.cutout.NotchStrength;
 import de.elamx.core.RawDataExportService;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.DataLayer;
@@ -45,10 +48,14 @@ import de.elamx.laminate.Laminat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -56,12 +63,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JRadioButton;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.jfree.chart.ChartPanel;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 public class CutoutWindowTest {
 
@@ -227,5 +238,122 @@ public class CutoutWindowTest {
     public void copyKeepsTheName() {
         data.setName("Mein Name");
         assertEquals("Mein Name", data.copy(laminat).getName());
+    }
+
+    /** Ohne Festigkeit bleibt alles wie bisher, mit ihr kommen Ergebnis und zwei Diagramme dazu. */
+    @Test
+    public void notchedStrength() throws Exception {
+        CutoutInput input = data.getCutoutInput();
+        EventQueue.invokeAndWait(() -> {
+            input.setNXX(100.0);
+            input.setNYY(0.0);
+            input.setNXY(0.0);
+            input.setMXX(0.0);
+            input.setMYY(0.0);
+            input.setMXY(0.0);
+            input.getCutoutGeometry().setA(6.0);
+        });
+        JComboBox<?> diagrams = find(window, JComboBox.class, "ResultPanel").get(0);
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            assertEquals(3, diagrams.getItemCount());
+            assertNull(data.getResult().getNotch());
+            input.getNotch().set(NotchQuantity.STRENGTH, 600.0);
+            assertNull(data.getResult());
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            assertEquals(5, diagrams.getItemCount());
+            for (int i = 0; i < 5; i++) {
+                diagrams.setSelectedIndex(i);
+            }
+            assertEquals(data.getResult().getNotch().ratios().length,
+                    find(window, ChartPanel.class, null).get(0).getChart().getXYPlot().getDataset().getItemCount(0));
+            StringWriter text = new StringWriter();
+            try {
+                window.getLookup().lookup(RawDataExportService.class).export(text);
+            } catch (IOException ex) {
+                throw new AssertionError(ex);
+            }
+            assertTrue(text.toString().contains("notch.sigma_n [MPa]"));
+            // Der Abstand aus der eigenen Kerbfestigkeit ist wieder die Vorgabe
+            assertEquals(1.0, NotchStrength.calibrateDistance(new CLT_Laminate(laminat), input, data.getResult().getNotch().strength()), 1.0E-9);
+            input.setNYY(1.0);
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> {
+            assertNotNull(data.getResult().getNotch().problem());
+            assertEquals(3, diagrams.getItemCount());
+        });
+    }
+
+    @Test
+    public void notchInputIsStoredOnlyWhenUsed() throws Exception {
+        LoadSaveLaminateHookImpl hook = new LoadSaveLaminateHookImpl();
+        laminat.getLookup().add(data);
+        Element root = createRoot();
+        hook.store(root.getOwnerDocument(), root, laminat);
+        for (String tag : new String[]{"notch_strength0", "notch_method", "notch_distance", "notch_width"}) {
+            assertEquals(tag, 0, root.getElementsByTagName(tag).getLength());
+        }
+        NotchInput notch = data.getCutoutInput().getNotch();
+        notch.setMethod(NotchInput.Method.ASC);
+        notch.set(NotchQuantity.STRENGTH, 612.5);
+        notch.set(NotchQuantity.WIDTH, 36.0);
+        root = createRoot();
+        hook.store(root.getOwnerDocument(), root, laminat);
+        assertEquals("asc", root.getElementsByTagName("notch_method").item(0).getTextContent());
+        Laminat other = new Laminat(UUID.randomUUID().toString(), "B", false);
+        hook.load(root, other);
+        NotchInput loaded = other.getLookup().lookup(CutoutModuleData.class).getCutoutInput().getNotch();
+        assertEquals(NotchInput.Method.ASC, loaded.getMethod());
+        for (NotchQuantity quantity : NotchQuantity.values()) {
+            assertEquals(quantity.name(), notch.get(quantity), loaded.get(quantity), 0.0);
+        }
+    }
+
+    @Test
+    public void notchedStrengthInTheBatchRun() {
+        laminat.getLookup().add(data);
+        ByteArrayOutputStream text = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(text, true, StandardCharsets.UTF_8);
+        NotchBatchRunService service = new NotchBatchRunService();
+        assertTrue(service.performBatchTasksAndOutput(laminat, out, null, "").isEmpty());
+        assertEquals(0, text.size());
+        CutoutInput input = data.getCutoutInput();
+        input.getNotch().set(NotchQuantity.STRENGTH, 600.0);
+        // Die Vorgabe ist nicht einachsig
+        input.setNYY(1.0);
+        assertEquals(1, service.performBatchTasksAndOutput(laminat, out, null, "").size());
+        input.setNYY(0.0);
+        input.setNXY(0.0);
+        assertTrue(service.performBatchTasksAndOutput(laminat, out, null, "").isEmpty());
+        assertTrue(text.toString(StandardCharsets.UTF_8).contains("notch.kt"));
+    }
+
+    private static Element createRoot() throws Exception {
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = doc.createElement("laminate");
+        doc.appendChild(root);
+        return root;
+    }
+
+    @Test
+    public void failedCheckNeverLooksFulfilled() throws Exception {
+        CutoutInput input = data.getCutoutInput();
+        EventQueue.invokeAndWait(() -> {
+            input.setNXX(100.0);
+            input.setNYY(0.0);
+            input.setNXY(0.0);
+            input.setMXX(0.0);
+            input.setMYY(0.0);
+            input.setMXY(0.0);
+            input.getNotch().set(NotchQuantity.STRENGTH, 600.0);
+        });
+        calculate();
+        EventQueue.invokeAndWait(() -> input.setNXX(100.0 * data.getResult().getNotch().reserveFactor() / 0.9996));
+        calculate();
+        EventQueue.invokeAndWait(() -> assertTrue(find(window, JLabel.class, "NotchResultPanel").stream()
+                .anyMatch(label -> "0.9996".equals(label.getText().replace(',', '.')))));
     }
 }

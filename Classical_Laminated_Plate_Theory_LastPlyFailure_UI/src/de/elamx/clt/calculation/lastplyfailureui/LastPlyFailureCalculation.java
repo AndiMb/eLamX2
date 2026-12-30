@@ -66,8 +66,10 @@ final class LastPlyFailureCalculation implements Callable<CLT_LastPlyFailureResu
         Map<LayerMaterial, DefaultMaterial> materials = new IdentityHashMap<>();
         for (Layer layer : original.getAllLayers()) {
             DefaultMaterial material = materials.computeIfAbsent(layer.getMaterial(), MaterialSnapshot::of);
-            laminate.addLayer(new DataLayer(layer.getUUID(), layer.getName(), material,
-                    layer.getAngle(), layer.getThickness(), layer.getCriterion()));
+            DataLayer copy = new DataLayer(layer.getUUID(), layer.getName(), material,
+                    layer.getAngle(), layer.getThickness(), layer.getCriterion());
+            copy.setSecondCriterion(layer.getSecondCriterion());
+            laminate.addLayer(copy);
         }
 
         Loads l = input.getLoad();

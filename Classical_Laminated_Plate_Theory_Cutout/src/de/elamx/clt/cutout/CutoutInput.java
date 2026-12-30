@@ -48,6 +48,7 @@ public class CutoutInput implements PropertyChangeListener {
     private int values;
     private CutoutGeometry cg;
     private Loads loads;
+    private NotchInput notch = new NotchInput();
 
     private final boolean notify = true;
     @SuppressWarnings("this-escape")
@@ -68,6 +69,7 @@ public class CutoutInput implements PropertyChangeListener {
         setCutoutGeometry(cg);
         this.loads = loads;
         this.values = values;
+        notch.addPropertyChangeListener(this);
     }
 
     /**
@@ -200,6 +202,13 @@ public class CutoutInput implements PropertyChangeListener {
         return values;
     }
 
+    /**
+     * @return Eingaben zur Kerbfestigkeit
+     */
+    public NotchInput getNotch() {
+        return notch;
+    }
+
     public double[] getForces() {
         return loads.getForces();
     }
@@ -253,9 +262,12 @@ public class CutoutInput implements PropertyChangeListener {
     }
 
     public CutoutInput copy() {
-        return new CutoutInput(cg.getCopy(), loads.getNxx(), loads.getNyy(), loads.getNxy(),
+        CutoutInput copy = new CutoutInput(cg.getCopy(), loads.getNxx(), loads.getNyy(), loads.getNxy(),
                 loads.getMxx(), loads.getMyy(), loads.getMxy(),
                 values);
+        copy.notch = notch.copy();
+        copy.notch.addPropertyChangeListener(copy);
+        return copy;
     }
 
     @Override

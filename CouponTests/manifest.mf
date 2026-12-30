@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+OpenIDE-Module: de.elamx.coupontests/3
+OpenIDE-Module-Localizing-Bundle: de/elamx/coupontests/Bundle.properties
+OpenIDE-Module-Specification-Version: 3.4.0
+

@@ -48,6 +48,9 @@ public abstract class Criterion {
 
     private static final Set<Strength> ALL_STRENGTHS = Collections.unmodifiableSet(EnumSet.allOf(Strength.class));
 
+    /** Bis zu diesem Anteil der größten Spannung der Lage kann eine Spannung ein Rundungsfehler sein */
+    private static final double ROUNDING = 1.0e-9;
+
     private String displayName;
     private String description;
     private Color color;
@@ -99,7 +102,49 @@ public abstract class Criterion {
         if (error != null) {
             return new ReserveFactor(error, Double.NaN);
         }
-        return check(() -> getReserveFactor(material, layer, stressStateState));
+        return check(() -> getStableReserveFactor(material, layer, stressStateState));
+    }
+
+    /**
+     * Wie {@link #getReserveFactor}, aber unabhängig von Rundungsfehlern. Viele
+     * Kriterien haben für Zug und Druck eigene Formeln, die sich bei 0 nicht
+     * treffen: Ist eine Normalspannung 0 oder nur ein Rundungsfehler, gelten
+     * beide und der kleinere Reservefaktor zählt. Schub in dieser Größe ist 0.
+     */
+    final ReserveFactor getStableReserveFactor(Material material, Layer layer, StressStrainState state) {
+        double[] stress = state.getStress();
+        double limit = ROUNDING * Math.max(Math.abs(stress[0]), Math.max(Math.abs(stress[1]), Math.abs(stress[2])));
+        boolean parallel = Math.abs(stress[0]) <= limit;
+        boolean normal = Math.abs(stress[1]) <= limit;
+        double shear = Math.abs(stress[2]) <= limit ? 0.0 : stress[2];
+        ReserveFactor result = getReserveFactor(material, layer,
+                shear == stress[2] ? state : new StressStrainState(new double[]{stress[0], stress[1], shear}, state.getStrain()));
+        if (!(limit > 0.0) || !(parallel || normal)) {
+            return result;
+        }
+        for (int ii = 0; ii < 4; ii++) {
+            double signParallel = (ii & 1) == 0 ? 1.0 : -1.0;
+            double signNormal = (ii & 2) == 0 ? 1.0 : -1.0;
+            if ((!parallel && signParallel < 0.0) || (!normal && signNormal < 0.0)) {
+                continue;
+            }
+            // Erst der zweite Wert zeigt, dass es an der Formel liegt und nicht an der Größe der kleinen Spannung
+            ReserveFactor[] side = new ReserveFactor[2];
+            for (int jj = 0; jj < 2 && (jj == 0 || isBelow(side[0], result)); jj++) {
+                double small = jj == 0 ? limit : 1.0e-3 * limit;
+                side[jj] = getReserveFactor(material, layer, new StressStrainState(new double[]{
+                    parallel ? signParallel * small : stress[0], normal ? signNormal * small : stress[1], shear}, state.getStrain()));
+            }
+            if (side[1] != null && isBelow(side[1], result) && side[1].getMinimalReserveFactor() < 1.01 * side[0].getMinimalReserveFactor()) {
+                result = side[1];
+            }
+        }
+        return result;
+    }
+
+    private static boolean isBelow(ReserveFactor factor, ReserveFactor other) {
+        double value = factor.getMinimalReserveFactor();
+        return value >= 0.0 && value < (1.0 - 1.0e-6) * other.getMinimalReserveFactor();
     }
 
     private static ReserveFactor check(Supplier<ReserveFactor> calculation) {

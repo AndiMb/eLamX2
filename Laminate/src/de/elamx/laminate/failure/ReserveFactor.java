@@ -41,6 +41,9 @@ public class ReserveFactor {
     private String failureName = "";
     private double minimalReserveFactor = 0.0;
     private int failureType = UNDAMAGED;
+    private Criterion criterion;
+    private double level = 1.0;
+    private int criterionNumber = 1;
 
     /**
      * Legt eines neues, leeres ReserveFactor-Objekt an.
@@ -90,4 +93,30 @@ public class ReserveFactor {
      * @return Versagenstyp.
      */
     public int getFailureType(){return failureType;}
+
+    /**
+     * Setzt das Kriterium, aus dem dieser Reservefaktor stammt, und sein Lastniveau.
+     *
+     * @param number 1 oder 2 für das erste oder zweite Kriterium der Lage
+     */
+    public void setCriterion(Criterion criterion, int number, double level) {
+        this.criterionNumber = number;
+        this.criterion = criterion;
+        this.level = level;
+    }
+
+    /** @return maßgebendes Kriterium, {@code null}, wenn der Reservefaktor nicht von einer Lage stammt */
+    public Criterion getCriterion() {
+        return criterion;
+    }
+
+    /** @return 1 oder 2 für das erste oder zweite Kriterium der Lage */
+    public int getCriterionNumber() {
+        return criterionNumber;
+    }
+
+    /** @return Lastniveau des maßgebenden Kriteriums */
+    public double getLevel() {
+        return level;
+    }
 }

@@ -25,6 +25,7 @@
  */
 package de.elamx.clt.pressurevesselui;
 
+import de.elamx.clt.calculation.QuantityStorage;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
 import de.elamx.filesupport.LoadSaveLaminateHook;
 import de.elamx.filesupport.XmlValues;
@@ -48,6 +49,13 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     public static final String RADIUS_TAG = "radius";
     public static final String RADIUSTYPE_TAG = "radiustype";
 
+    /** Mit weiteren Lasten ein eigenes Element: Ältere Versionen zeigen es nicht, statt die Lasten zu verschweigen. */
+    private static final String TUBE_TAG = "tube";
+    private static final String TUBE_PRESSURE_TAG = "tube_pressure";
+    private static final String TUBE_RADIUS_TAG = "tube_radius";
+    private static final String TUBE_RADIUSTYPE_TAG = "tube_radiustype";
+    private static final String TUBE_ENDCAPS_TAG = "end_caps";
+
     @Override
     public void load(Element pressureVesselElement, Laminat laminate) {
         for (Element PressureVesselElement : XmlValues.getElements(pressureVesselElement, ELEMENT_TAG)) {
@@ -60,6 +68,21 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
             laminate.getLookup().add(data);
         }
+        for (Element element : XmlValues.getElements(pressureVesselElement, TUBE_TAG)) {
+            PressureVesselModuleData data = new PressureVesselModuleData(laminate, loadTube(element));
+            data.setName(element.getAttribute(NAME_TAG));
+            laminate.getLookup().add(data);
+        }
+    }
+
+    public static PressureVesselInput loadTube(Element element) {
+        PressureVesselInput input = new PressureVesselInput();
+        input.setPressure(XmlValues.getDouble(element, TUBE_PRESSURE_TAG));
+        input.setRadius(XmlValues.getDouble(element, TUBE_RADIUS_TAG));
+        input.setRadiusType(XmlValues.getInt(element, TUBE_RADIUSTYPE_TAG));
+        QuantityStorage.load(element, input.getTube());
+        input.getTube().setEndCaps(XmlValues.getBoolean(element, TUBE_ENDCAPS_TAG, true));
+        return input;
     }
 
     public static PressureVesselInput loadInput(Element PressureVesselElement) {
@@ -80,15 +103,28 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         for (PressureVesselModuleData data : col) {
             PressureVesselInput input = data.getPressureVesselInput();
 
-            Element dataElement = doc.createElement(ELEMENT_TAG);
+            boolean tube = input.getTube().isUsed();
+            Element dataElement = doc.createElement(tube ? TUBE_TAG : ELEMENT_TAG);
             dataElement.setAttribute(NAME_TAG, data.getName());
             
-            storeInput(doc, dataElement, input);
+            if (tube) {
+                storeTube(doc, dataElement, input);
+            } else {
+                storeInput(doc, dataElement, input);
+            }
 
             cutoutElement.appendChild(dataElement);
         }
     }
     
+    public static void storeTube(Document doc, Element element, PressureVesselInput input) {
+        XmlValues.add(doc, element, TUBE_PRESSURE_TAG, input.getPressure());
+        XmlValues.add(doc, element, TUBE_RADIUS_TAG, input.getRadius());
+        XmlValues.add(doc, element, TUBE_RADIUSTYPE_TAG, input.getRadiusType());
+        QuantityStorage.store(doc, element, input.getTube(), input.getTube().getQuantities());
+        XmlValues.add(doc, element, TUBE_ENDCAPS_TAG, input.getTube().isEndCaps());
+    }
+
     public static void storeInput(Document doc, Element dataElement, PressureVesselInput input){
         XmlValues.add(doc, dataElement, PRESSURE_TAG, input.getPressure());
         XmlValues.add(doc, dataElement, RADIUS_TAG, input.getRadius());

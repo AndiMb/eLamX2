@@ -14,6 +14,30 @@
             </file>
         </folder>
         <folder name="additionalMaterialValues">
+            <file name="de.elamx.laminate.Interlaminar.r13.add">
+                <attr name="defaultValue" stringvalue="0.0"/>
+                <attr name="minValue" stringvalue="0.0"/>
+                <attr name="maxValue" stringvalue="999999999"/>
+                <attr name="displayName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r13.displayName"/>
+                <attr name="htmlName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r13.displayName.html"/>
+                <attr name="description" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r13.description"/>
+            </file>
+            <file name="de.elamx.laminate.Interlaminar.r23.add">
+                <attr name="defaultValue" stringvalue="0.0"/>
+                <attr name="minValue" stringvalue="0.0"/>
+                <attr name="maxValue" stringvalue="999999999"/>
+                <attr name="displayName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r23.displayName"/>
+                <attr name="htmlName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r23.displayName.html"/>
+                <attr name="description" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r23.description"/>
+            </file>
+            <file name="de.elamx.laminate.Interlaminar.r33t.add">
+                <attr name="defaultValue" stringvalue="0.0"/>
+                <attr name="minValue" stringvalue="0.0"/>
+                <attr name="maxValue" stringvalue="999999999"/>
+                <attr name="displayName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r33t.displayName"/>
+                <attr name="htmlName" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r33t.displayName.html"/>
+                <attr name="description" bundlevalue="de.elamx.laminate.Bundle#Interlaminar.r33t.description"/>
+            </file>
             <file name="de.elamx.laminate.failure.Puck.pspd.add">
                 <attr name="defaultValue" stringvalue="0.3"/>
                 <attr name="minValue" stringvalue="-0.99"/>

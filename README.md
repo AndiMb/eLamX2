@@ -11,6 +11,30 @@ eLamX is an OpenSource, Java-written composite calculator, which is being develo
 
 You can download the latest release [here](https://github.com/AndiMb/eLamX2/releases).
 
+## What eLamX² calculates
+
+- **Laminate:** ABD matrix, engineering constants, stresses, strains and reserve factors of each layer with two failure criteria at their own load levels, interlaminar shear from transverse forces, last ply failure
+- **Plates:** buckling, natural frequencies and deflection with stiffeners and cutouts, sandwich structures with finite elements
+- **Holes and joints:** stresses around holes, notched strength (Whitney/Nuismer), bolted joints, bonded joints
+- **Beams and tubes:** thin-walled profiles with column and local buckling, pressure vessels, tubes under axial force, bending, torsion and pressure with buckling
+- **Manufacturing:** spring-in and corner unfolding, draping, ply thickness from the fibre areal weight
+- **Materials:** micromechanics, material database, A- and B-basis values of test series
+- **Optimization** of the stacking sequence, batch mode and export to finite element programs
+
+The [wiki](https://github.com/AndiMb/eLamX2/wiki) explains the theory and the limits of each calculation. The folder `Example_Files` contains a project for many of them:
+
+| File | Content |
+|---|---|
+| `strengthexample1.elamx` | two failure criteria, interlaminar shear, corner unfolding |
+| `notchexample1.elamx` | notched strength |
+| `boltedjointexample1.elamx`, `bondedjointexample1.elamx` | joints |
+| `profileexample1.elamx` | I section and hat section |
+| `tubeexample1.elamx` | tubes under axial force, bending, torsion and external pressure |
+| `couponexample1.elamx` | basis values of test series, ply thickness |
+| `sandwichexample1.elamx` | compressed sandwich plate and four-point bending test |
+
+eLamX² up to 3.3 cannot open projects with a second failure criterion, a load level, transverse forces, notched strength, corner unfolding, joints, profiles, tubes with more loads or the constraint "Tube with buckling". It would evaluate them incorrectly or delete these inputs on saving. Such files have `version="2"` in the element `<elamx>`, all others `version="1"`. The class `FileVersion` decides this.
+
 ## eLamX Web
 
 [eLamX Web](https://github.com/AndiMb/eLamX) is a separate program, rewritten from scratch, for browser, phone and desktop. It reads and writes the same project files (`.elamx`).
@@ -33,6 +57,10 @@ The module `Sandwich` calls a finite element kernel written in Rust (`Sandwich/k
 - The CI builds the kernel for Windows, Linux and macOS and passes `-Dkernel.prebuilt=true`, so that Ant uses these files from `Sandwich/release/modules/lib`.
 - `Example_Files/sandwichexample1.elamx` contains a compressed plate and a four-point bending test.
 
+### Reference values for the buckling of tubes
+
+`TubeReferenceTest` compares the buckling loads of tubes with `tubes.csv`. These 30 cases, 20 of them random, come from `ring_elements.py` in `Classical_Laminated_Plate_Theory_PressureVessel/test/ringelements`, an independent calculation with ring elements. The script needs Python with NumPy and SciPy and runs for about two minutes. The build does not need it.
+
 ### Conventions
 
 - The ID of an action is the full name of its class.
@@ -49,7 +77,7 @@ A documentation of the theory and usage of eLamX² can be found in the [wiki](ht
 The update center of eLamX² loads its packages from the latest GitHub release. The CI builds them with `ant update-center` for every tag `v*`. The catalog with the address and the SHA-512 checksum of each package is attached to the release itself, the packages (one NBM file per module) to the pre-release `updates-<version>`, so that they do not hide the downloads. eLamX² does not install a package that does not match its checksum.
 
 - A module is only offered as an update if its `OpenIDE-Module-Specification-Version` was raised.
-- A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `Draping_UI` and `Sandwich_UI`; add further new modules there.
+- A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `CouponTests_UI`, `Draping_UI`, `Joints_UI`, `Profile_UI` and `Sandwich_UI`; add further new modules there.
 - If a module uses something new in another module, raise the `specification-version` of that dependency in `nbproject/project.xml`. Otherwise eLamX² may combine an updated module with an old one.
 - All outputs name the version of the module `Core`, so raise it with every release. The branding belongs to no module and keeps its old state after an update; only the title of the splash screen window still shows it.
 - If the installation folder is write-protected, updates go to the user folder and stay there when a newer version is installed. eLamX² then loads the newer JAR of each module, but `InstalledFileLocator` prefers the user folder. Look for native libraries next to the module, therefore, as `NativeKernel` does.

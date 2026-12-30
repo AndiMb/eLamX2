@@ -203,6 +203,22 @@ def springin(c):
             + arrow(28, 6.5, 26, 14.5, c['red'], 2.2, 6))
 
 
+def bolted(c):
+    """Zwei überlappende Teile im Schnitt mit Bolzen."""
+    return (rect(2, 9, 20, 7, c['tint'], c['ink'], W) + rect(10, 16, 20, 7, c['tint'], c['ink'], W)
+            + rect(13.5, 5, 5, 22, c['metal'], c['ink'], 1.8) + rect(11, 3, 10, 4, c['metal'], c['ink'], 1.8, 1) + rect(11, 25, 10, 4, c['metal'], c['ink'], 1.8, 1))
+
+
+def bonded(c):
+    """Zwei überlappende Teile im Schnitt, dazwischen die Klebschicht."""
+    return (rect(2, 6, 20, 7, c['tint'], c['ink'], W) + rect(10, 19, 20, 7, c['tint'], c['ink'], W) + rect(10, 13, 12, 6, c['res'], c['ink'], W))
+
+
+def profile(c):
+    """I-Querschnitt"""
+    return path('M5 4H27V10H19V22H27V28H5V22H13V10H5Z', c['tint'], c['ink'], W) + path('M8.5 7H23.5M16 7V25M8.5 25H23.5', stroke=c['fib'], w=1.8)
+
+
 def optimization(c):
     return (st(c, 'M4 3V28H30') + st(c, 'M8 6C10 26 20 26 27 8', c['fib'], 2.8) + circle(16.6, 20.8, 4, c['red'], c['cut'], 1.4))
 
@@ -489,6 +505,13 @@ def draping(c):
     return b
 
 
+def coupon(c):
+    """Verteilung der Messwerte, links davon die abgesicherte Festigkeit."""
+    b = path('M2 27C9 27 11 5 18 5S25 27 31 27Z', c['fib2'], c['fib'], 1.8)
+    b += path('M9 2V30', stroke=c['ink'], w=2.2, extra=' stroke-dasharray="4 3"')
+    return b + ''.join(circle(x, 22, 1.7, c['ink']) for x in (14, 18, 22))
+
+
 P = 'Classical_Laminated_Plate_Theory'
 STIFF = 'AdditionalStiffeners/src/de/elamx/clt/plate/AdditionalStiffeners/resources/'
 PLATE = P + '_Plate_UI/src/de/elamx/clt/plateui/resources/'
@@ -523,6 +546,10 @@ def both(motif, *files):
 
 both(carpet, 'CarpetPlots/src/de/elamx/carpetplots/resources/carpetplot')
 both(draping, 'Draping_UI/src/de/elamx/drapingui/resources/draping')
+both(bolted, 'Joints_UI/src/de/elamx/jointsui/resources/bolted')
+both(bonded, 'Joints_UI/src/de/elamx/jointsui/resources/bonded')
+both(coupon, 'CouponTests_UI/src/de/elamx/coupontestsui/resources/coupontest')
+both(profile, 'Profile_UI/src/de/elamx/profileui/resources/profile')
 both(cutout, P + '_Cutout_UI/src/de/elamx/clt/cutoutui/resources/cutout')
 both(lpf, P + '_LastPlyFailure_UI/src/de/elamx/clt/calculation/lastplyfailureui/resources/LastPlyFailureAnalysis')
 both(optimization, P + '_Optimization_UI/src/de/elamx/clt/optimizationui/resources/optimization')

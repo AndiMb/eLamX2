@@ -141,7 +141,14 @@ public class GeneralOutputWriterServiceImpl implements GeneralOutputWriterServic
             out.printf(lo, "  S22C     = %-10.1f%n", m.getRNorCom());
             out.printf(lo, "  S12      = %-10.1f    ", m.getRShear());
             out.printf(lo, "  Crit.    = %-30s%n", l.getCriterion().getDisplayName());
-            for (String key : m.getAdditionalValueKeySet()) {
+            if (l.getCriterionLevel() != 1.0) {
+                out.printf(lo, "  Level    = %-10.5f%n", l.getCriterionLevel());
+            }
+            if (l.getSecondCriterion() != null) {
+                out.printf(lo, "  Crit. 2  = %-30s%n", l.getSecondCriterion().getDisplayName());
+                out.printf(lo, "  Level 2  = %-10.5f%n", l.getSecondCriterionLevel());
+            }
+            for (String key : m.getGivenAdditionalValueKeySet()) {
                 out.printf(lo, "  %-26s = %-10.5f%n", m.getAdditionalValueDisplayName(key), m.getAdditionalValue(key));
             }
         }

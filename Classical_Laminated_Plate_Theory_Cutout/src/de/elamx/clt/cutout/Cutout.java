@@ -62,8 +62,9 @@ public class Cutout {
         // Berechnung
         //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         
-        if (laminat.isSymmetric()){return calcSymmetric  (laminat,input);}
-        else                      {return calcUnsymmetric(laminat,input);}
+        CutoutResult result = laminat.isSymmetric() ? calcSymmetric(laminat,input) : calcUnsymmetric(laminat,input);
+        if (input.getNotch().isUsed()){result.setNotch(NotchStrength.calc(laminat,input));}
+        return result;
     }
         
     private static CutoutResult calcSymmetric(CLT_Laminate laminat, CutoutInput input){

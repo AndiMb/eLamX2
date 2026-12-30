@@ -38,9 +38,15 @@ public class LayerData extends ReducedInputDataObject {
     private String materialName;
 
     private Criterion criterion = null;
+    private final CriteriaData criteria = new CriteriaData();
 
     public LayerData(String name) {
         super(name);
+    }
+
+    /** @return Lastniveau und zweites Kriterium */
+    public CriteriaData getCriteria() {
+        return criteria;
     }
 
     public Double getThickness() {

@@ -70,13 +70,18 @@ final class TestLaminates {
         return laminat;
     }
 
-    private static Puck puck() {
+    static Puck puck() {
+        return new Puck(criterionFile());
+    }
+
+    /** Beschreibung eines Kriteriums wie aus der Konfiguration des Moduls */
+    static FileObject criterionFile() {
         try {
             FileObject file = FileUtil.createMemoryFileSystem().getRoot().createData("puck");
             for (String color : new String[]{"color.r", "color.g", "color.b"}) {
                 file.setAttribute(color, "0.5");
             }
-            return new Puck(file);
+            return file;
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }

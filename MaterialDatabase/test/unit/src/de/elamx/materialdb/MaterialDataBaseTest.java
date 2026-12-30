@@ -29,7 +29,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -80,11 +82,57 @@ public class MaterialDataBaseTest {
         assertEquals("S-Wert", materials[1].getBasisDisplayName());
     }
 
+    @Test
+    public void ownLibraryReadsAllFilesOfAFolder() throws Exception {
+        write("b.elamx", "<elamx version=\"1\"><materials>" + material("u1", "<source>Bericht 1</source>") + "</materials></elamx>");
+        write("a.ELAMX", "<elamx version=\"1\"><materials>" + material("u1", "") + "</materials></elamx>");
+        write("leer.elamx", "<elamx version=\"1\"/>");
+        write("fremd.elamx", "<html/>");
+        write("kaputt.elamx", "<elamx");
+        write("notiz.txt", "kein Projekt");
+        folder.newFolder("ordner.elamx");
+        OwnLibrary own = OwnLibrary.read(folder.getRoot());
+        assertEquals(2, own.materials().length);
+        // Ohne eigene Angabe ist die Datei die Quelle
+        assertEquals("a.ELAMX", own.materials()[0].getSource());
+        assertEquals("Bericht 1", own.materials()[1].getSource());
+        assertEquals(List.of("fremd.elamx", "kaputt.elamx"), own.unreadable());
+        assertEquals(0, OwnLibrary.read(new File(folder.getRoot(), "fehlt")).materials().length);
+    }
+
+    @Test
+    public void originFromATestSeriesIsReadFromTheAttributes() throws Exception {
+        write("reihe.elamx", "<elamx version=\"1\"><materials>" + material("u1", "")
+                .replace(" name=\"M\"", " name=\"M [R: B-Wert]\" source=\"RNorTen: Reihe 1\" basis=\"RNorTen: B\"") + "</materials></elamx>");
+        ExtendedDefaultMaterial material = OwnLibrary.read(folder.getRoot()).materials()[0];
+        assertEquals("RNorTen: Reihe 1", material.getSource());
+        assertEquals("RNorTen: B", material.getBasisDisplayName());
+        // Die Grundlage gilt nur für eine Festigkeit und steht schon im Namen
+        assertEquals("M [R: B-Wert]", material.getProjectName());
+    }
+
+    private void write(String name, String text) throws Exception {
+        Files.writeString(folder.newFile(name).toPath(), text);
+    }
+
     private static String material(String uuid, String origin) {
         return "<material class=\"de.elamx.laminate.DefaultMaterial\" name=\"M\" uuid=\"" + uuid + "\">"
                 + "<Epar>141000.0</Epar><Enor>9340.0</Enor><nue12>0.35</nue12><G>4500.0</G><rho>1.7E-9</rho>"
                 + "<alphaTPar>0</alphaTPar><alphaTNor>0</alphaTNor><betaPar>0</betaPar><betaNor>0</betaNor>"
                 + "<RParTen>1</RParTen><RParCom>2</RParCom><RNorTen>3</RNorTen><RNorCom>4</RNorCom><RShear>5</RShear>"
                 + origin + "</material>";
+    }
+
+    @Test
+    public void projectsWithNewInputsAreReadAndNewerFilesRejected() throws Exception {
+        write("neu.elamx", "<elamx version=\"2\"><materials>" + material("u1", "") + "</materials></elamx>");
+        write("zukunft.elamx", "<elamx version=\"3\"><materials>" + material("u1", "") + "</materials></elamx>");
+        OwnLibrary own = OwnLibrary.read(folder.getRoot());
+        assertEquals(1, own.materials().length);
+        assertEquals(List.of("zukunft.elamx"), own.unreadable());
+        try (java.io.InputStream in = Files.newInputStream(new File(folder.getRoot(), "zukunft.elamx").toPath())) {
+            IOException error = org.junit.Assert.assertThrows(IOException.class, () -> MaterialDataBase.readMaterials(in));
+            assertEquals(org.openide.util.NbBundle.getMessage(de.elamx.filesupport.FileVersion.class, "FileVersion.newer"), error.getMessage());
+        }
     }
 }

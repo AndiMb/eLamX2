@@ -38,6 +38,7 @@ import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.ELamXObject;
 import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
+import de.elamx.laminate.Interlaminar;
 import de.elamx.laminate.Laminat;
 import de.elamx.laminate.eLamXLookup;
 import de.elamx.reducedinput.ReducedInputHandler;
@@ -136,6 +137,28 @@ public class ReducedInputTest {
             assertEquals(constant, laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder().isKeepHygrothermalConstant());
             assertEquals(constant, laminate.getLookup().lookup(LastPlyFailureModuleData.class).getLastPlyFailureInput().isKeepHygrothermalConstant());
         }
+    }
+
+    /** Angaben der Lage gehen vor, sonst gelten die des Werkstoffs. */
+    @Test
+    public void secondCriterionAndTransverseForces() throws IOException {
+        load(FILE.replace("<thickness>", "<criterion2>de.elamx.laminate.failure.Puck</criterion2><criterion2_level>0.6667</criterion2_level><r13>90</r13><thickness>")
+                .replace("</layer>", "<criterion_level>0.5</criterion_level><criterion2_level>0.75</criterion2_level></layer><layer name=\"2\"><angle>0</angle><material>M1</material></layer>")
+                .replace("<deltat>", "<q_x>7</q_x><q_y>-8</q_y><deltat>"));
+        assertEquals(List.of(), LoadReport.drain());
+        Laminat laminate = eLamXLookup.getDefault().lookup(Laminat.class);
+        double[] levels = {0.5, 1.0};
+        double[] secondLevels = {0.75, 0.6667};
+        for (int i = 0; i < 2; i++) {
+            assertEquals("Puck", laminate.getOriginalLayers().get(i).getSecondCriterion().getClass().getSimpleName());
+            assertEquals(levels[i], laminate.getOriginalLayers().get(i).getCriterionLevel(), 0.0);
+            assertEquals(secondLevels[i], laminate.getOriginalLayers().get(i).getSecondCriterionLevel(), 0.0);
+        }
+        CLT_Input input = laminate.getLookup().lookup(CalculationModuleData.class).getDataHolder();
+        assertEquals(7.0, input.getQ_x(), 0.0);
+        assertEquals(-8.0, input.getQ_y(), 0.0);
+        assertEquals(90.0, laminate.getOriginalLayers().get(0).getMaterial().getAdditionalValue(Interlaminar.R13), 0.0);
+        assertThrows(IOException.class, () -> load(FILE.replace("</layer>", "<criterion_level>0</criterion_level></layer>")));
     }
 
     @Test

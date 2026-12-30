@@ -94,4 +94,14 @@ public class OptimizerEndTest {
             assertTrue(ex.getLocalizedMessage(), ex.getLocalizedMessage().matches(".*\\d+.*\\d.*"));
         }
     }
+
+    /** Die Meldung sagt „nur 0,9996“ und nicht „nur 1“. */
+    @Test(timeout = 30000)
+    public void messageShowsWhatIsMissing() {
+        for (Optimizer optimizer : OPTIMIZERS) {
+            IllegalStateException ex = assertThrows(IllegalStateException.class,
+                    () -> optimizer.getInstance(Rule.input(laminat -> 0.9996, 0.0, 90.0)).optimize(false));
+            assertTrue(ex.getLocalizedMessage(), ex.getLocalizedMessage().replace(',', '.').contains(" 0.9996."));
+        }
+    }
 }

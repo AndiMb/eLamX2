@@ -82,8 +82,9 @@ public class AbaqusExport extends Export<AbaqusExportOptions> {
             }
             exportString += "\n";
             if (getOptions().isStrength()) {
+                // Druckwerte müssen negativ sein (Analysis User's Guide 22.2.3)
                 exportString += "*FAIL STRESS" + "\n";
-                exportString += m.getRParTen() + ", " + m.getRParCom() + ", " + m.getRNorTen() + ", " + m.getRNorCom() + ", " + m.getRShear() + "\n"; // + ", " + m..getF12star();
+                exportString += m.getRParTen() + ", " + (0.0 - m.getRParCom()) + ", " + m.getRNorTen() + ", " + (0.0 - m.getRNorCom()) + ", " + m.getRShear() + "\n"; // + ", " + m..getF12star();
             }
             if (getOptions().isHygrothermal()) {
                 exportString += "*EXPANSION,TYPE=ORTHO" + "\n";

@@ -26,8 +26,10 @@
 package de.elamx.clt.springinui;
 
 import de.elamx.clt.calculation.ModuleWindow;
+import de.elamx.clt.springin.CornerUnfolding;
 import de.elamx.clt.springin.SpringInResult;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.RawResult;
 import de.elamx.core.SnapshotService;
 import de.elamx.laminate.Laminat;
 import java.awt.BorderLayout;
@@ -243,11 +245,11 @@ public final class CLT_SpringInTopComponent extends TopComponent {
     static void writeRawData(Writer fw, SpringInResult result, Laminat laminat) throws IOException {
         String ls = System.getProperty("line.separator");
 
-        fw.write("delta Angle:");
+        fw.write("delta Angle (positive: included angle closes):");
         fw.write(ls);
         fw.write("" + result.getDeltaAngle());
         fw.write(ls);
-        fw.write("new Angle:");
+        fw.write("new Angle (bend angle = 180 - included angle):");
         fw.write(ls);
         fw.write("" + (result.getInput().getAngle() + result.getDeltaAngle()));
         fw.write(ls);
@@ -267,6 +269,16 @@ public final class CLT_SpringInTopComponent extends TopComponent {
         fw.write("True scaled deformed geometry");
         fw.write(ls);
         writePoints(fw, GlobalSpringInProperties.getInstance().getGeoCalc().getDeformedGeometry(result, laminat));
+
+        if (result.getInput().getOpeningMoment() != 0.0) {
+            fw.write(ls + "--------------------------------------------------------------------------------" + ls + "Corner unfolding" + ls);
+            try {
+                RawResult raw = CornerUnfolding.calc(result.getLaminate(), result.getInput()).raw();
+                RawResult.export(() -> raw).export(fw);
+            } catch (ArithmeticException ex) {
+                fw.write(ex.getLocalizedMessage() + ls);
+            }
+        }
     }
 
     private static void writePoints(Writer fw, double[][] points) throws IOException {

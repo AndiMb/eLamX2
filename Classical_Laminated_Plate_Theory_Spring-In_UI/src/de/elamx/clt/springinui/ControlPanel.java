@@ -30,6 +30,12 @@ import de.elamx.clt.calculation.InputCheck;
 import de.elamx.clt.calculation.LaminateCalculation;
 import de.elamx.clt.springin.SpringInInput;
 import de.elamx.clt.springin.SpringInResult;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Rectangle;
+import javax.swing.GroupLayout;
+import javax.swing.JPanel;
+import javax.swing.Scrollable;
 import org.jfree.chart.JFreeChart;
 import org.openide.util.NbBundle;
 
@@ -37,11 +43,12 @@ import org.openide.util.NbBundle;
  *
  * @author Andreas Hauffe
  */
-public class ControlPanel extends javax.swing.JPanel {
+public class ControlPanel extends javax.swing.JPanel implements Scrollable {
     
     private final SpringInModuleData data;
     private JFreeChart chart;
     private final LaminateCalculation<SpringInResult> calculation;
+    private final CornerPanel cornerPanel;
     
     public ControlPanel(){
         this(null, null);
@@ -61,8 +68,14 @@ public class ControlPanel extends javax.swing.JPanel {
             calculation = new LaminateCalculation<>(data.getLaminat(), calculationButton, data::setResult);
             data.getSpringInInput().addPropertyChangeListener(calculation);
             data.addPropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
+            cornerPanel = new CornerPanel(data);
+            JPanel results = new JPanel(new BorderLayout());
+            ((GroupLayout) getLayout()).replace(resultPanel, results);
+            results.add(resultPanel, BorderLayout.NORTH);
+            results.add(cornerPanel, BorderLayout.CENTER);
         } else {
             calculation = null;
+            cornerPanel = null;
         }
     }
 
@@ -130,8 +143,35 @@ public class ControlPanel extends javax.swing.JPanel {
         return true;
     }
     
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+        return 16;
+    }
+
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+        return visible.height;
+    }
+
+    /** Neben der senkrechten Bildlaufleiste wird es schmaler, eine waagerechte braucht es nicht. */
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return true;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return getParent().getHeight() > getPreferredSize().height;
+    }
+
     public void cleanup(){
         resultPanel.cleanup();
+        cornerPanel.cleanup();
         data.getSpringInInput().removePropertyChangeListener(calculation);
         data.removePropertyChangeListener(SpringInModuleData.PROP_MODEL_PARAMETERS, calculation);
         calculation.close();

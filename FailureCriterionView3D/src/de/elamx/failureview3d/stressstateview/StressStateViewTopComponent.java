@@ -25,6 +25,8 @@
  */
 package de.elamx.failureview3d.stressstateview;
 
+import de.elamx.core.NotesLabel;
+import de.elamx.failureview3d.FailureView3DTopComponent;
 import de.view3d.scene.ColorRGBA;
 import de.view3d.scene.Vector3;
 import de.view3d.scene.Line;
@@ -55,6 +57,7 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import javax.swing.JLabel;
+import org.openide.util.NbBundle;
 import org.openide.util.lookup.Lookups;
 import org.openide.windows.TopComponent;
 
@@ -75,6 +78,7 @@ public final class StressStateViewTopComponent extends TopComponent implements P
 
     private final LayerResultContainer result;
     private final JLabel errorLabel = new JLabel();
+    private final NotesLabel notes = new NotesLabel(700);
 
     public StressStateViewTopComponent(LayerResultContainer result) {
         this.result = result;
@@ -84,6 +88,7 @@ public final class StressStateViewTopComponent extends TopComponent implements P
         setName(result.getLayerResult().getLayer().getName() + " - " + result.getLayerResult().getLayer().getAngle());
         setToolTipText("Test");
         add(errorLabel, java.awt.BorderLayout.PAGE_START);
+        add(notes, java.awt.BorderLayout.PAGE_END);
         associateLookup(Lookups.fixed(result, new Snapshot(), new VTKExport()));
         result.addPropertyChangeListener(this);
         result.getLayerResult().getClt_layer().addCLTRefreshListener(this);
@@ -160,6 +165,8 @@ public final class StressStateViewTopComponent extends TopComponent implements P
         String error = c.getInputError(m);
         errorLabel.setText(error);
         errorLabel.setVisible(error != null);
+        notes.show(l.hasExtendedCheck()
+                ? List.of(NbBundle.getMessage(FailureView3DTopComponent.class, "StressStateView.firstCriterionOnly", c.getDisplayName())) : List.of());
         if (error == null) {
             Mesh shape = c.getAsMesh(m, View3DProperties.getDefault().getNetQuality());
             setCriterionAppearance(shape, c.getColor());

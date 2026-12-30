@@ -67,7 +67,6 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private final BucklingModuleData data;
     private final View3D view3D;
     private final static DecimalFormat DF = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
-    private final static DecimalFormat DFEIGVAL = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_EIGENVALUE);
     private BucklingPlate plate;
     private View3D.AdditionalGeometryButton bcButton;
     private int eigenvector = 0;
@@ -311,7 +310,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 DefaultComboBoxModel<String> cModel = new DefaultComboBoxModel<>();
                 double[] eigenvalues = result.getEigenvalues_();
                 for (int ii = 0; ii < eigenvalues.length; ii++) {
-                    cModel.addElement("" + (ii + 1) + ". " + DFEIGVAL.format(eigenvalues[ii]));
+                    cModel.addElement("" + (ii + 1) + ". " + GlobalProperties.getDefault().format(GlobalProperties.FORMAT_EIGENVALUE, eigenvalues[ii]));
                 }
                 cModel.setSelectedItem(cModel.getElementAt(Math.min(eigenvector, eigenvalues.length - 1)));
                 eigenvalueComboBox.setModel(cModel);
@@ -325,10 +324,9 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private static String getAccuracy(BucklingResult result) {
         double change = result.getRefinementChange();
         if (result.isInaccurate()) {
-            DecimalFormat format = change > 0.0 ? new DecimalFormat("0.0") : DFEIGVAL;
             boolean beam = ((BucklingInput) result.getInput()).getAnsatz() == Ansatz.BEAM;
             return NbBundle.getMessage(ResultPanel.class, (change > 0.0 ? "ResultPanel.inaccurate" : "ResultPanel.noPositive") + (beam ? "Beam" : ""),
-                    result.getRefinedM(), result.getRefinedN(), format.format(change > 0.0 ? 100.0 * change : result.getRefinedEigenValue()));
+                    result.getRefinedM(), result.getRefinedN(), change > 0.0 ? new DecimalFormat("0.0").format(100.0 * change) : GlobalProperties.getDefault().format(GlobalProperties.FORMAT_EIGENVALUE, result.getRefinedEigenValue()));
         }
         if (Double.isNaN(change)) {
             return " ";
@@ -367,7 +365,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel7.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " +  GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE).format(input.getNxy()) + "<br>" +
                 NbBundle.getMessage(ResultPanel.class, "InputPanel.jLabel8.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + input.getM() + "<br>" +
                 AnsatzComboBox.getHtmlLine(input.getAnsatz()) +
-                NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + DFEIGVAL.format(data.getResult().getEigenvalues_()[eigenvalueComboBox.getSelectedIndex()]) + "<br>" +
+                NbBundle.getMessage(ResultPanel.class, "ResultPanel.jLabel5.text").replaceAll("<html>", "").replaceAll("</html>", "") + " " + GlobalProperties.getDefault().format(GlobalProperties.FORMAT_EIGENVALUE, data.getResult().getEigenvalues_()[eigenvalueComboBox.getSelectedIndex()]) + "<br>" +
                 "</html>");
         l.setFont(nxLabel.getFont());
         // Die Legende steht auf der 3D-Ansicht, deren Hintergrund auch im dunklen Design hell ist

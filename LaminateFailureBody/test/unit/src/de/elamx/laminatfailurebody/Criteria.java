@@ -119,6 +119,6 @@ final class Criteria {
     }
 
     static double rf(String name, Material m, double... stress) {
-        return evaluate(name, m, stress).getMinimalReserveFactor();
+        return get(name).getCheckedReserveFactor(m, null, state(m, stress)).getMinimalReserveFactor();
     }
 }

@@ -34,16 +34,21 @@ import static org.junit.Assert.assertTrue;
 import de.elamx.clt.plate.Boundary.Ansatz;
 import de.elamx.clt.plate.BucklingInput;
 import de.elamx.clt.plate.Input;
+import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plateui.buckling.BucklingModuleData;
 import de.elamx.clt.plateui.buckling.CLT_BucklingTopComponent;
 import de.elamx.clt.plateui.deformation.CLT_DeformationTopComponent;
 import de.elamx.clt.plateui.deformation.DeformationModuleData;
 import de.elamx.clt.plateui.vibration.CLT_VibrationTopComponent;
 import de.elamx.clt.plateui.vibration.VibrationModuleData;
+import de.elamx.core.ELamXDecimalFormat;
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.laminate.DataLayer;
 import de.elamx.laminate.DefaultMaterial;
 import de.elamx.laminate.Laminat;
+import de.elamx.laminate.Material;
+import de.elamx.laminate.failure.Puck;
 import de.elamx.laminate.modules.eLamXModuleData;
 import de.elamx.clt.plateui.stiffenerui.StiffenerPanel;
 import java.awt.Component;
@@ -51,6 +56,7 @@ import java.awt.Container;
 import java.awt.Dialog;
 import java.awt.EventQueue;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -280,5 +286,64 @@ public class PlateWindowsTest {
         List<JComboBox> boxes = new ArrayList<>();
         collect(window, JComboBox.class, boxes);
         return boxes.stream().filter(b -> b.getParent().getClass().getSimpleName().equals("ResultPanel")).findFirst().orElseThrow();
+    }
+
+    /** Ein Eigenwert knapp unter 1 heißt, dass die Platte beult. */
+    @Test
+    public void eigenvalueIsNeverRoundedOntoTheLimit() throws Exception {
+        BucklingModuleData data = new BucklingModuleData(laminat);
+        data.getBucklingInput().setNx(-1.0);
+        EventQueue.invokeAndWait(() -> window = new CLT_BucklingTopComponent(data));
+        calculate(data);
+        EventQueue.invokeAndWait(() -> data.getBucklingInput().setNx(-data.getResult().getEigenvalues_()[0] / 0.99996));
+        calculate(data);
+        EventQueue.invokeAndWait(() -> assertEquals("1. 0.99996", eigenvalues().getItemAt(0).toString().replace(',', '.')));
+    }
+
+    /** Der kleinste Reservefaktor einer Lage steht im Format der Reservefaktoren, nicht der Spannungen. */
+    @Test
+    public void reserveFactorOfTheDeformedPlate() throws Exception {
+        for (String key : new String[]{Puck.PSPD, Puck.PSPZ, Puck.A0, Puck.LAMBDA_MIN}) {
+            Material.putDefaultAdditionlValue(key, 0.5, key, key, key, 0.0, 1.0);
+        }
+        DefaultMaterial material = (DefaultMaterial) laminat.getOriginalLayers().get(0).getMaterial();
+        material.putAdditionalValue(Puck.PSPD, 0.3);
+        material.putAdditionalValue(Puck.PSPZ, 0.35);
+        material.putAdditionalValue(Puck.A0, 0.5);
+        material.putAdditionalValue(Puck.LAMBDA_MIN, 0.5);
+        material.setRParTen(1500.0);
+        material.setRParCom(1500.0);
+        material.setRNorTen(40.0);
+        material.setRNorCom(246.0);
+        material.setRShear(68.0);
+        DeformationModuleData data = new DeformationModuleData(laminat);
+        SurfaceLoad_const_full load = new SurfaceLoad_const_full("q", 0.01);
+        data.getDeformationInput().addLoad(load);
+        ELamXDecimalFormat format = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_RESERVE_FACTOR);
+        String pattern = format.toPattern();
+        try {
+            format.applyPattern("0.0000000000");
+            EventQueue.invokeAndWait(() -> window = new CLT_DeformationTopComponent(data));
+            calculate(data);
+            double[] smallest = new double[1];
+            EventQueue.invokeAndWait(() -> smallest[0] = Double.parseDouble(smallestReserveFactor()));
+            format.applyPattern("0.0#");
+            EventQueue.invokeAndWait(() -> load.setForce(0.01 * smallest[0] / 0.9996));
+            calculate(data);
+            EventQueue.invokeAndWait(() -> assertEquals("0.9996", smallestReserveFactor()));
+        } finally {
+            format.applyPattern(pattern);
+        }
+    }
+
+    private String smallestReserveFactor() {
+        List<JComboBox> boxes = new ArrayList<>();
+        collect(window, JComboBox.class, boxes);
+        boxes.stream().filter(box -> box.getItemCount() == 8).findFirst().get().setSelectedIndex(7);
+        List<JLabel> labels = new ArrayList<>();
+        collect(window, JLabel.class, labels);
+        // Bei der einen Lage sind nur der kleinste und der größte Wert Zahlen
+        return labels.stream().map(label -> label.getText().replace(',', '.')).filter(text -> text.matches("\\d+\\.\\d+"))
+                .min(Comparator.comparingDouble(Double::parseDouble)).get();
     }
 }

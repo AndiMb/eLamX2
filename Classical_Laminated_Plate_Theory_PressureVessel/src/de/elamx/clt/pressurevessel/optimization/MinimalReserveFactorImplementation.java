@@ -30,6 +30,7 @@ import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
 import de.elamx.clt.Loads;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
+import de.elamx.clt.pressurevessel.Tube;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import de.elamx.laminate.Laminat;
@@ -62,6 +63,9 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
         }
         
         input.checkInput(clt_lam.getTges());
+        if (input.getTube().isUsed()) {
+            return Tube.calc(clt_lam, input).reserveFactor();
+        }
         Loads loads = input.getLoad(clt_lam.getTges());
 
         CLT_Calculator.determineValues(clt_lam, loads, input.getStrains(), input.isUseStrains());
@@ -108,26 +112,28 @@ public class MinimalReserveFactorImplementation implements MinimalReserveFactorC
 
         string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype"));
         string.append(" = ");
-        switch(input.getRadiusType()){
-            case PressureVesselInput.RADIUSTYPE_INNER:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.inner"));
-                break;
-            case PressureVesselInput.RADIUSTYPE_MEAN:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.mean"));
-                break;
-            case PressureVesselInput.RADIUSTYPE_OUTER:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.outer"));
-                break;
-            default:
-                string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype.mean"));
-        }
+        string.append(getRadiusTypeName(input.getRadiusType()));
         string.append("; ");
 
         string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.pressure"));
         string.append(" = ");
         string.append(df.format(input.getPressure()));
 
+        if (input.isBucklingUnchecked()) {
+            string.append("; <b>");
+            string.append(NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.noBuckling"));
+            string.append("</b>");
+        }
+
         return string.toString();
+    }
+
+    static String getRadiusTypeName(int type) {
+        return NbBundle.getMessage(MinimalReserveFactorImplementation.class, "MinimalReserveFactorImplementation.radiustype." + switch (type) {
+            case PressureVesselInput.RADIUSTYPE_INNER -> "inner";
+            case PressureVesselInput.RADIUSTYPE_OUTER -> "outer";
+            default -> "mean";
+        });
     }
 
 }

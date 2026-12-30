@@ -120,7 +120,7 @@ public class ProjectFileTest {
     }
 
     /** Die Kennzeichnung als geändert geschieht erst im Swing-Thread. */
-    private static void waitForSwing() throws Exception {
+    static void waitForSwing() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
         });
     }
@@ -326,7 +326,7 @@ public class ProjectFileTest {
     @Test
     public void unreadableFilesLeaveANewProject() throws Exception {
         String[] broken = {"<elamx>", "<html/>", all.replaceFirst("<n_xx>.*?</n_xx>", ""), all.replaceFirst("<bcx>\\d", "<bcx>x"),
-            all.replaceFirst("<thickness>.*?</thickness>", "<thickness/>"), all.replace("elamx version=\"1\"", "elamx version=\"2\"")};
+            all.replaceFirst("<thickness>.*?</thickness>", "<thickness/>"), all.replace("elamx version=\"1\"", "elamx version=\"3\"")};
         for (String xml : broken) {
             open(all);
             assertThrows(IOException.class, () -> open(xml));

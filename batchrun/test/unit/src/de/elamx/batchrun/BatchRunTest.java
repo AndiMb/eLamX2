@@ -44,8 +44,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -181,6 +184,48 @@ public class BatchRunTest {
         String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
         assertTrue(hdf5.contains("Four-point bending"));
         assertTrue(hdf5.contains("core_shear"));
+    }
+
+    /** Je Beispiel zwei Berechnungen, mit allen Zwischengrößen */
+    @Test
+    public void calculatesJointsProfilesAndNotches() throws Exception {
+        String[][] examples = {
+            {"notchexample1.elamx", "NOTCHED STRENGTH", "notch.sigma_n", "notched strength"},
+            {"boltedjointexample1.elamx", "BOLTED JOINT", "bolt.flexibility", "bolted joint"},
+            {"bondedjointexample1.elamx", "BONDED JOINT", "bond.tau_max", "bonded joint"},
+            {"profileexample1.elamx", "PROFILE", "profile.p_column", "profile"},
+            {"couponexample1.elamx", "TEST DATA EVALUATION", "coupon.b_basis", "coupon tests"},
+            {"tubeexample1.elamx", "TUBE", "tube.twist", "tube"},
+            {"strengthexample1.elamx", "CORNER UNFOLDING", "corner.e_theta", "corner unfolding"}};
+        for (String[] example : examples) {
+            resetExits();
+            String text = runExample(example[0], "-haus.h5");
+            assertEquals(example[0], 2, count(text, "*" + example[1] + "*"));
+            assertEquals(example[0], 2, count(text, "  " + example[2] + " ["));
+            String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+            assertTrue(example[0], hdf5.contains(example[2]) && hdf5.contains(example[3]));
+            assertEquals("", errors.toString());
+        }
+    }
+
+    @Test
+    public void strengthWithTwoCriteriaAndTransverseForce() throws Exception {
+        String text = runExample("strengthexample1.elamx", "-haus.h5");
+        assertEquals(3, count(text, "*STRENGTH*"));
+        assertEquals(1, count(text, "*INTERLAMINAR SHEAR*"));
+        assertEquals(1, count(text, "  ilss.tau_xz ["));
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        assertTrue(hdf5.contains("strength.rf_min") && hdf5.contains("ilss.rf"));
+        assertEquals("", errors.toString());
+    }
+
+    /** Ohne die neuen Eingaben erscheint nichts davon. */
+    @Test
+    public void ordinaryProjectsHaveNoExtendedOutput() throws Exception {
+        String text = runExample("batchexample1.elamx");
+        for (String part : new String[]{"*STRENGTH*", "INTERLAMINAR", "UNFOLDING", "Crit. 2", "R13"}) {
+            assertEquals(part, 0, count(text, part));
+        }
     }
 
     /**
@@ -375,5 +420,20 @@ public class BatchRunTest {
         assertThrows(CommandException.class, () -> run(input, "-oaus.txt", "-hfehlt/aus.h5"));
         // Unter Windows ließe sich eine offene Datei nicht löschen
         assertTrue(new File(folder.getRoot(), "aus.txt").delete());
+    }
+
+    /** Der kleinste Reservefaktor des Laminats darf den interlaminaren Schub nicht verschweigen. */
+    @Test
+    public void minimalReserveFactorConsidersInterlaminarShear() throws Exception {
+        String project = Files.readString(new File(EXAMPLES, "strengthexample1.elamx").toPath(), StandardCharsets.UTF_8);
+        Path file = folder.getRoot().toPath().resolve("shear.elamx");
+        Files.writeString(file, project.replace("<q_x>40.0</q_x>", "<q_x>400.0</q_x>"), StandardCharsets.UTF_8);
+        run("-i" + file, "-oaus.txt", "-haus.h5");
+        assertEquals("", errors.toString());
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        Matcher matcher = Pattern.compile("(.{8})Bending with transverse force\\x00*(.)\\x00{3}shear", Pattern.DOTALL).matcher(hdf5);
+        assertTrue(matcher.find());
+        double reserveFactor = ByteBuffer.wrap(matcher.group(1).getBytes(StandardCharsets.ISO_8859_1)).order(ByteOrder.LITTLE_ENDIAN).getDouble();
+        assertEquals(0.1027, reserveFactor, 0.0001);
     }
 }

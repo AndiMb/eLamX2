@@ -32,6 +32,13 @@ import de.elamx.clt.cutout.Cutout;
 import de.elamx.clt.cutout.CutoutGeometry;
 import de.elamx.clt.cutout.CutoutInput;
 import de.elamx.clt.cutout.CutoutResult;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Rectangle;
+import javax.swing.GroupLayout;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.Scrollable;
 import org.jfree.chart.JFreeChart;
 import org.openide.util.NbBundle;
 
@@ -39,10 +46,11 @@ import org.openide.util.NbBundle;
  *
  * @author raedel
  */
-public class ControlPanel extends javax.swing.JPanel {
+public class ControlPanel extends javax.swing.JPanel implements Scrollable {
     
     private final CutoutModuleData data;
     private JFreeChart chart;
+    private NotchResultPanel notchResultPanel;
     private final LaminateCalculation<CutoutResult> calculation;
     
     /**
@@ -59,6 +67,7 @@ public class ControlPanel extends javax.swing.JPanel {
         initComponents();
 
         if (data != null) {
+            addNotchPanels();
             calculation = new LaminateCalculation<>(data.getLaminat(), calcButton, data::setResult);
             data.getCutoutInput().addPropertyChangeListener(calculation);
         } else {
@@ -119,8 +128,51 @@ public class ControlPanel extends javax.swing.JPanel {
     private de.elamx.clt.cutoutui.ResultPanel resultPanel;
     // End of variables declaration//GEN-END:variables
 
+    /** Setzt die Eingabe zur Kerbfestigkeit als Reiter neben die übrige Eingabe und ihr Ergebnis über das der Schnittlasten. */
+    private void addNotchPanels() {
+        GroupLayout layout = (GroupLayout) getLayout();
+        JTabbedPane tabs = new JTabbedPane();
+        layout.replace(inputPanel, tabs);
+        // Der Reiter ersetzt den Rahmen
+        inputPanel.setBorder(null);
+        tabs.addTab(NbBundle.getMessage(ControlPanel.class, "InputPanel.border.title"), inputPanel);
+        tabs.addTab(NbBundle.getMessage(ControlPanel.class, "NotchPanel.title"), new NotchPanel(data));
+        notchResultPanel = new NotchResultPanel(data);
+        JPanel results = new JPanel(new BorderLayout());
+        layout.replace(resultPanel, results);
+        results.add(notchResultPanel, BorderLayout.NORTH);
+        results.add(resultPanel, BorderLayout.CENTER);
+    }
+
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+        return 16;
+    }
+
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+        return visible.height;
+    }
+
+    /** Neben der senkrechten Bildlaufleiste wird es schmaler, eine waagerechte braucht es nicht. */
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return true;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return getParent().getHeight() > getPreferredSize().height;
+    }
+
     public void cleanup(){
         resultPanel.cleanup();
+        notchResultPanel.cleanup();
         data.getCutoutInput().removePropertyChangeListener(calculation);
         calculation.close();
     }

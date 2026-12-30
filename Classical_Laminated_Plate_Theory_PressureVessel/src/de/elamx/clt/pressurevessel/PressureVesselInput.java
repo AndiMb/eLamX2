@@ -39,6 +39,8 @@ public class PressureVesselInput {
     public static final String PROP_PRESSURE = "Pressure";
     public static final String PROP_RADIUS = "Radius";
     public static final String PROP_RADIUSTYPE = "RadiusType";
+    /** Eine der weiteren Lasten hat sich geändert, siehe {@link #getTube()} */
+    public static final String PROP_TUBE = "Tube";
     
     public static final int RADIUSTYPE_INNER = 1;
     public static final int RADIUSTYPE_MEAN  = 2;
@@ -51,8 +53,16 @@ public class PressureVesselInput {
     private double pressure = 0.0;
     private double radius = 1.0;
     private int radiusType = RADIUSTYPE_MEAN;
+    private final TubeInput tube = new TubeInput();
     
+    @SuppressWarnings("this-escape")
     public PressureVesselInput() {
+        tube.addPropertyChangeListener(evt -> firePropertyChange(PROP_TUBE, null, null));
+    }
+
+    /** @return weitere Lasten und Länge des Rohres */
+    public TubeInput getTube() {
+        return tube;
     }
 
     public double getPressure() {
@@ -105,11 +115,32 @@ public class PressureVesselInput {
         }
     }
 
+    /**
+     * Setzt die Schnittkräfte in der Wand.
+     *
+     * @param side 1 für die Seite, auf der die Biegung zieht, -1 für die andere
+     */
+    void setLoads(Loads loads, double thickness, int side){
+        double meanRadius = getMeanRadius(thickness);
+        double nx = tube.isEndCaps() ? (pressure * meanRadius)/2.0 : 0.0;
+        double nxy = 0.0;
+        if (tube.isUsed()){
+            double area = Math.PI*meanRadius*meanRadius;
+            nx += tube.get(TubeQuantity.AXIAL_FORCE)/(2.0*Math.PI*meanRadius) + side*Math.abs(tube.get(TubeQuantity.BENDING_MOMENT))/area;
+            nxy = tube.get(TubeQuantity.TORQUE)/(2.0*area);
+        }
+        loads.setN_x(nx);
+        loads.setN_y(pressure * meanRadius);
+        loads.setN_xy(nxy);
+    }
+
+    /** @return ob die Wand Außendruck trägt, das Beulen ohne Länge aber nicht geprüft wird */
+    public boolean isBucklingUnchecked(){
+        return pressure < 0.0 && !tube.isGiven(TubeQuantity.LENGTH);
+    }
+
     private void recalcLoads(double thickness){
-        double meanRadius = getMeanRadius(thickness);        
-        load.setN_x((pressure * meanRadius)/2.0);
-        load.setN_y(pressure * meanRadius);
-        load.setN_xy(0.0);
+        setLoads(load, thickness, 1);
         strains.setKappa_x(0.0);
         strains.setKappa_y(0.0);
         strains.setKappa_xy(0.0);
@@ -150,6 +181,7 @@ public class PressureVesselInput {
         input.setPressure(pressure);
         input.setRadius(radius);
         input.setRadiusType(radiusType);
+        tube.copyTo(input.tube);
         
         return input;
     }

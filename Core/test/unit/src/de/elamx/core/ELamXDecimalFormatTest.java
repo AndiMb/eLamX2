@@ -26,10 +26,12 @@
 package de.elamx.core;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
+import java.text.ParsePosition;
 import java.util.Locale;
 import javax.swing.JFormattedTextField;
 import javax.swing.text.NumberFormatter;
@@ -63,5 +65,20 @@ public class ELamXDecimalFormatTest {
         field.setText("1,5");
         field.commitEdit();
         assertEquals(1.5, ((Number) field.getValue()).doubleValue(), 0.0);
+    }
+
+    /** Mit einem Format mit Tausendertrennzeichen in den Optionen wurde aus „0.125“ sonst 125 und aus „1.5“ 15. */
+    @Test
+    public void groupsMustBeComplete() throws ParseException {
+        ELamXDecimalFormat grouped = new ELamXDecimalFormat("#,##0.0##", new DecimalFormatSymbols(Locale.GERMANY));
+        for (String text : new String[]{"0.125", "1.5", "4.80", "1234.567", "1.0000", "-0.125", "1..000", ".125", "1.5E3"}) {
+            assertThrows(text, ParseException.class, () -> grouped.parse(text));
+            assertNull(text, grouped.parse(text, new ParsePosition(0)));
+        }
+        for (double value : new double[]{0.125, -7.5, 1000.0, 1234.567, -140000.0, 1.0E9}) {
+            assertEquals(value, grouped.parse(grouped.format(value)).doubleValue(), 0.0);
+        }
+        assertEquals(140000.0, grouped.parse("140000").doubleValue(), 0.0);
+        assertEquals(1.0, grouped.parse("1,000").doubleValue(), 0.0);
     }
 }

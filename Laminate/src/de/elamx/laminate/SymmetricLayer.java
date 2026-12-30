@@ -81,6 +81,21 @@ public class SymmetricLayer extends Layer {
     public Criterion getCriterion() {
         return this.dataLayer.getCriterion();
     }
+
+    @Override
+    public double getCriterionLevel() {
+        return dataLayer.getCriterionLevel();
+    }
+
+    @Override
+    public Criterion getSecondCriterion() {
+        return dataLayer.getSecondCriterion();
+    }
+
+    @Override
+    public double getSecondCriterionLevel() {
+        return dataLayer.getSecondCriterionLevel();
+    }
     
     /**
      * Liefert zurück, ob die Lage von weiteren Lagen umgeben ist oder am

@@ -64,7 +64,7 @@ public class LS_Dyna_Mat22_Writer extends LSDynaExport{
             String format3 = "%10.4e%10.4e%10.4e%10.4e";
             String format4 = "%10.4e%10.4e%10.4e";
             
-            exportString += "*MAT_COMPOSITE DAMAGE" + "\n";
+            exportString += "*MAT_COMPOSITE_DAMAGE" + "\n";
             exportString += "$      MID        RO        EA        EB        EC      PRBA      PRCA      PRCB" + "\n";
             exportString += String.format(Locale.ENGLISH, format1, matNum,
                                                   m.getRho()*ms_/(ls_*ls_*ls_),

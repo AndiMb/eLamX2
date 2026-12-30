@@ -348,6 +348,9 @@ public class CalculationPanel extends JPanel implements PropertyChangeListener {
         clearButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // Der Abschnitt mit den Querkräften hört auf diese Werte
+                dataHolder.setQ_x(0.0);
+                dataHolder.setQ_y(0.0);
                 dataHolder.setNotify(false);
                 Loads l = dataHolder.getLoad();
                 l.setN_x(0.0);

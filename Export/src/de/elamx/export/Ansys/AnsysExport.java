@@ -108,6 +108,11 @@ public class AnsysExport extends Export<AnsysExportOptions>{
     public String exportMaterials() {
         String exportString = "";
 
+        if (getOptions().isHygrothermal()) {
+            exportString += "! WARNING: BETX and BETY are the strain per percent of moisture. Use the moisture in percent as concentration" + "\n";
+            exportString += "! or multiply them by 100/density to get length^3/mass." + "\n";
+        }
+
         List<Material> materials = getMaterialsList();
 
         int matNum = 0;
@@ -141,7 +146,7 @@ public class AnsysExport extends Export<AnsysExportOptions>{
                         && m.getBetaPar() == m.getBetaNor()) {
                     exportString += "MP, EX," + matNum + "," + m.getEpar() + "\n";
                     exportString += "MP, PRXY," + matNum + "," + m.getNue12() + "\n";
-                    exportString += "MP, BTEX," + matNum + "," + m.getBetaPar() + "\n";
+                    exportString += "MP, BETX," + matNum + "," + m.getBetaPar() + "\n";
                     exportString += "MP, CTEX," + matNum + "," + m.getAlphaTPar() + "\n";
                 } else {
                     exportString += "MP, EX," + matNum + "," + m.getEpar() + "\n";
@@ -154,8 +159,8 @@ public class AnsysExport extends Export<AnsysExportOptions>{
                     if (m.getG23() != 0.0){
                         exportString += "MP, GYZ," + matNum + "," + m.getG23() + "\n";
                     }
-                    exportString += "MP, BTEX," + matNum + "," + m.getBetaPar() + "\n";
-                    exportString += "MP, BTEY," + matNum + "," + m.getBetaNor() + "\n";
+                    exportString += "MP, BETX," + matNum + "," + m.getBetaPar() + "\n";
+                    exportString += "MP, BETY," + matNum + "," + m.getBetaNor() + "\n";
                     exportString += "MP, CTEX," + matNum + "," + m.getAlphaTPar() + "\n";
                     exportString += "MP, CTEY," + matNum + "," + m.getAlphaTNor() + "\n";
                 }

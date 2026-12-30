@@ -42,6 +42,8 @@ import org.w3c.dom.Element;
 public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
     private static final String KEEPHYGROTHERMALCONSTANT_TAG = "keepHygrothermalConstant";
+    private static final String Q_X_TAG = "q_x";
+    private static final String Q_Y_TAG = "q_y";
 
     @Override
     public void load(Element laminateElement, Laminat laminate) {
@@ -84,6 +86,9 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
 
         dataHolder.setUseStrains(boolA);
         dataHolder.setKeepHygrothermalConstant(XmlValues.getBoolean(calculationElement, KEEPHYGROTHERMALCONSTANT_TAG, false));
+
+        dataHolder.setQ_x(XmlValues.getDouble(calculationElement, Q_X_TAG, 0.0));
+        dataHolder.setQ_y(XmlValues.getDouble(calculationElement, Q_Y_TAG, 0.0));
 
         return dataHolder;
     }
@@ -130,6 +135,12 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             // Nur eingeschaltet, sonst bleibt die Datei wie bei älteren Versionen
             if (dataHolder.isKeepHygrothermalConstant()) {
                 XmlValues.add(doc, dataElement, KEEPHYGROTHERMALCONSTANT_TAG, true);
+            }
+            if (dataHolder.getQ_x() != 0.0) {
+                XmlValues.add(doc, dataElement, Q_X_TAG, dataHolder.getQ_x());
+            }
+            if (dataHolder.getQ_y() != 0.0) {
+                XmlValues.add(doc, dataElement, Q_Y_TAG, dataHolder.getQ_y());
             }
 
             XmlValues.add(doc, dataElement, "epsilon_x", finite(dataHolder.getStrains().getEpsilon_x()));

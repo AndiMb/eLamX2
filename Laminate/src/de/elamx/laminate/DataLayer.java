@@ -32,6 +32,7 @@ import java.beans.PropertyChangeListener;
 import java.util.Collection;
 import java.util.UUID;
 import org.openide.util.Lookup;
+import org.openide.util.NbBundle;
 import org.openide.util.WeakListeners;
 import org.openide.util.lookup.Lookups;
 
@@ -41,6 +42,9 @@ import org.openide.util.lookup.Lookups;
  * @author Andreas Hauffe
  */
 public class DataLayer extends Layer {
+
+    /** Größtes zulässiges Lastniveau */
+    public static final double MAX_LEVEL = 10.0;
 
     // Winkel
     private double angle = 0.0;
@@ -53,6 +57,9 @@ public class DataLayer extends Layer {
     //public static final String PROP_ZM = "zm";
     // Versagenskriterium
     private Criterion criterion = null;
+    private double criterionLevel = 1.0;
+    private Criterion secondCriterion = null;
+    private double secondCriterionLevel = 1.0;
     // Flag, ob die Lage oberhalb und unterhalb noch weitere Lagen berührt
     // für Versagenskriterien wichtig!
     private boolean embedded;
@@ -203,6 +210,56 @@ public class DataLayer extends Layer {
         this.criterion = criterion;
         firePropertyChange(PROP_CRITERION, oldCriterion, this.criterion);
     }
+
+    @Override
+    public double getCriterionLevel() {
+        return criterionLevel;
+    }
+
+    /** @param criterionLevel Lastniveau zwischen 0 (ausschließlich) und {@value #MAX_LEVEL} */
+    public void setCriterionLevel(double criterionLevel) {
+        double oldLevel = this.criterionLevel;
+        this.criterionLevel = checkLevel(criterionLevel);
+        firePropertyChange(PROP_CRITERION_LEVEL, oldLevel, criterionLevel);
+    }
+
+    @Override
+    public Criterion getSecondCriterion() {
+        return secondCriterion;
+    }
+
+    /** @param secondCriterion zweites Versagenskriterium, {@code null} für keines */
+    public void setSecondCriterion(Criterion secondCriterion) {
+        Criterion oldCriterion = this.secondCriterion;
+        this.secondCriterion = secondCriterion;
+        firePropertyChange(PROP_SECOND_CRITERION, oldCriterion, secondCriterion);
+    }
+
+    @Override
+    public double getSecondCriterionLevel() {
+        return secondCriterionLevel;
+    }
+
+    /** @param secondCriterionLevel Lastniveau zwischen 0 (ausschließlich) und {@value #MAX_LEVEL} */
+    public void setSecondCriterionLevel(double secondCriterionLevel) {
+        double oldLevel = this.secondCriterionLevel;
+        this.secondCriterionLevel = checkLevel(secondCriterionLevel);
+        firePropertyChange(PROP_SECOND_CRITERION_LEVEL, oldLevel, secondCriterionLevel);
+    }
+
+    /** Übernimmt Lastniveau und zweites Kriterium einer anderen Lage, das erste Kriterium steht im Konstruktor. */
+    public void copyExtendedCheck(Layer other) {
+        criterionLevel = other.getCriterionLevel();
+        secondCriterion = other.getSecondCriterion();
+        secondCriterionLevel = other.getSecondCriterionLevel();
+    }
+
+    private static double checkLevel(double level) {
+        if (level > 0.0 && level <= MAX_LEVEL) {
+            return level;
+        }
+        throw new IllegalArgumentException(NbBundle.getMessage(DataLayer.class, "DataLayer.invalidLevel", MAX_LEVEL));
+    }
     
     /**
      * Liefert zurück, ob die Lage von weiteren Lagen umgeben ist oder am
@@ -245,6 +302,7 @@ public class DataLayer extends Layer {
     @Override
     public DataLayer getCopy() {
         DataLayer dataLayerCopy = new DataLayer(UUID.randomUUID().toString(), getName(), material, angle, thickness, criterion);
+        dataLayerCopy.copyExtendedCheck(this);
         dataLayerCopy.setNumber(this.getNumber());
         return dataLayerCopy;
     }
@@ -252,6 +310,7 @@ public class DataLayer extends Layer {
     @Override
     public DataLayer getCopyWithoutListeners(double angle) {
         DataLayer dataLayerCopy = new DataLayer("", getName(), material, angle, thickness, criterion, false);
+        dataLayerCopy.copyExtendedCheck(this);
         dataLayerCopy.setNumber(this.getNumber());
         return dataLayerCopy;
     }
