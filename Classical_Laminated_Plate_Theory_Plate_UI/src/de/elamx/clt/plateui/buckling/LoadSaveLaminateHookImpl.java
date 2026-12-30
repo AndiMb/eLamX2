@@ -98,8 +98,6 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             
             storeInput(doc, dataElement, input);
 
-            LoadSaveStiffeners.storeStiffeners(doc, dataElement, input);
-
             laminateElement.appendChild(dataElement);
         }
     }
@@ -125,5 +123,7 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
         if (input.isStiffenerLoad()) {
             XmlValues.add(doc, dataElement, "stiffenerLoad", true);
         }
+
+        LoadSaveStiffeners.storeStiffeners(doc, dataElement, input);
     }
 }

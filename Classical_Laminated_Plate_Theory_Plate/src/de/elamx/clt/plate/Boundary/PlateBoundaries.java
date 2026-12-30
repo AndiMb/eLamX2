@@ -31,14 +31,17 @@ import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.TransverseLoad;
 import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
  * Ansatzfunktionen einer Platte in x- und y-Richtung.
  * <p>
- * Die Abschnitte der Legendre-Polynome hängen nur von der Eingabe ab, nicht vom
- * Laminat. Sonst wäre die Schranke der Optimierung nicht gültig, die zwei
- * Laminate mit denselben Funktionen vergleicht.
+ * Die Zusatzfunktionen der Legendre-Polynome hängen nur von Geometrie, Lagerung,
+ * Steifen und Einzellasten ab. Vom Laminat dürfen sie nicht abhängen, sonst wäre
+ * die Schranke der Optimierung nicht gültig, die zwei Laminate mit denselben
+ * Funktionen vergleicht. Von der Anzahl der Terme dürfen sie nicht abhängen,
+ * sonst könnte die Beullast mit mehr Termen steigen.
  */
 public record PlateBoundaries(Boundary x, Boundary y) {
 
@@ -47,8 +50,11 @@ public record PlateBoundaries(Boundary x, Boundary y) {
     private static final int FF = 3;
     private static final int SF = 5;
 
-    /** Kleinster Abstand zweier Abschnittsgrenzen, bezogen auf die Länge. */
+    /** Kleinster Abstand zweier Stellen mit Zusatzfunktionen, bezogen auf die Länge. */
     private static final double MIN_GAP = 0.01;
+
+    /** So viele Polynome kommen bei einer quadratischen Platte vor den Randfunktionen. */
+    private static final int EDGE_START = 12;
 
     /** Ansatz für m x n Terme statt der in der Eingabe genannten. */
     public static PlateBoundaries create(Input input, int m, int n) {
@@ -59,15 +65,11 @@ public record PlateBoundaries(Boundary x, Boundary y) {
         if (input.getAnsatz() == Ansatz.BEAM) {
             return new PlateBoundaries(createBeam(bcx, length, m), createBeam(bcy, width, n));
         }
-        double[] x = getSections(input, StiffenerProperties.Y_DIRECTION, length, bcx, m);
-        double[] y = getSections(input, StiffenerProperties.X_DIRECTION, width, bcy, n);
-        boolean edges = x.length == 0 && y.length == 0 && hasSingularCorner(bcx, bcy)
-                && isEnoughForEdges(bcx, m, length / width) && isEnoughForEdges(bcy, n, width / length);
-        if (edges) {
-            x = getEdgeSections(m);
-            y = getEdgeSections(n);
-        }
-        return new PlateBoundaries(new Boundary_Legendre(length, m, bcx, x, edges), new Boundary_Legendre(width, n, bcy, y, edges));
+        double[] x = getNodes(input, StiffenerProperties.Y_DIRECTION, length);
+        double[] y = getNodes(input, StiffenerProperties.X_DIRECTION, width);
+        boolean edges = hasSingularCorner(bcx, bcy);
+        return new PlateBoundaries(new Boundary_Legendre(length, m, bcx, x, edges ? getEdgeStart(length / width) : Boundary_Legendre.NO_EDGES),
+                new Boundary_Legendre(width, n, bcy, y, edges ? getEdgeStart(width / length) : Boundary_Legendre.NO_EDGES));
     }
 
     private static Boundary createBeam(int boundaryCondition, double length, int terms) {
@@ -100,39 +102,35 @@ public record PlateBoundaries(Boundary x, Boundary y) {
         return !clamped && !free;
     }
 
-    /** Die schmalen Randabschnitte lohnen sich, wenn genug Funktionen für das Innere bleiben. */
-    private static boolean isEnoughForEdges(int boundaryCondition, int terms, double ratio) {
-        return terms >= Boundary_Legendre.getMinTerms(boundaryCondition, 3) + Math.max(1.0, ratio);
-    }
-
-    private static double[] getEdgeSections(int terms) {
-        double size = Math.max(0.005, 2.5 / terms / terms);
-        return new double[]{size, 1.0 - size};
+    /** Quer zur kurzen Seite beult die Platte in vielen Halbwellen, dafür sind erst Polynome nötig. */
+    private static int getEdgeStart(double ratio) {
+        return (int) Math.min(EDGE_START + Math.ceil(2.0 * (Math.max(1.0, ratio) - 1.0)), Boundary_Legendre.NO_EDGES / 2);
     }
 
     /**
-     * Grenzen an den Steifen quer zu dieser Richtung und an den Einzelkräften,
-     * soweit die Terme reichen. Verschiebung und Neigung bleiben dort frei, die
-     * Steife kann also mitbeulen.
+     * Stellen der Steifen quer zu dieser Richtung und danach der Einzelkräfte, an
+     * denen Moment und Querkraft der Platte springen.
      */
-    private static double[] getSections(Input input, int stiffenerDirection, double size, int boundaryCondition, int terms) {
+    private static double[] getNodes(Input input, int stiffenerDirection, double size) {
         List<Double> positions = new ArrayList<>();
+        // Von der Mitte nach außen, damit das Spiegelbild einer Platte denselben Ansatz bekommt
+        Comparator<Double> fromTheMiddle = Comparator.comparingLong(p -> Math.round(1.0E9 * Math.abs(p - 0.5)));
         for (StiffenerProperties s : input.getStiffenerProperties()) {
             if ((s.getDirection() == StiffenerProperties.Y_DIRECTION) == (stiffenerDirection == StiffenerProperties.Y_DIRECTION)) {
                 add(positions, s.getPosition() / size + 0.5);
             }
         }
-        if (terms < Boundary_Legendre.getMinTerms(boundaryCondition, positions.size() + 1)) {
-            return new double[0];
-        }
+        positions.sort(fromTheMiddle);
+        int stiffeners = positions.size();
         if (input instanceof DeformationInput deformation) {
             for (TransverseLoad load : deformation.getLoads()) {
-                if (load instanceof PointLoad point && terms >= Boundary_Legendre.getMinTerms(boundaryCondition, positions.size() + 2)) {
+                if (load instanceof PointLoad point) {
                     add(positions, (stiffenerDirection == StiffenerProperties.Y_DIRECTION ? point.getX() : point.getY()) / size + 0.5);
                 }
             }
         }
-        return positions.stream().mapToDouble(d -> d).sorted().toArray();
+        positions.subList(stiffeners, positions.size()).sort(fromTheMiddle);
+        return positions.stream().mapToDouble(d -> d).toArray();
     }
 
     private static void add(List<Double> positions, double position) {

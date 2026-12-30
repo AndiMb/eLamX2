@@ -100,6 +100,10 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
             out.printf(lo,"  %d x %d terms: critical load %.2f %% lower%n", result.getRefinedM(), result.getRefinedN(), 100.0 * result.getRefinementChange());
             out.println();
         }
+        if (result.isInaccurate()) {
+            out.println("WARNING: " + getWarning(result));
+            out.println();
+        }
         double[] eigenvalues = result.getEigenvalues_();
         out.println("Eigenvalues 1 to " + eigenvalues.length);
         for (int ii = 0; ii < eigenvalues.length; ii++) {
@@ -108,4 +112,12 @@ public class BucklingOutputWriterServiceImpl implements BucklingOutputWriterServ
         out.println();
         out.println();
     }  
+
+    /** @param result mit zu wenigen Termen, siehe {@link BucklingResult#isInaccurate} */
+    static String getWarning(BucklingResult result) {
+        String lower = result.getRefinementChange() > 0.0
+                ? String.format(Locale.ENGLISH, "at least %.1f %% lower", 100.0 * result.getRefinementChange())
+                : String.format(Locale.ENGLISH, "at most %.4E times the given load", result.getRefinedEigenValue());
+        return "Too few terms, the critical load is not reliable. The true value is " + lower + ". Increase the number of terms.";
+    }
 }
