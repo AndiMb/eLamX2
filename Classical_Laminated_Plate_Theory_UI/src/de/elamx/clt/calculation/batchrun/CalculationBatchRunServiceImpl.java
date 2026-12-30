@@ -30,6 +30,7 @@ import de.elamx.hdf5.HDF5Writer;
 import de.elamx.clt.CLT_Calculator;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.CLT_LayerResult;
+import de.elamx.clt.InterlaminarShear;
 import de.elamx.clt.calculation.CalculationModuleData;
 import de.elamx.clt.calculation.ExtendedResults;
 import de.elamx.core.BatchRunService;
@@ -114,6 +115,24 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
                         minRF_calculation = data.getName();
                         minRF_layer = lay + 1;
                         minRF_position = "upper";
+                    }
+                }
+
+                if (data.getDataHolder().hasTransverseForces()) {
+                    double shearRF = Double.NaN;
+                    int shearLayer = 0; // keine Lage, wenn der Reservefaktor nicht bestimmbar ist
+                    try {
+                        InterlaminarShear.Result shear = InterlaminarShear.calc(clt_lam, data.getDataHolder().getQ_x(), data.getDataHolder().getQ_y());
+                        shearRF = shear.getMinimalReserveFactor();
+                        shearLayer = shear.plies().indexOf(shear.critical()) + 1;
+                    } catch (ArithmeticException ex) {
+                        // steht schon in der Meldung zu dieser Berechnung
+                    }
+                    if (isMoreCritical(shearRF, minRF)) {
+                        minRF = shearRF;
+                        minRF_calculation = data.getName();
+                        minRF_layer = shearLayer;
+                        minRF_position = "shear";
                     }
                 }
             }

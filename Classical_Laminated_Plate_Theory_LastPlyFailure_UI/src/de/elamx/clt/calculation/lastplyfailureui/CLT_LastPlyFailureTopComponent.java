@@ -31,7 +31,9 @@ import de.elamx.clt.calculation.calc.LayerResultPopupListener;
 import de.elamx.clt.calculation.calc.ResultTableModel;
 import de.elamx.core.Calculation;
 import de.elamx.core.GlobalProperties;
+import de.elamx.core.NotesLabel;
 import de.elamx.laminate.Laminat;
+import de.elamx.laminate.Layer;
 import de.elamx.utilities.AutoRowHeightTable;
 import de.elamx.utilities.ThemeColors;
 import java.awt.BorderLayout;
@@ -48,6 +50,7 @@ import java.beans.PropertyChangeListener;
 import java.text.AttributedString;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
+import java.util.List;
 import javax.swing.Action;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -116,6 +119,8 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
 
     private final int chartIterOffset = 0;
 
+    private final NotesLabel notes = new NotesLabel(700);
+
     public CLT_LastPlyFailureTopComponent(LastPlyFailureModuleData data) {
         this.data = data;
         setName(this.data.getName() + " - " + this.data.getLaminat().getName());
@@ -145,6 +150,13 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
         table.addMouseListener(new LayerResultPopupListener(table, tabModel::getLayerResultContainerForRow, ic, popupMenu));
 
         initChart();
+        add(notes, BorderLayout.PAGE_END);
+        showNotes();
+    }
+
+    private void showNotes() {
+        notes.show(data.getLaminat().getLayers().stream().anyMatch(Layer::hasLoadLevel)
+                ? List.of(NbBundle.getMessage(CLT_LastPlyFailureTopComponent.class, "CLT_LastPlyFailureTopComponent.loadLevel")) : List.of());
     }
 
     /**
@@ -860,6 +872,7 @@ public final class CLT_LastPlyFailureTopComponent extends TopComponent implement
     @Override
     public void refreshed() {
         resetResultView();
+        showNotes();
     }
 
     private void showResult(CLT_LastPlyFailureResult newResult) {

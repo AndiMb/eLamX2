@@ -170,7 +170,11 @@ final class InterlaminarPanel extends JPanel implements PropertyChangeListener {
     }
 
     private void update() {
-        if (!header.isSelected() || laminate == null) {
+        if (laminate == null) {
+            return;
+        }
+        if (!header.isSelected() && !input.hasTransverseForces()) {
+            header.setText(text("title"));
             return;
         }
         InterlaminarShear.Result result = null;
@@ -200,6 +204,8 @@ final class InterlaminarPanel extends JPanel implements PropertyChangeListener {
     private void show(InterlaminarShear.Result result) {
         double[][] h = result == null ? null : result.stiffness();
         reserve.setText(result == null ? "–" : format(GlobalProperties.FORMAT_RESERVE_FACTOR, result.getMinimalReserveFactor()));
+        // Zugeklappt stünden sonst nur die Reservefaktoren ohne Querkraft im Fenster
+        header.setText(header.isSelected() ? text("title") : text("title.collapsed", reserve.getText()));
         for (int i = 0; i < stiffness.length; i++) {
             stiffness[i].setText(h == null ? "–" : format(GlobalProperties.FORMAT_STIFFNESS, i == 2 ? h[0][1] : h[i][i]));
         }

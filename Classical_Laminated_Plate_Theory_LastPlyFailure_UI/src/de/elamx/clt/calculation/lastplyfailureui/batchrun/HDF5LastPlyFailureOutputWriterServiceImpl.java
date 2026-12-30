@@ -82,6 +82,9 @@ public class HDF5LastPlyFailureOutputWriterServiceImpl implements HDF5LastPlyFai
         hdf5writer.write(inputGroupName.concat("/deltaT"), data.getLastPlyFailureInput().getLoad().getDeltaT());
         hdf5writer.write(inputGroupName.concat("/deltac"), data.getLastPlyFailureInput().getLoad().getDeltaH());
         hdf5writer.write(inputGroupName.concat("/keepHygrothermalConstant"), data.getLastPlyFailureInput().isKeepHygrothermalConstant());
+        if (data.getLaminat().getLayers().stream().anyMatch(layer -> layer.hasLoadLevel())) {
+            hdf5writer.write(inputGroupName.concat("/note"), "The load levels of the failure criteria are not applied.");
+        }
 
         Map<String, Object> rf;
 

@@ -51,6 +51,7 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFormattedTextField;
+import javax.swing.JLabel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import org.jfree.chart.ChartPanel;
@@ -271,5 +272,34 @@ public class LastPlyFailureWindowTest {
         new LastPlyFailureOutputWriterServiceImpl().writeResults(new PrintStream(out), data, new LastPlyFailureCalculation(laminat, input).call());
         assertTrue(out.toString().lines().anyMatch(line -> line.matches("RF Iteration: + 9\\.99999E-01")));
         assertTrue(out.toString().lines().anyMatch(line -> line.matches(".*er .* 9\\.99999E-01 +\\S+ +\\S+")));
+    }
+
+    /** Das Lastniveau geht nicht in die Rechnung ein, das muss bei den Ergebnissen stehen. */
+    @Test
+    public void tellsThatLoadLevelsAreNotApplied() throws Exception {
+        assertFalse(text().contains("load level"));
+        EventQueue.invokeAndWait(() -> {
+            window = new CLT_LastPlyFailureTopComponent(data);
+            List<JLabel> labels = new ArrayList<>();
+            collect(window, JLabel.class, labels);
+            JLabel notes = labels.stream().filter(label -> "notes".equals(label.getName())).findFirst().orElseThrow();
+            assertFalse(notes.isVisible());
+            laminat.getOriginalLayers().get(0).setCriterionLevel(1.5);
+            assertTrue(notes.isVisible());
+            laminat.getOriginalLayers().get(0).setCriterionLevel(1.0);
+            assertFalse(notes.isVisible());
+            // Ohne zweites Kriterium zählt dessen Lastniveau nicht
+            laminat.getOriginalLayers().get(0).setSecondCriterionLevel(1.5);
+            assertFalse(notes.isVisible());
+            laminat.getOriginalLayers().get(0).setSecondCriterion(laminat.getOriginalLayers().get(0).getCriterion());
+            assertTrue(notes.isVisible());
+        });
+        assertTrue(text().contains("load level"));
+    }
+
+    private String text() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new LastPlyFailureOutputWriterServiceImpl().writeResults(new PrintStream(out), data, new LastPlyFailureCalculation(laminat, input).call());
+        return out.toString();
     }
 }

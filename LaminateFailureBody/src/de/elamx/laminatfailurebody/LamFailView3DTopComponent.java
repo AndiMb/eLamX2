@@ -25,7 +25,9 @@
  */
 package de.elamx.laminatfailurebody;
 
+import de.elamx.clt.CLTRefreshListener;
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.core.NotesLabel;
 import de.view3d.scene.Mesh;
 import de.elamx.core.Calculation;
 import de.elamx.core.ELamXDecimalFormat;
@@ -75,6 +77,10 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
     private boolean showMessages = true;
     private final ELamXDecimalFormat forceFormat = GlobalProperties.getDefault().getFormat(GlobalProperties.FORMAT_FORCE);
 
+    private final NotesLabel notes = new NotesLabel(700);
+    private final CLT_Laminate cltLaminate;
+    private final CLTRefreshListener notesUpdate = this::showNotes;
+
     public LamFailView3DTopComponent(Laminat laminate) {
         this.laminate = laminate;
         this.laminate.addPropertyChangeListener(this);
@@ -93,6 +99,18 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
         nymResultLabel.setText(forceFormat.format(0.0));
         nxypResultLabel.setText(forceFormat.format(0.0));
         nxymResultLabel.setText(forceFormat.format(0.0));
+        add(notes, java.awt.BorderLayout.PAGE_START);
+        firstPlyRButton.addItemListener(evt -> showNotes());
+        CLT_Laminate existing = laminate.getLookup().lookup(CLT_Laminate.class);
+        cltLaminate = existing != null ? existing : new CLT_Laminate(laminate);
+        cltLaminate.addCLTRefreshListener(notesUpdate);
+        showNotes();
+    }
+
+    /** Zwischenfaserbruch rechnet mit den Lastniveaus, Faserbruch ohne sie. */
+    private void showNotes() {
+        notes.show(!firstPlyRButton.isSelected() && laminate.getLayers().stream().anyMatch(Layer::hasLoadLevel)
+                ? List.of(NbBundle.getMessage(LamFailView3DTopComponent.class, "LamFailView3DTopComponent.loadLevel")) : List.of());
     }
 
     /**
@@ -344,6 +362,7 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
         }
         eLamXLookup.getDefault().removePropertyChangeListener(this);
         laminate.removePropertyChangeListener(this);
+        cltLaminate.removeCLTRefreshListener(notesUpdate);
         View3DProperties.getDefault().removePropertyChangeListener(this);
         uniqueLaminates.remove(laminate);
     }
@@ -431,8 +450,7 @@ public final class LamFailView3DTopComponent extends TopComponent implements Pro
                 return false;
             }
         }
-        CLT_Laminate cltLaminate = laminate.getLookup().lookup(CLT_Laminate.class);
-        String error = (cltLaminate != null ? cltLaminate : new CLT_Laminate(laminate)).getInputError();
+        String error = cltLaminate.getInputError();
         if (error != null) {
             if (showMessages) {
                 DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(error, NotifyDescriptor.ERROR_MESSAGE));

@@ -44,8 +44,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -417,5 +420,20 @@ public class BatchRunTest {
         assertThrows(CommandException.class, () -> run(input, "-oaus.txt", "-hfehlt/aus.h5"));
         // Unter Windows ließe sich eine offene Datei nicht löschen
         assertTrue(new File(folder.getRoot(), "aus.txt").delete());
+    }
+
+    /** Der kleinste Reservefaktor des Laminats darf den interlaminaren Schub nicht verschweigen. */
+    @Test
+    public void minimalReserveFactorConsidersInterlaminarShear() throws Exception {
+        String project = Files.readString(new File(EXAMPLES, "strengthexample1.elamx").toPath(), StandardCharsets.UTF_8);
+        Path file = folder.getRoot().toPath().resolve("shear.elamx");
+        Files.writeString(file, project.replace("<q_x>40.0</q_x>", "<q_x>400.0</q_x>"), StandardCharsets.UTF_8);
+        run("-i" + file, "-oaus.txt", "-haus.h5");
+        assertEquals("", errors.toString());
+        String hdf5 = Files.readString(folder.getRoot().toPath().resolve("aus.h5"), StandardCharsets.ISO_8859_1);
+        Matcher matcher = Pattern.compile("(.{8})Bending with transverse force\\x00*(.)\\x00{3}shear", Pattern.DOTALL).matcher(hdf5);
+        assertTrue(matcher.find());
+        double reserveFactor = ByteBuffer.wrap(matcher.group(1).getBytes(StandardCharsets.ISO_8859_1)).order(ByteOrder.LITTLE_ENDIAN).getDouble();
+        assertEquals(0.1027, reserveFactor, 0.0001);
     }
 }

@@ -73,6 +73,10 @@ public class LastPlyFailureOutputWriterServiceImpl implements LastPlyFailureOutp
         out.println();
         out.println("Reserve Factors :");
         out.println();
+        if (data.getLaminat().getLayers().stream().anyMatch(layer -> layer.hasLoadLevel())) {
+            out.println("  The load levels of the failure criteria are not applied.");
+            out.println();
+        }
         if (data.getLastPlyFailureInput().isKeepHygrothermalConstant()) {
             out.println("  RF applies to the mechanical loads only, deltaT and deltac are kept constant.");
             out.println();

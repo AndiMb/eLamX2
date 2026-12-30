@@ -139,6 +139,11 @@ public abstract class Layer extends ELamXObject implements PropertyChangeListene
         return getSecondCriterion() != null || getCriterionLevel() != 1.0;
     }
 
+    /** @return ob ein Kriterium der Lage bei einem anderen Lastniveau als der vollen Last nachzuweisen ist */
+    public final boolean hasLoadLevel() {
+        return getCriterionLevel() != 1.0 || getSecondCriterion() != null && getSecondCriterionLevel() != 1.0;
+    }
+
     /**
      * Prüft das Material für alle Kriterien der Lage.
      *

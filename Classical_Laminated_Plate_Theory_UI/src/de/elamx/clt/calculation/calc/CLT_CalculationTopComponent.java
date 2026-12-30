@@ -287,12 +287,27 @@ public final class CLT_CalculationTopComponent extends TopComponent implements L
         data.getDataHolder().addPropertyChangeListener(this);
         tabModel.setLayerResults(layerResults);
         ssDiaPanel.setResults(layerResults);
-        List<String> hints = new ArrayList<>(StrengthCheck.of(layerResults).getNotes(data.getDataHolder().isKeepHygrothermalConstant()));
+        StrengthCheck shown = StrengthCheck.of(layerResults);
+        List<String> hints = new ArrayList<>(shown.getNotes(data.getDataHolder().isKeepHygrothermalConstant()));
+        if (!tabModel.isShowMiddle() && shown.critical() != null && !Double.isNaN(shown.critical().getValue())) {
+            addMiddleHint(hints, shown.critical().getValue());
+        }
         if (isUnsafeInOlderVersions()) {
             hints.add(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.olderVersions"));
         }
         notes.show(hints);
         shearPanel.calculate(clt_lam);
+    }
+
+    /** Bei Kriterien wie Hashin und LaRC03 kann die Schichtmitte ungünstiger sein als beide Ränder. */
+    private void addMiddleHint(List<String> hints, double shownValue) {
+        StrengthCheck.Critical critical = StrengthCheck.of(CLT_Calculator.getLayerResults(clt_lam, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(),
+                data.getDataHolder().isUseStrains(), data.getDataHolder().isKeepHygrothermalConstant(), true)).critical();
+        // Rundungsfehler bei gleicher Spannung über der Dicke zählen nicht
+        if (critical.position() == StrengthCheck.Position.MIDDLE && !(critical.getValue() >= shownValue * (1.0 - 1.0e-6))) {
+            hints.add(NbBundle.getMessage(CLT_CalculationTopComponent.class, "CLT_CalculationTopComponent.middleDecisive",
+                    critical.result().getLayer().getNumber(), GlobalProperties.getDefault().format(GlobalProperties.FORMAT_RESERVE_FACTOR, critical.getValue())));
+        }
     }
 
     /** Ältere Versionen lesen weder das zweite Kriterium noch das Lastniveau und zeigen dann einen zu großen Reservefaktor. */
