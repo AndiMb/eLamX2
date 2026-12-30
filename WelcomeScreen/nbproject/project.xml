@@ -7,6 +7,20 @@
             <suite-component/>
             <module-dependencies>
                 <dependency>
+                    <code-name-base>de.elamx.drapingui</code-name-base>
+                    <run-dependency>
+                        <release-version>3</release-version>
+                        <specification-version>3.3.0</specification-version>
+                    </run-dependency>
+                </dependency>
+                <dependency>
+                    <code-name-base>de.elamx.sandwichui</code-name-base>
+                    <run-dependency>
+                        <release-version>3</release-version>
+                        <specification-version>3.3.0</specification-version>
+                    </run-dependency>
+                </dependency>
+                <dependency>
                     <code-name-base>de.elamx.utilities</code-name-base>
                     <build-prerequisite/>
                     <compile-dependency/>

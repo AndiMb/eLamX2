@@ -11,6 +11,10 @@ eLamX is an OpenSource, Java-written composite calculator, which is being develo
 
 You can download the latest release [here](https://github.com/AndiMb/eLamX2/releases).
 
+## eLamX Web
+
+[eLamX Web](https://github.com/AndiMb/eLamX) is a separate program, rewritten from scratch, for browser, phone and desktop. It reads and writes the same project files (`.elamx`).
+
 ## Coding eLamX
 
 1. get and openJDK build, e.g. from https://adoptium.net/de/temurin/releases/
@@ -46,4 +50,8 @@ A documentation of the theory and usage of eLamX² can be found in the [wiki](ht
 The update center of eLamX² loads its packages from the latest GitHub release. The CI builds them with `ant update-center` for every tag `v*`. The catalog with the address and the SHA-512 checksum of each package is attached to the release itself, the packages (one NBM file per module) to the pre-release `updates-<version>`, so that they do not hide the downloads. eLamX² does not install a package that does not match its checksum.
 
 - A module is only offered as an update if its `OpenIDE-Module-Specification-Version` was raised.
+- A new module only arrives with an update if a module that is already installed depends on it. That is why `WelcomeScreen` depends on `Draping_UI` and `Sandwich_UI`; add further new modules there.
+- If a module uses something new in another module, raise the `specification-version` of that dependency in `nbproject/project.xml`. Otherwise eLamX² may combine an updated module with an old one.
+- All outputs name the version of the module `Core`, so raise it with every release. The branding belongs to no module and keeps its old state after an update; only the title of the splash screen window still shows it.
+- If the installation folder is write-protected, updates go to the user folder and stay there when a newer version is installed. eLamX² then loads the newer JAR of each module, but `InstalledFileLocator` prefers the user folder. Look for native libraries next to the module, therefore, as `NativeKernel` does.
 - Updates replace the modules of eLamX², but neither the Java runtime nor the NetBeans Platform. When the platform changes, change `updates.catalog` in `nbproject/project.properties` and the address in `Core/src/de/elamx/core/Bundle.properties`, so that older installations are not offered modules that do not fit.
