@@ -67,11 +67,6 @@
         <copy todir="${build.updates.dir}">
             <fileset dir="View3DSuite/build/updates" includes="*.nbm"/>
         </copy>
-        <!-- Titelzeile, Startbild und Info-Dialog nennen die Version aus dem Branding, das zu keinem Modul gehört.
-             Es reist mit dem Modul Core mit, sonst zeigten sie nach einem Update die alte Version. -->
-        <zip destfile="${build.updates.dir}/de-elamx-core.nbm" update="true">
-            <zipfileset dir="${cluster}" includes="**/locale/*_${branding.token}.jar,**/locale/*_${branding.token}_*.jar" prefix="netbeans"/>
-        </zip>
         <!-- Der Katalog aus "nbms" kennt View3D nicht und verweist auf Lizenzdateien in einem Unterordner, den es im Release nicht gibt. -->
         <delete file="${build.updates.dir}/updates.xml"/>
         <delete dir="${build.updates.dir}/licenses"/>

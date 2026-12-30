@@ -26,6 +26,7 @@
 package de.elamx.core;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
 import java.util.Enumeration;
@@ -42,6 +43,7 @@ public class ProgramVersionTest {
     @Test
     public void versionComesFromTheInstalledModule() {
         assertEquals("eLamX 4.5.6", ProgramVersion.get());
+        assertTrue(AboutAction.getText(), AboutAction.getText().contains("eLamX 4.5.6<"));
     }
 
     /** Ersetzt das Modulsystem, angemeldet unter META-INF/services. */
