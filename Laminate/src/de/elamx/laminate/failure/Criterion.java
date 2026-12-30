@@ -35,6 +35,7 @@ import java.awt.Color;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.openide.filesystems.FileObject;
 import org.openide.util.NbBundle;
 
@@ -98,7 +99,48 @@ public abstract class Criterion {
         if (error != null) {
             return new ReserveFactor(error, Double.NaN);
         }
-        return getReserveFactor(material, layer, stressStateState);
+        return check(() -> getReserveFactor(material, layer, stressStateState));
+    }
+
+    private static ReserveFactor check(Supplier<ReserveFactor> calculation) {
+        ReserveFactor result;
+        try {
+            result = calculation.get();
+        } catch (ArithmeticException ex) {
+            return new ReserveFactor(getNotDefinedText(), Double.NaN);
+        }
+        // Lieber kein Ergebnis als ein falsches: NaN und negative Werte gelten sonst je nach Vergleich als „hält“
+        return result.getMinimalReserveFactor() >= 0.0 ? result : new ReserveFactor(getNotDefinedText(), Double.NaN);
+    }
+
+    private static String getNotDefinedText() {
+        return NbBundle.getMessage(Criterion.class, "Criterion.notDefined");
+    }
+
+    /**
+     * Prüft den Zusatzwert eines Werkstoffs, mit dem das Kriterium rechnet.
+     *
+     * @param zeroAllowed ob auch 0 zulässig ist
+     * @return Fehlertext oder {@code null}
+     */
+    protected static String getParameterError(Material material, String key, boolean zeroAllowed) {
+        double value = material.getAdditionalValue(key);
+        if (value > 0.0 || (zeroAllowed && value == 0.0)) {
+            return null;
+        }
+        return NbBundle.getMessage(Criterion.class, zeroAllowed ? "Criterion.negativeParameter" : "Criterion.invalidParameter",
+                material.getAdditionalValueDisplayName(key), value);
+    }
+
+    /**
+     * Prüft, ob F11*s1² + 2*F12*s1*s2 + F22*s2² für alle Spannungen positiv ist.
+     * Sonst ist der Versagenskörper offen und es gibt Spannungen ohne oder mit
+     * negativem Reservefaktor.
+     *
+     * @return Fehlertext oder {@code null}
+     */
+    protected static String getOpenSurfaceError(double F11, double F22, double F12) {
+        return F12 * F12 < F11 * F22 ? null : NbBundle.getMessage(Criterion.class, "Criterion.openSurface");
     }
 
     /**
@@ -115,7 +157,7 @@ public abstract class Criterion {
         if (error != null) {
             return new ReserveFactor(error, Double.NaN);
         }
-        return new LoadFactorSearch(this, material, layer, constant, variable).find();
+        return check(() -> new LoadFactorSearch(this, material, layer, constant, variable).find());
     }
 
     public String getDescription() {

@@ -52,6 +52,15 @@ public class LSDYNAChangChang extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            error = getParameterError(material, BETA, true);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double dTemp;
         double beta = material.getAdditionalValue(BETA);
