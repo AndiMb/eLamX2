@@ -37,7 +37,7 @@ eLamX² up to 3.3 cannot open projects with a second failure criterion, a load l
 
 ## eLamX Web
 
-[eLamX Web](https://github.com/AndiMb/eLamX) is a separate program, rewritten from scratch, for browser, phone and desktop. It reads and writes the same project files (`.elamx`).
+[eLamX Web](https://andimb.github.io/eLamX/) is a separate program, rewritten from scratch. It runs in the browser without installation, also on a phone. It reads and writes the same project files (`.elamx`), which stay on your device. The source code and a desktop version are in the [GitHub project](https://github.com/AndiMb/eLamX).
 
 ## Coding eLamX
 

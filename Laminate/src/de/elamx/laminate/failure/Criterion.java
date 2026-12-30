@@ -115,8 +115,9 @@ public abstract class Criterion {
         boolean parallel = Math.abs(stress[0]) <= limit;
         boolean normal = Math.abs(stress[1]) <= limit;
         double shear = Math.abs(stress[2]) <= limit ? 0.0 : stress[2];
+        // + 0.0 macht aus -0.0 eine 0.0, sonst wäre Festigkeit / Spannung -∞
         ReserveFactor result = getReserveFactor(material, layer,
-                shear == stress[2] ? state : new StressStrainState(new double[]{stress[0], stress[1], shear}, state.getStrain()));
+                new StressStrainState(new double[]{stress[0] + 0.0, stress[1] + 0.0, shear}, state.getStrain()));
         if (!(limit > 0.0) || !(parallel || normal)) {
             return result;
         }
