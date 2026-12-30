@@ -43,7 +43,7 @@ import org.openide.util.NbBundle;
  * Maßgebend ist die Rechnung mit den einzelnen Lagen: Der Radius ist ein gekrümmter Balken unter reinem Moment. Unbekannt sind
  * S(r) = r·σr, aus dem im Gleichgewicht σθ = S' folgt, die Drehung und die über der Dicke linearen Verzerrungen in
  * Breitenrichtung. Sie machen die Ergänzungsenergie stationär. Die geschlossene Lösung für einen verschmierten Werkstoff
- * (Lekhnitskii, NASA TM 1992, https://ntrs.nasa.gov/citations/19920020150; Grundlage von ASTM D6415) steht zum Vergleich in den Rohdaten: Bei blockweise geschichteten
+ * (Lekhnitskii; NASA TM, Anhang A, https://ntrs.nasa.gov/citations/19920020150; Grundlage von ASTM D6415) steht zum Vergleich in den Rohdaten: Bei blockweise geschichteten
  * Laminaten liegt sie bis über 60 % auf der unsicheren Seite.
  */
 public final class CornerUnfolding {
