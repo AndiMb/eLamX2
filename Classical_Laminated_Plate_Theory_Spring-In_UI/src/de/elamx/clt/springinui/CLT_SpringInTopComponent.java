@@ -245,11 +245,11 @@ public final class CLT_SpringInTopComponent extends TopComponent {
     static void writeRawData(Writer fw, SpringInResult result, Laminat laminat) throws IOException {
         String ls = System.getProperty("line.separator");
 
-        fw.write("delta Angle:");
+        fw.write("delta Angle (positive: included angle closes):");
         fw.write(ls);
         fw.write("" + result.getDeltaAngle());
         fw.write(ls);
-        fw.write("new Angle:");
+        fw.write("new Angle (bend angle = 180 - included angle):");
         fw.write(ls);
         fw.write("" + (result.getInput().getAngle() + result.getDeltaAngle()));
         fw.write(ls);

@@ -58,6 +58,8 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -71,6 +73,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.openide.util.NbBundle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -273,5 +276,25 @@ public class SpringInWindowTest {
                 assertTrue(Double.isFinite(point[0]) && Double.isFinite(point[1]));
             }
         }
+    }
+
+    /** Bei positivem Wert schließt sich der Innenwinkel, obwohl der Biegewinkel wächst; das muss dabeistehen. */
+    @Test
+    public void namesTheMeaningOfTheSign() throws Exception {
+        calculate();
+        assertTrue(data.getResult().getDeltaAngle() > 0.0);
+        for (String language : new String[]{"de", "en"}) {
+            ResourceBundle bundle = NbBundle.getBundle("de.elamx.clt.springinui.Bundle", Locale.forLanguageTag(language), ResultPanel.class.getClassLoader());
+            boolean german = language.equals("de");
+            assertEquals(german ? "Innenwinkel schließt um:" : "Included angle closes by:", bundle.getString("ResultPanel.jLabel1.text"));
+            for (String key : new String[]{"ResultPanel.jLabel2.text", "InputPanel.jLabel2.text"}) {
+                assertEquals(german ? "Biegewinkel:" : "Bend angle:", bundle.getString(key));
+            }
+        }
+        StringWriter out = new StringWriter();
+        CLT_SpringInTopComponent.writeRawData(out, data.getResult(), laminat);
+        String[] lines = out.toString().split("\\R");
+        assertEquals("delta Angle (positive: included angle closes):", lines[0]);
+        assertEquals("new Angle (bend angle = 180 - included angle):", lines[2]);
     }
 }
