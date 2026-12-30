@@ -28,11 +28,13 @@ package de.elamx.clt.cutout;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertThrows;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
+import de.elamx.laminate.DefaultMaterial;
 
 public class CutoutInputTest {
 
@@ -58,5 +60,15 @@ public class CutoutInputTest {
 
         copy.setNXX(7.0);
         assertEquals(1.0, input.getNXX(), 0.0);
+    }
+
+    @Test
+    public void inadmissibleInputIsReported() {
+        for (double radius : new double[]{0.0, -5.0, Double.NaN}) {
+            assertThrows(ArithmeticException.class, () -> Sample.calc(Sample.cfrp(0.0, 90.0, 90.0, 0.0), new CircularCutoutGeometry("Kreis", radius), 1, 0, 0, 0, 0, 0));
+        }
+        assertThrows(ArithmeticException.class, () -> Sample.calc(Sample.cfrp(0.0, 90.0, 90.0, 0.0), Sample.circle(), Double.NaN, 0, 0, 0, 0, 0));
+        DefaultMaterial swapped = new DefaultMaterial("cfk", "CFK", Sample.E2, Sample.E1, Sample.NUE12, Sample.G12, 1.6e-9, false);
+        assertThrows(ArithmeticException.class, () -> Sample.calc(Sample.laminate(swapped, 0.0), Sample.circle(), 1, 0, 0, 0, 0, 0));
     }
 }

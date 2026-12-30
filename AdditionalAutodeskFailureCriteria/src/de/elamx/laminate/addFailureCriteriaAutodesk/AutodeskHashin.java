@@ -54,6 +54,18 @@ public class AutodeskHashin extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            error = getParameterError(material, R23, false);
+        }
+        if (error == null) {
+            error = getParameterError(material, ALPHA, true);
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double R_23 = material.getAdditionalValue(R23);
         double alp = material.getAdditionalValue(ALPHA);

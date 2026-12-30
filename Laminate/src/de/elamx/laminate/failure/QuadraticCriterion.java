@@ -78,6 +78,17 @@ public abstract class QuadraticCriterion extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        return error != null ? error : getF12Error(material);
+    }
+
+    /** Fehlertext, wenn mit dem F12 dieses Kriteriums der Versagenskörper offen ist, sonst {@code null}. */
+    protected String getF12Error(Material material) {
+        return getOpenSurfaceError(1 / (material.getRParTen() * material.getRParCom()), 1 / (material.getRNorTen() * material.getRNorCom()), getF12(material));
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer l, StressStrainState sss) {
         double[] stresses = sss.getStress();
         ReserveFactor rf = new ReserveFactor();

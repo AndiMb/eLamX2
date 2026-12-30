@@ -26,6 +26,7 @@
 package de.elamx.clt.pressurevessel;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
 
@@ -41,5 +42,22 @@ public class PressureVesselInputTest {
         assertEquals(2.0, copy.getPressure(), 0.0);
         assertEquals(300.0, copy.getRadius(), 0.0);
         assertEquals(PressureVesselInput.RADIUSTYPE_OUTER, copy.getRadiusType());
+    }
+
+    /** Ist die Wand dicker als der Radius, dreht sich sonst das Vorzeichen der Last um. */
+    @Test
+    public void tooSmallRadiusIsReported() {
+        PressureVesselInput input = new PressureVesselInput();
+        input.setRadius(10.0);
+        input.setRadiusType(PressureVesselInput.RADIUSTYPE_OUTER);
+        input.checkInput(9.9);
+        assertThrows(ArithmeticException.class, () -> input.checkInput(10.1));
+        input.setRadiusType(PressureVesselInput.RADIUSTYPE_MEAN);
+        input.checkInput(19.9);
+        assertThrows(ArithmeticException.class, () -> input.checkInput(20.1));
+        input.setRadiusType(PressureVesselInput.RADIUSTYPE_INNER);
+        input.checkInput(100.0);
+        input.setRadius(-1.0);
+        assertThrows(ArithmeticException.class, () -> input.checkInput(1.0));
     }
 }

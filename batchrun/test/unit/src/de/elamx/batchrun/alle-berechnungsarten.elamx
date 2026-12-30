@@ -183,7 +183,7 @@
                 <m_x>126.75</m_x>
                 <m_y>128.0</m_y>
                 <m_xy>129.25</m_xy>
-                <degradationFactor>130.5</degradationFactor>
+                <degradationFactor>0.1305</degradationFactor>
                 <degradeAllOnFibreFailure>false</degradeAllOnFibreFailure>
                 <epsilon_crit>131.75</epsilon_crit>
                 <j_a>133.0</j_a>
@@ -393,7 +393,7 @@
                 <m_x>283.0</m_x>
                 <m_y>284.25</m_y>
                 <m_xy>285.5</m_xy>
-                <degradationFactor>286.75</degradationFactor>
+                <degradationFactor>0.28675</degradationFactor>
                 <degradeAllOnFibreFailure>true</degradeAllOnFibreFailure>
                 <epsilon_crit>288.0</epsilon_crit>
                 <j_a>289.25</j_a>
@@ -625,7 +625,7 @@
                 <m_x>445.5</m_x>
                 <m_y>446.75</m_y>
                 <m_xy>448.0</m_xy>
-                <degradationFactor>449.25</degradationFactor>
+                <degradationFactor>0.44925</degradationFactor>
                 <degradeAllOnFibreFailure>false</degradeAllOnFibreFailure>
                 <epsilon_crit>450.5</epsilon_crit>
                 <j_a>451.75</j_a>
@@ -835,7 +835,7 @@
                 <m_x>601.75</m_x>
                 <m_y>603.0</m_y>
                 <m_xy>604.25</m_xy>
-                <degradationFactor>605.5</degradationFactor>
+                <degradationFactor>0.6055</degradationFactor>
                 <degradeAllOnFibreFailure>true</degradeAllOnFibreFailure>
                 <epsilon_crit>606.75</epsilon_crit>
                 <j_a>608.0</j_a>
@@ -910,7 +910,7 @@
         <material class="de.elamx.laminate.DefaultMaterial" name="Werkstoff 1" uuid="11111111-0000-0000-0000-000000000001">
             <Epar>643.0</Epar>
             <Enor>644.25</Enor>
-            <nue12>645.5</nue12>
+            <nue12>0.6455</nue12>
             <G>646.75</G>
             <G13>648.0</G13>
             <G23>649.25</G23>
@@ -931,7 +931,7 @@
             <phi>0.6</phi>
             <Epar>663.0</Epar>
             <Enor>664.25</Enor>
-            <nue12>665.5</nue12>
+            <nue12>0.6655</nue12>
             <G>666.75</G>
             <G13>668.0</G13>
             <G23>669.25</G23>
@@ -956,7 +956,7 @@
         <fibre class="de.elamx.micromechanics.Fiber" name="Faser" uuid="44444444-0000-0000-0000-000000000001">
             <Epar>683.0</Epar>
             <Enor>684.25</Enor>
-            <nue12>685.5</nue12>
+            <nue12>0.6855</nue12>
             <G>686.75</G>
             <G13>688.0</G13>
             <G23>689.25</G23>

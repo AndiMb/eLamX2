@@ -34,6 +34,7 @@ import de.elamx.clt.plate.Stiffener.Properties.StiffenerProperties;
 import de.elamx.clt.plate.Stiffener.Stiffener;
 import de.elamx.clt.plate.Stiffener.Stiffenerx;
 import de.elamx.clt.plate.Stiffener.Stiffenery;
+import org.openide.util.NbBundle;
 
 /**
  * Diese Klasse enthält die statische Methode calc. Damit kann das statische 
@@ -60,6 +61,7 @@ public class Deformation {
      * @return DeformationResult
      */
     public static DeformationResult calc(CLT_Laminate laminat, DeformationInput input){
+        RitzBlocks.checkInput(laminat, input);
 
         // Speichern der Termanzahl
         int m = input.getM();
@@ -108,6 +110,11 @@ public class Deformation {
         double[][] resultvecs = new double[m][n];
 
         double[] cvec = new RitzBlocks(input, boundaries, m, n).solve(kmat, fvec);
+        for (double value : cvec) {
+            if (!Double.isFinite(value)) {
+                throw new ArithmeticException(NbBundle.getMessage(Deformation.class, "Deformation.notFinite"));
+            }
+        }
 
         int iTemp, mm, nn;
         for ( mm = 0; mm < m; mm++ ){

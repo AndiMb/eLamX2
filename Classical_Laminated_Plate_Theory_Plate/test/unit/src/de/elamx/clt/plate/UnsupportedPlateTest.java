@@ -27,8 +27,10 @@ package de.elamx.clt.plate;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import de.elamx.clt.CLT_Laminate;
+import de.elamx.clt.plate.Mechanical.PointLoad;
 import de.elamx.clt.plate.Mechanical.SurfaceLoad_const_full;
 import de.elamx.clt.plate.dmatrix.StandardDMatrixServiceImpl;
 import de.elamx.laminate.DefaultMaterial;
@@ -63,6 +65,43 @@ public class UnsupportedPlateTest {
     public void tensionDoesNotBuckle() {
         assertEquals(Double.POSITIVE_INFINITY, new MinimalBucklingReserveFactorImpl(buckling(1.0, SS)).getMinimalReserveFactor(laminat), 0.0);
         assertEquals(Double.POSITIVE_INFINITY, new MinimalBucklingReserveFactorImpl(buckling(0.0, SS)).getMinimalReserveFactor(laminat), 0.0);
+    }
+
+    /**
+     * Zug und freie Ränder: Einige Formen leisten gegen die Last keine Arbeit. Ihr Eigenwert ist
+     * unendlich, durch Rundung kam er früher als sehr große, aber endliche Beullast heraus.
+     */
+    @Test
+    public void roundingIsNoBucklingLoad() {
+        CLT_Laminate laminate = TestLaminates.carbon(true, 0.825, 6.4, -9.5, 45.0, 135.0, 45.0, 29.1);
+        for (int terms = 3; terms < 9; terms++) {
+            BucklingInput input = new BucklingInput(6537.2, 17586.2, 0.0, 0.506, 0.0, new StandardDMatrixServiceImpl(), 4, FF, terms, terms);
+            for (double eigenvalue : Buckling.calc(laminate, input).getEigenvalues_()) {
+                assertTrue(terms + " Terme: " + eigenvalue, eigenvalue < 0.0);
+            }
+        }
+    }
+
+    /** Unzulässige Eingaben melden, statt mit NaN oder einer negativen Steifigkeit zu rechnen. */
+    @Test
+    public void inadmissibleInputIsReported() {
+        CLT_Laminate swapped = new CLT_Laminate(TestLaminates.laminat(
+                new DefaultMaterial("m", "vertauscht", 9000.0, 140000.0, 0.3, 4600.0, TestLaminates.RHO, false), true, 0.125, 0.0, 90.0));
+        CLT_Laminate empty = new CLT_Laminate(new Laminat("leer", "leer", false));
+        assertThrows(ArithmeticException.class, () -> Buckling.calc(swapped, buckling(-1.0, SS)));
+        assertThrows(ArithmeticException.class, () -> Buckling.calc(empty, buckling(-1.0, SS)));
+        CLT_Laminate laminate = new CLT_Laminate(laminat);
+        for (double length : new double[]{0.0, -500.0, Double.NaN}) {
+            assertThrows(ArithmeticException.class, () -> Vibration.calc(laminate, new VibrationInput(length, 300.0, new StandardDMatrixServiceImpl(), SS, SS, 4, 4)));
+            assertThrows(ArithmeticException.class, () -> Deformation.calc(laminate, new DeformationInput(300.0, length, new StandardDMatrixServiceImpl(), SS, SS, 4, 4)));
+        }
+        // Aus einer Projektdatei kann jeder Wert kommen
+        for (int boundary : new int[]{-1, 6}) {
+            assertThrows(ArithmeticException.class, () -> Buckling.calc(laminate, buckling(-1.0, boundary)));
+        }
+        DeformationInput input = new DeformationInput(500.0, 300.0, new StandardDMatrixServiceImpl(), SS, SS, 4, 4);
+        input.addLoad(new PointLoad("Kraft", 0.0, 0.0, Double.NaN));
+        assertThrows(ArithmeticException.class, () -> Deformation.calc(laminate, input));
     }
 
     private static BucklingInput buckling(double nx, int boundary) {

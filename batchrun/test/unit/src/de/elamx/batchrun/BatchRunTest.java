@@ -347,6 +347,16 @@ public class BatchRunTest {
         assertEquals(count(complete, "nx_crit") - 1, count(text, "nx_crit"));
     }
 
+    /** Eine unbekannte Lagerung beendete den ganzen Lauf mit einer ArrayIndexOutOfBoundsException. */
+    @Test
+    public void unknownSupportIsReported() throws Exception {
+        String xml = Files.readString(new File(EXAMPLES, "batchexample1.elamx").toPath());
+        File input = folder.newFile("eingabe.elamx");
+        Files.writeString(input.toPath(), xml.replaceFirst("<bcx>\\d+</bcx>", "<bcx>-1</bcx>"));
+        CommandException ex = assertThrows(CommandException.class, () -> run("-i" + input, "-oaus.txt"));
+        assertTrue(ex.getLocalizedMessage(), ex.getLocalizedMessage().contains("Neues Laminat / Plattenbeulen: "));
+    }
+
     @Test
     public void openFilesAreClosedAfterAnError() throws Exception {
         String input = "-i" + new File(EXAMPLES, "batchexample1.elamx").getAbsolutePath();

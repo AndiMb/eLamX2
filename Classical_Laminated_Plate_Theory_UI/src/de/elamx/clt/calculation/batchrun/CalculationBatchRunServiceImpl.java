@@ -90,14 +90,14 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
                 hdf5OutputWriter.writeResults(hdf5writer, data, data.getDataHolder().getLoad(), data.getDataHolder().getStrains(), layerResults);
 
                 for (int lay = 0; lay < layerResults.length; lay++) {
-                    if (layerResults[lay].getRr_lower().getMinimalReserveFactor() < minRF) {
+                    if (isMoreCritical(layerResults[lay].getRr_lower().getMinimalReserveFactor(), minRF)) {
                         minRF = layerResults[lay].getRr_lower().getMinimalReserveFactor();
                         minRF_calculation = data.getName();
                         minRF_layer = lay + 1;
                         minRF_position = "lower";
                     }
 
-                    if (layerResults[lay].getRr_upper().getMinimalReserveFactor() < minRF) {
+                    if (isMoreCritical(layerResults[lay].getRr_upper().getMinimalReserveFactor(), minRF)) {
                         minRF = layerResults[lay].getRr_upper().getMinimalReserveFactor();
                         minRF_calculation = data.getName();
                         minRF_layer = lay + 1;
@@ -122,5 +122,10 @@ public class CalculationBatchRunServiceImpl implements BatchRunService {
             hdf5writer.writeCompound(calculationGroup.concat("/min RF"), minRFRow);
         }
         return unsolved;
+    }
+
+    /** Ein nicht bestimmbarer Reservefaktor (NaN) darf nicht untergehen: Das Minimum ist dann unbekannt. */
+    static boolean isMoreCritical(double reserveFactor, double min) {
+        return !Double.isNaN(min) && !(reserveFactor >= min);
     }
 }

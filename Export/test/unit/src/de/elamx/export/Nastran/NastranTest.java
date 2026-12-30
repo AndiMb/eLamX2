@@ -44,10 +44,31 @@ public class NastranTest {
                 for (double signed : new double[]{value, -value}) {
                     String text = FixedFloat.getString(signed, digits);
                     assertEquals(text, digits, text.length());
-                    assertEquals(text, signed, Double.parseDouble(text), Math.abs(value) * (digits == 8 ? 0.06 : 1.0E-9));
+                    assertEquals(text, signed, parse(text), Math.abs(value) * (digits == 8 ? 1.0E-3 : 1.0E-9));
                 }
             }
         }
+    }
+
+    /** Nastran liest 1.25-6 als 1.25E-6. Im kurzen Feld bleiben so vier Stellen. */
+    @Test
+    public void shortFieldsKeepFourDigits() {
+        java.util.Random random = new java.util.Random(1);
+        for (int digits : new int[]{8, 16}) {
+            for (int ii = 0; ii < 100000; ii++) {
+                double value = (random.nextBoolean() ? -1.0 : 1.0) * Math.pow(10.0, 30.0 * random.nextDouble() - 15.0);
+                String text = FixedFloat.getString(value, digits);
+                assertEquals(text, digits, text.length());
+                assertEquals(text, value, parse(text), Math.abs(value) * (digits == 8 ? 5.1E-3 : 1.0E-8));
+            }
+        }
+        assertEquals("-1.250-6", FixedFloat.getString(-1.2501E-6, 8));
+        assertEquals("4.5123+9", FixedFloat.getString(4.51234567E9, 8));
+        assertEquals("-1.25E-6", FixedFloat.getString(-1.25E-6, 8));
+    }
+
+    private static double parse(String text) {
+        return Double.parseDouble(text.trim().replaceFirst("(?<=[0-9.])([+-])", "E$1"));
     }
 
     private static NastranExport createExport(int format, boolean strength, boolean hygrothermal) {

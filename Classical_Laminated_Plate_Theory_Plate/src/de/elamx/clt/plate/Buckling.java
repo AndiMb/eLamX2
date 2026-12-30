@@ -100,6 +100,7 @@ public class Buckling {
      * 
      */
     public static BucklingResult calc(CLT_Laminate laminat, BucklingInput input) {
+        RitzBlocks.checkInput(laminat, input);
 
         BucklingResult result = new BucklingResult(laminat, input);
 
@@ -156,6 +157,7 @@ public class Buckling {
 
     /** Belegt die Steifigkeitsmatrix und die geometrische Steifigkeitsmatrix für m_ x n_ Terme. */
     private static RitzBlocks fillMatrices(CLT_Laminate laminat, BucklingInput input, int m_, int n_, double[][] kmat, double[][] kgmat) {
+        RitzBlocks.checkInput(laminat, input);
 
         double length = input.getLength();
         double width = input.getWidth();

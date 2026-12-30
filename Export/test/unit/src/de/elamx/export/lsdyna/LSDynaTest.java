@@ -97,4 +97,19 @@ public class LSDynaTest {
             assertEquals(70.0E6, getValue(text, "SC"), 0.0);
         }
     }
+
+    /** Das Vorzeichen darf die Felder nicht verschieben. */
+    @Test
+    public void negativePoissonRatioKeepsTheColumns() {
+        Laminat laminate = new Laminat("1", "Laminat", false);
+        laminate.addLayer(new DataLayer("2", "Lage", new DefaultMaterial("3", "CFK", 100000.0, 50000.0, -0.25, 4500.0, 1.7E-9, false), 0.0, 0.125));
+        for (LSDynaExport export : List.of(new LS_Dyna_Mat22_Writer(laminate, 1.0, 1.0, 1.0), new LS_Dyna_Mat54_55_Writer(laminate, 1.0, 1.0, 1.0, "54"),
+                new LS_Dyna_Mat58_Writer(laminate, 1.0, 1.0, 1.0))) {
+            String text = export.exportMaterials();
+            assertEquals(-0.125, getValue(text, "PRBA"), 0.0);
+            for (String line : text.split("\n")) {
+                assertTrue(line, line.startsWith("$") || line.startsWith("*") || line.length() % 10 == 0);
+            }
+        }
+    }
 }

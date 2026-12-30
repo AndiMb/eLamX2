@@ -69,11 +69,12 @@ public class SimpleRadfordSpringInModel extends SpringInModel {
 
     @Override
     public SpringInResult getResult(CLT_Laminate laminate, SpringInInput input){
+        laminate.checkInput();
         double alphaT_cirum = input.isZeroDegAsCircumDir() ? laminate.getAlphaGlobal()[0] : laminate.getAlphaGlobal()[1];
         
         double deltaT = input.getBaseTemp() - input.getHardeningTemp();
         
-        double temp = (alphaT_cirum - input.getAlphat_thick())*deltaT / (1.0 + input.getAlphat_thick() * deltaT);
+        double temp = getRelativeStrain((alphaT_cirum - input.getAlphat_thick()) * deltaT, input.getAlphat_thick() * deltaT);
         temp *= Math.toRadians(input.getAngle());
         
         return new SpringInResult(laminate, input, Math.toDegrees(temp));

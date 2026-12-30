@@ -108,6 +108,10 @@ public final class SandwichCalculator {
         if (error != null) {
             throw new ArithmeticException(error);
         }
+        top.checkInput();
+        if (bottom != null) {
+            bottom.checkInput();
+        }
         Face lower = bottom == null ? new Face(top, true) : new Face(bottom, false);
         return new SandwichCalculator(input.copy(), lower, new Face(top, false)).calculate();
     }
@@ -226,6 +230,13 @@ public final class SandwichCalculator {
         }
         Reserve[] reserves = new Reserve[points()];
         IntStream.range(0, reserves.length).parallel().forEach(point -> reserves[point] = checkPlies(face, strain(upper, point), position(point)));
+        for (Reserve reserve : reserves) {
+            if (Double.isNaN(reserve.value())) {
+                warnings.add(message("Warning.reserve", check, reserve.detail()));
+                java.util.Arrays.fill(result.fields[upper ? SandwichResult.TOP : SandwichResult.BOTTOM], Double.NaN);
+                return;
+            }
+        }
         store(check, upper ? SandwichResult.TOP : SandwichResult.BOTTOM, reserves);
     }
 
@@ -246,8 +257,11 @@ public final class SandwichCalculator {
                 Material material = data.getMaterial();
                 ReserveFactor factor = data.getCriterion().getCheckedReserveFactor(material, data, state);
                 double value = factor.getMinimalReserveFactor();
-                if (value < smallest.value()) {
+                if (!(value >= smallest.value())) {
                     smallest = new Reserve(value, position[0], position[1], message("Detail.ply", data.getNumber(), factor.getFailureName()));
+                    if (Double.isNaN(value)) {
+                        return smallest;                            // darf im Vergleich mit den übrigen Lagen nicht untergehen
+                    }
                 }
             }
             z = next;

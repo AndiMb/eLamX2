@@ -66,6 +66,19 @@ public class Puck extends Criterion {
     }
 
     @Override
+    public String getInputError(Material material) {
+        String error = super.getInputError(material);
+        if (error == null) {
+            // Ab 1 kehrt sich die Ellipse des Modus A um: Quer würde die Lage vor Erreichen der Festigkeit versagen
+            double slope = material.getAdditionalValue(PSPZ) * material.getRNorTen() / material.getRShear();
+            if (!(slope < 1.0)) {
+                error = NbBundle.getMessage(Puck.class, "Puck.invalidSlope", slope);
+            }
+        }
+        return error;
+    }
+
+    @Override
     public ReserveFactor getReserveFactor(Material material, Layer layer, StressStrainState sss) {
 
         double dTemp;
