@@ -59,7 +59,7 @@ public class LS_Dyna_Mat22_Writer extends LSDynaExport{
             matNum++;
             materialNums.put(m, "" + matNum);
             
-            String format1 = "%10d%10.4e%10.4e%10.4e          %10.4e%10.4e%10.4e";
+            String format1 = "%10d%10.4e%10.4e%10.4e          %s%s%s";
             String format2 = "%10.4e      ----%10.4e";
             String format3 = "%10.4e%10.4e%10.4e%10.4e";
             String format4 = "%10.4e%10.4e%10.4e";
@@ -70,9 +70,9 @@ public class LS_Dyna_Mat22_Writer extends LSDynaExport{
                                                   m.getRho()*ms_/(ls_*ls_*ls_),
                                                   m.getEpar()*ms_/(ts_*ts_*ls_),
                                                   m.getEnor()*ms_/(ts_*ts_*ls_),
-                                                  m.getNue21(),
-                                                  m.getNue21(),
-                                                  m.getNue21()) + "\n";
+                                                  formatPoissonRatio(m.getNue21()),
+                                                  formatPoissonRatio(m.getNue21()),
+                                                  formatPoissonRatio(m.getNue21())) + "\n";
             exportString += "$      GAB       GBC       GCA     KFAIL      AOPT      MACF" + "\n";
             if (m.getG13() != 0.0 && m.getG23() != 0.0){
                 exportString += String.format(Locale.ENGLISH, format4, m.getG()*ms_/(ts_*ts_*ls_),

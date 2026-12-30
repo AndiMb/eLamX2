@@ -60,7 +60,7 @@ public class FixedFloat {
                     s = "" + value;
                     return s.length() > digits ? s.substring(0, digits) : s;
                 }else{
-                    return String.format(Locale.ENGLISH,"%" + digits + "." + (digits-6) + "E", value);
+                    return getExponential(value, digits);
                 }
             }else{
                 s = String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-1) + "f", value).substring(1);
@@ -72,9 +72,8 @@ public class FixedFloat {
                         break;
                     }
                 }
-                if (digits - zeros - 1 < digits + 1 - 5){
-                    //return String.format(Locale.ENGLISH,"%" + (digits+1) + "." + (digits-5) + "E", value).substring(1);
-                    return String.format(Locale.ENGLISH,"%" + (digits) + "." + (digits-6) + "E", value);
+                if (digits - zeros - 1 < digits + 1 - 5 || digits <= 8 && zeros > 1){
+                    return getExponential(value, digits);
                 }
                 return s;
             }
@@ -87,5 +86,34 @@ public class FixedFloat {
             s += "*";
         }
         return s;*/
+    }
+
+    /**
+     * Schreibweise mit Exponent. In kurzen Feldern blieben neben "E-06" nur ein
+     * bis zwei Nachkommastellen, dort entfallen führende Nullen und, wenn auch
+     * das nicht reicht, das E. Nastran liest 1.25-6 als 1.25E-6.
+     */
+    private static String getExponential(double value, int digits) {
+        if (digits > 12) {
+            String s = String.format(Locale.ENGLISH, "%" + digits + "." + (digits - 6) + "E", value);
+            if (s.length() == digits) {
+                return s;
+            }
+        }
+        String shortest = Double.toString(value);
+        int e = shortest.indexOf('E');
+        if (e >= 0 && shortest.length() <= digits) {
+            return " ".repeat(digits - shortest.length()) + shortest;
+        }
+        for (int decimals = digits; decimals >= 0; decimals--) {
+            String s = String.format(Locale.ENGLISH, "%." + decimals + "E", value);
+            int split = s.indexOf('E');
+            int exponent = Integer.parseInt(s.substring(split + 1));
+            s = s.substring(0, split) + (decimals == 0 ? "." : "") + (exponent < 0 ? "" : "+") + exponent;
+            if (s.length() <= digits) {
+                return " ".repeat(digits - s.length()) + s;
+            }
+        }
+        throw new ArithmeticException("Nastran: " + value);
     }
 }
