@@ -34,11 +34,16 @@ import de.elamx.clt.calculation.LayerResultContainer;
 import de.elamx.clt.calculation.calc.LayerResultPopupListener;
 import de.elamx.clt.calculation.calc.ResultTableModel;
 import de.elamx.clt.pressurevessel.PressureVesselInput;
+import de.elamx.clt.pressurevessel.Tube;
+import de.elamx.clt.pressurevessel.TubeResult;
 import de.elamx.core.GlobalProperties;
+import de.elamx.core.InputForm;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.RawResult;
 import de.elamx.laminate.Laminat;
 import de.elamx.utilities.AutoRowHeightTable;
 import de.elamx.utilities.ThemeColors;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -51,8 +56,10 @@ import java.io.Writer;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import javax.swing.Action;
+import javax.swing.JComboBox;
 import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -89,6 +96,12 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
 
     private final JPopupMenu popupMenu;
     private final AbstractLookup lu = new AbstractLookup(ic);
+    private final TubePanel tubePanel;
+    /** Seite des Rohres, deren Lagen zu sehen sind: wahr für die Zugseite der Biegung */
+    private final JComboBox<Boolean> sideBox;
+    private TubeResult tubeResult;
+    private double epsilonX;
+    private double epsilonY;
 
     public CLT_PressureVesselTopComponent(PressureVesselModuleData data) {
         this.data = data;
@@ -103,6 +116,17 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         }
         clt_lam.addCLTRefreshListener(this);
         initComponents();
+        tubePanel = new TubePanel(data.getPressureVesselInput());
+        // Der Abschnitt mit den weiteren Lasten steht zwischen der gewohnten Eingabe und den Lagen
+        innerScrollPanel.remove(topPanel);
+        JPanel head = new JPanel(new BorderLayout());
+        head.add(topPanel, BorderLayout.PAGE_START);
+        head.add(tubePanel, BorderLayout.CENTER);
+        innerScrollPanel.add(head, BorderLayout.PAGE_START);
+        sideBox = InputForm.choice(new Boolean[]{true, false}, true, side -> TubePanel.text(side ? "tensionSide" : "compressionSide"), side -> showSide());
+        sideBox.setName("side");
+        sideBox.setVisible(false);
+        jPanel4.add(sideBox);
         associateLookup(Lookups.fixed(data, data.getLaminat(), new RawDataExportImpl()));
         table.setMinimumSize(new Dimension(300, 0));
         for (MouseWheelListener mwl : jScrollPane2.getMouseWheelListeners()) {
@@ -520,7 +544,12 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
     private void recalc() {
         data.getPressureVesselInput().removePropertyChangeListener(this);
         
-        Loads loads = data.getPressureVesselInput().getLoad(clt_lam.getTges());
+        PressureVesselInput input = data.getPressureVesselInput();
+        Loads loads = input.getLoad(clt_lam.getTges());
+        tubeResult = null;
+        if (input.getPressure() < 0.0) {
+            tubePanel.open();
+        }
         
         try {
             data.getPressureVesselInput().checkInput(clt_lam.getTges());
@@ -531,15 +560,43 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
                     loads, 
                     data.getPressureVesselInput().getStrains(), 
                     data.getPressureVesselInput().getMeanRadius(clt_lam.getTges()));
+            if (layerResults.length > 0) {
+                tubeResult = Tube.calc(clt_lam, input);
+            }
         } catch (ArithmeticException ex) {
             // Gerechnet wird bei jeder Eingabe, daher kein Dialog: Die Meldung steht bei den Lagen
             layerResults = CLT_Calculator.getUnsolvedLayerResults(clt_lam, loads, data.getPressureVesselInput().getStrains(),
                     data.getPressureVesselInput().isUseStrains(), ex.getLocalizedMessage());
         }
         data.getPressureVesselInput().addPropertyChangeListener(this);
+        epsilonX = input.getStrains().getEpsilon_x();
+        epsilonY = input.getStrains().getEpsilon_y();
+        tubePanel.show(tubeResult);
+        boolean twoSides = tubeResult != null && tubeResult.compression() != null;
+        sideBox.setVisible(twoSides);
+        if (twoSides) {
+            // zuerst die maßgebende Seite; der Wechsel zeigt sie auch an
+            sideBox.setSelectedItem(tubeResult.critical() == tubeResult.tension());
+        } else {
+            showResults();
+        }
+    }
+
+    private void showSide() {
+        if (tubeResult == null || tubeResult.compression() == null) {
+            return;
+        }
+        TubeResult.Side side = sideBox.getItemAt(sideBox.getSelectedIndex()) ? tubeResult.tension() : tubeResult.compression();
+        layerResults = side.layers();
+        epsilonX = side.epsilonX();
+        epsilonY = side.epsilonY();
+        showResults();
+    }
+
+    private void showResults() {
         tabModel.setLayerResults(layerResults);
-        epsaxField.setValue(data.getPressureVesselInput().getStrains().getEpsilon_x());
-        epsradField.setValue(data.getPressureVesselInput().getStrains().getEpsilon_y());
+        epsaxField.setValue(epsilonX);
+        epsradField.setValue(epsilonY);
         setDeltaLength();
         setDeltaDiameter();
     }
@@ -549,7 +606,7 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         if (lengthField.getValue() != null){
             length = ((Number)lengthField.getValue()).doubleValue();
         }
-        deltaLengthField.setValue(data.getPressureVesselInput().getStrains().getEpsilon_x()*length);
+        deltaLengthField.setValue(epsilonX*length);
     }
     
     private void setDeltaDiameter(){
@@ -557,7 +614,7 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         if (diameterField.getValue() != null){
             diameter = ((Number)diameterField.getValue()).doubleValue();
         }
-        deltaDiameterField.setValue(data.getPressureVesselInput().getStrains().getEpsilon_y()*diameter);
+        deltaDiameterField.setValue(epsilonY*diameter);
     }
 
     @Override
@@ -671,6 +728,10 @@ public final class CLT_PressureVesselTopComponent extends TopComponent implement
         @Override
         public void export(Writer fw) throws IOException {
             ResultWriter.writeResults(fw, data.getLaminat(), data.getPressureVesselInput(), layerResults);
+            if (tubeResult != null && (data.getPressureVesselInput().getTube().isUsed() || data.getPressureVesselInput().getPressure() < 0.0)) {
+                fw.write(System.lineSeparator());
+                RawResult.export(tubeResult::raw).export(fw);
+            }
         }
 
         @Override
