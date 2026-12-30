@@ -180,7 +180,8 @@ public class ExtendedDefaultMaterial extends DefaultMaterial {
      */
     public String getProjectName() {
         String origin = condition;
-        if (!basis.equals(BASIS_UNKNOWN)) {
+        // Angaben je Festigkeit („RNorTen: B“) stehen aus der Versuchsauswertung schon im Namen
+        if (!basis.equals(BASIS_UNKNOWN) && !basis.contains(": ")) {
             origin += (origin.isEmpty() ? "" : ", ") + getBasisDisplayName();
         }
         return origin.isEmpty() ? getName() : getName() + " [" + origin + "]";

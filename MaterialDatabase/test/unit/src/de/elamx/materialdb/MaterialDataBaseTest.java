@@ -30,6 +30,7 @@ import static org.junit.Assert.assertNotEquals;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.List;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -78,6 +79,39 @@ public class MaterialDataBaseTest {
         assertEquals("M [70 °F, dry, " + materials[0].getBasisDisplayName() + "]", materials[0].getProjectName());
         // Unbekannte Angaben bleiben als Text sichtbar
         assertEquals("S-Wert", materials[1].getBasisDisplayName());
+    }
+
+    @Test
+    public void ownLibraryReadsAllFilesOfAFolder() throws Exception {
+        write("b.elamx", "<elamx version=\"1\"><materials>" + material("u1", "<source>Bericht 1</source>") + "</materials></elamx>");
+        write("a.ELAMX", "<elamx version=\"1\"><materials>" + material("u1", "") + "</materials></elamx>");
+        write("leer.elamx", "<elamx version=\"1\"/>");
+        write("fremd.elamx", "<html/>");
+        write("kaputt.elamx", "<elamx");
+        write("notiz.txt", "kein Projekt");
+        folder.newFolder("ordner.elamx");
+        OwnLibrary own = OwnLibrary.read(folder.getRoot());
+        assertEquals(2, own.materials().length);
+        // Ohne eigene Angabe ist die Datei die Quelle
+        assertEquals("a.ELAMX", own.materials()[0].getSource());
+        assertEquals("Bericht 1", own.materials()[1].getSource());
+        assertEquals(List.of("fremd.elamx", "kaputt.elamx"), own.unreadable());
+        assertEquals(0, OwnLibrary.read(new File(folder.getRoot(), "fehlt")).materials().length);
+    }
+
+    @Test
+    public void originFromATestSeriesIsReadFromTheAttributes() throws Exception {
+        write("reihe.elamx", "<elamx version=\"1\"><materials>" + material("u1", "")
+                .replace(" name=\"M\"", " name=\"M [R: B-Wert]\" source=\"RNorTen: Reihe 1\" basis=\"RNorTen: B\"") + "</materials></elamx>");
+        ExtendedDefaultMaterial material = OwnLibrary.read(folder.getRoot()).materials()[0];
+        assertEquals("RNorTen: Reihe 1", material.getSource());
+        assertEquals("RNorTen: B", material.getBasisDisplayName());
+        // Die Grundlage gilt nur für eine Festigkeit und steht schon im Namen
+        assertEquals("M [R: B-Wert]", material.getProjectName());
+    }
+
+    private void write(String name, String text) throws Exception {
+        Files.writeString(folder.newFile(name).toPath(), text);
     }
 
     private static String material(String uuid, String origin) {

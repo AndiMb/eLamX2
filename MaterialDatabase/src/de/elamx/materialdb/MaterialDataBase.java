@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.UUID;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
+import org.openide.util.NbBundle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -878,7 +879,7 @@ public class MaterialDataBase {
         return new ExtendedDefaultMaterial[0];
     }
 
-    private static ExtendedDefaultMaterial[] readMaterials(InputStream is) throws IOException, SAXException {
+    static ExtendedDefaultMaterial[] readMaterials(InputStream is) throws IOException, SAXException {
         ExtendedDefaultMaterial[] edMaterials = null;
 
         Document doc = SecureXml.parse(new InputSource(is));
@@ -889,6 +890,9 @@ public class MaterialDataBase {
 
         //Find the car node:
         org.w3c.dom.Node n1Node = doc.getElementsByTagName("elamx").item(0);
+        if (n1Node == null) {
+            throw new IOException(NbBundle.getMessage(MaterialDataBase.class, "MaterialDataBase.noProject"));
+        }
         String versionString = ((Element) n1Node).getAttribute("version");
         int version = 1;
         if (!versionString.isEmpty()) {
@@ -911,7 +915,7 @@ public class MaterialDataBase {
                 }
 
                 org.w3c.dom.Node nNode = eLamXElement.getElementsByTagName("materials").item(0);
-                if (nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                if (nNode != null && nNode.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
                     Element materials = (Element) nNode;
                     NodeList list = materials.getElementsByTagName("material");
                     if (list.getLength() > 0) {
@@ -928,8 +932,8 @@ public class MaterialDataBase {
                                     String matrixType = XmlValues.getText(materialElem, "matrixType");
                                     String phi = XmlValues.getText(materialElem, "phi");
                                     String type = XmlValues.getText(materialElem, "type");
-                                    String source = XmlValues.getText(materialElem, "source");
-                                    String basis = XmlValues.getText(materialElem, "basis");
+                                    String source = getOrigin(materialElem, "source");
+                                    String basis = getOrigin(materialElem, "basis");
                                     String condition = XmlValues.getText(materialElem, "condition");
                                     
                                     if (fibreName != null){
@@ -981,6 +985,12 @@ public class MaterialDataBase {
         }
 
         return edMaterials == null ? new ExtendedDefaultMaterial[0] : edMaterials;
+    }
+
+    /** Projekte mit Festigkeiten aus der Versuchsauswertung speichern die Herkunft als Attribut. */
+    private static String getOrigin(Element material, String name) {
+        String text = XmlValues.getText(material, name);
+        return text == null && material.hasAttribute(name) ? material.getAttribute(name) : text;
     }
 
 }
