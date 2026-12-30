@@ -28,6 +28,7 @@ package de.elamx.clt.cutoutui;
 import de.elamx.clt.calculation.ModuleWindow;
 import de.elamx.clt.cutout.CutoutResult;
 import de.elamx.core.RawDataExportService;
+import de.elamx.core.RawResult;
 import de.elamx.core.SnapshotService;
 import java.awt.BorderLayout;
 import java.io.File;
@@ -200,6 +201,10 @@ public class CLT_CutoutTopComponent extends TopComponent {
         @Override
         public void export(Writer fw) throws IOException {
             writeRawData(fw, data.getResult());
+            if (data.getResult().getNotch() != null) {
+                fw.write(System.lineSeparator());
+                RawResult.export(() -> data.getResult().getNotch().raw()).export(fw);
+            }
         }
 
         @Override

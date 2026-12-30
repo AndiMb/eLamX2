@@ -28,6 +28,7 @@ package de.elamx.clt.cutoutui;
 import de.elamx.clt.CLT_Laminate;
 import de.elamx.clt.cutout.CutoutGeometry;
 import de.elamx.clt.cutout.CutoutResult;
+import de.elamx.clt.cutout.NotchResult;
 import de.elamx.core.GlobalProperties;
 import de.elamx.utilities.BoundsPopupMenuListener;
 import de.elamx.utilities.ThemeColors;
@@ -94,6 +95,8 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     private static final String diagtype_alpha = NbBundle.getMessage(ResultPanel.class, "ResultPanel.diag.type.alpha.name");
     private static final String diagtype_shape = NbBundle.getMessage(ResultPanel.class, "ResultPanel.diag.type.shape.name");
     private static final String diagtype_geometry = NbBundle.getMessage(ResultPanel.class, "ResultPanel.diag.type.geometry.name");
+    private static final String diagtype_stress = NbBundle.getMessage(ResultPanel.class, "ResultPanel.diag.type.stress.name");
+    private static final String diagtype_ratio = NbBundle.getMessage(ResultPanel.class, "ResultPanel.diag.type.ratio.name");
     private static final String[] diagtypes = new String[]{diagtype_alpha, diagtype_shape, diagtype_geometry};
 
     private final CutoutResultTableModel cutoutResultModel = new CutoutResultTableModel();
@@ -297,6 +300,7 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
         CutoutResult result = data.getResult();
         if (result != null) {
             updateResults();
+            updateNotchTypes(result.getNotch());
             updateChart();
         } else {
             clearResults();
@@ -311,6 +315,42 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
     @Override
     public void actionPerformed(ActionEvent e) {
         updateChart();
+    }
+
+    /** Die Diagramme zur Kerbfestigkeit gibt es nur mit ihr. */
+    private void updateNotchTypes(NotchResult notch) {
+        boolean wanted = notch != null && notch.problem() == null;
+        if (wanted != (resultTypeCombo.getItemCount() > diagtypes.length)) {
+            if (wanted) {
+                resultTypeCombo.addItem(diagtype_stress);
+                resultTypeCombo.addItem(diagtype_ratio);
+            } else {
+                resultTypeCombo.removeItem(diagtype_ratio);
+                resultTypeCombo.removeItem(diagtype_stress);
+            }
+        }
+    }
+
+    private void drawNotch(double[] x, double[] y, String xLabel, String yLabel) {
+        XYPlotI plot = (XYPlotI) chart.getXYPlot();
+        plot.useQuadraticDataArea(false);
+        plot.useEqualAxes(false);
+        plot.useEqualTicks(false);
+        plot.setDomainAxis(new NumberAxis(NbBundle.getMessage(ResultPanel.class, xLabel)));
+        plot.setRangeAxis(new NumberAxis(NbBundle.getMessage(ResultPanel.class, yLabel)));
+        eLamXChartTheme.getInstance().apply(chart);
+        XYSeries series = new XYSeries(yLabel);
+        for (int ii = 0; ii < x.length; ii++) {
+            series.add(x[ii], y[ii], false);
+        }
+        paintdataset.addSeries(series);
+        plot.setDataset(paintdataset);
+        XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(true, false);
+        renderer.setSeriesPaint(0, Color.BLACK);
+        renderer.setSeriesStroke(0, new BasicStroke((float) 1.5));
+        renderer.setDefaultToolTipGenerator(new StandardXYToolTipGenerator());
+        plot.setRenderer(renderer);
+        chart.removeLegend();
     }
 
     private void clearResults() {
@@ -342,6 +382,15 @@ public class ResultPanel extends javax.swing.JPanel implements PropertyChangeLis
             buttonAvailable(false);
             displayButtonAvailable(false);
             drawCutoutGeometry();
+        } else {
+            buttonAvailable(false);
+            displayButtonAvailable(false);
+            NotchResult notch = data.getResult().getNotch();
+            if (resultTypeCombo.getSelectedItem().equals(diagtype_stress)) {
+                drawNotch(notch.positions(), notch.stresses(), "ResultPanel.diag.axislabel.distance", "ResultPanel.diag.axislabel.stress");
+            } else {
+                drawNotch(notch.radii(), notch.ratios(), "ResultPanel.diag.axislabel.radius", "ResultPanel.diag.axislabel.ratio");
+            }
         }
     }
 

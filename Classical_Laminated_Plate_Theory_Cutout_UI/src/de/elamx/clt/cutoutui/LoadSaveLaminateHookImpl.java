@@ -25,7 +25,9 @@
  */
 package de.elamx.clt.cutoutui;
 
+import de.elamx.clt.calculation.QuantityStorage;
 import de.elamx.clt.cutout.CutoutInput;
+import de.elamx.clt.cutout.NotchInput;
 import de.elamx.filesupport.LoadSaveLaminateHook;
 import de.elamx.filesupport.XmlValues;
 import de.elamx.laminate.Laminat;
@@ -53,6 +55,8 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
     public static final String MXY_TAG = "m_xy";
     
     public static final String VAL_TAG = "val";
+    
+    public static final String NOTCH_METHOD_TAG = "notch_method";
 
     @Override
     public void load(Element cutoutElement, Laminat laminate) {
@@ -72,6 +76,10 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             input.setValues(XmlValues.getInt(CutoutElement, VAL_TAG));
             
             LoadSaveCutoutGeometry.loadCutoutGeometry(CutoutElement, input);
+            
+            NotchInput notch = input.getNotch();
+            QuantityStorage.load(CutoutElement, notch);
+            notch.setMethod(QuantityStorage.load(CutoutElement, NOTCH_METHOD_TAG, NotchInput.Method.values(), notch.getMethod()));
             
             CutoutModuleData data = new CutoutModuleData(laminate, input);
             data.setName(name);
@@ -102,6 +110,13 @@ public class LoadSaveLaminateHookImpl implements LoadSaveLaminateHook {
             XmlValues.add(doc, dataElement, VAL_TAG, input.getValues());
             
             LoadSaveCutoutGeometry.storeCutoutGeometry(doc, dataElement, input);
+            
+            // Nur Abweichungen von der Vorgabe, damit vorhandene Dateien unverändert bleiben
+            NotchInput notch = input.getNotch();
+            QuantityStorage.store(doc, dataElement, notch, notch.getQuantities());
+            if (notch.getMethod() != NotchInput.Method.PSC) {
+                XmlValues.add(doc, dataElement, NOTCH_METHOD_TAG, notch.getMethod().getKey());
+            }
 
             cutoutElement.appendChild(dataElement);
         }
