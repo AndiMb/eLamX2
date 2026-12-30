@@ -33,6 +33,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawDataExportService;
 import de.elamx.coupontests.StrengthBasis;
 import de.elamx.coupontestsui.actions.CopyCouponTestAction;
@@ -47,11 +48,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.text.DecimalFormatSymbols;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
+import javax.swing.JFormattedTextField;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -254,6 +259,28 @@ public class CouponTestWindowTest {
             assertNull(takeOver.getError());
             eLamXLookup.getDefault().remove(material);
             assertNotNull(new TakeOverPanel(data).getTakeOver().getError());
+        });
+    }
+
+    /** Das Feld las nur den Anfang des Textes: „1.000“ und „0,9x“ galten bei deutschem Format als 1 und 0,9. */
+    @Test
+    public void factorIsAWholeNumber() throws Exception {
+        char decimal = new DecimalFormatSymbols(GlobalProperties.getDefault().getActualLocale()).getDecimalSeparator();
+        EventQueue.invokeAndWait(() -> {
+            JSpinner factor = (JSpinner) find(new TakeOverPanel(data), "factor");
+            JFormattedTextField field = ((JSpinner.DefaultEditor) factor.getEditor()).getTextField();
+            for (String text : new String[]{"0#9", "1#000", "0#125", "0" + decimal + "9x"}) {
+                field.setText(text.replace('#', decimal == ',' ? '.' : ','));
+                assertThrows(text, ParseException.class, factor::commitEdit);
+                assertEquals(1.0, factor.getValue());
+            }
+            field.setText("0" + decimal + "875");
+            try {
+                factor.commitEdit();
+            } catch (ParseException ex) {
+                throw new AssertionError(ex);
+            }
+            assertEquals(0.875, factor.getValue());
         });
     }
 

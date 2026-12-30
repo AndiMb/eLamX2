@@ -31,6 +31,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.ParsePosition;
 import java.util.ArrayList;
+import java.util.regex.Pattern;
 import org.openide.util.NbBundle;
 
 /**
@@ -60,6 +61,38 @@ public class ELamXDecimalFormat extends DecimalFormat{
             throw new ParseException(NbBundle.getMessage(ELamXDecimalFormat.class, "ELamXDecimalFormat.noNumber", text), value == null ? 0 : position.getIndex());
         }
         return value;
+    }
+
+    /**
+     * Mit Tausendertrennzeichen im Muster nimmt {@link DecimalFormat} sie an jeder
+     * Stelle hin: Aus „0.125“ würde bei deutschem Format 125, aus „1.5“ 15.
+     */
+    @Override
+    public Number parse(String text, ParsePosition position) {
+        int start = position.getIndex();
+        Number value = super.parse(text, position);
+        if (value != null && isGroupingUsed() && !hasCompleteGroups(text.substring(start, position.getIndex()))) {
+            position.setIndex(start);
+            position.setErrorIndex(start);
+            return null;
+        }
+        return value;
+    }
+
+    private boolean hasCompleteGroups(String number) {
+        String separator = Pattern.quote(String.valueOf(getDecimalFormatSymbols().getGroupingSeparator()));
+        String decimal = Pattern.quote(String.valueOf(getDecimalFormatSymbols().getDecimalSeparator()));
+        String[] groups = number.split(decimal + "|E", 2)[0].split(separator, -1);
+        if (groups.length == 1) {
+            return true;
+        }
+        int size = getGroupingSize();
+        for (int i = 1; i < groups.length; i++) {
+            if (!groups[i].matches("\\d{" + size + "}")) {
+                return false;
+            }
+        }
+        return groups[0].matches("\\D*[1-9]\\d{0," + (size - 1) + "}");
     }
 
     /** Diesen Weg nehmen die formatierten Textfelder. */

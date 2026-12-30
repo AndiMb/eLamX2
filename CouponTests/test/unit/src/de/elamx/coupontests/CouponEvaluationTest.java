@@ -27,11 +27,14 @@ package de.elamx.coupontests;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import de.elamx.core.GlobalProperties;
 import de.elamx.core.RawQuantity;
+import java.text.DecimalFormatSymbols;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -157,6 +160,36 @@ public class CouponEvaluationTest {
             assertThrows(text, IllegalArgumentException.class, () -> CouponValues.parse(text));
         }
         assertArrayEquals(DATA, CouponValues.parse(CouponValues.toText(DATA)), 0.0);
+    }
+
+    /** „1.000“ kann bei deutschem Format 1 oder 1000 sein, „1,000“ bei englischem. */
+    @Test
+    public void ambiguousValuesAreRejected() {
+        GlobalProperties properties = GlobalProperties.getDefault();
+        boolean before = properties.isUseENUS();
+        try {
+            for (boolean english : new boolean[]{false, true}) {
+                properties.useUSLocale(english);
+                char decimal = new DecimalFormatSymbols(properties.getActualLocale()).getDecimalSeparator();
+                char other = decimal == ',' ? '.' : ',';
+                for (String text : List.of("1#000", "4#800 5#100 4#950", "950 1#050 1100", "137#412;139#503")) {
+                    IllegalArgumentException ex = assertThrows(text, IllegalArgumentException.class, () -> CouponValues.parse(text.replace('#', other)));
+                    assertFalse(ex.getMessage(), ex.getMessage().contains("{"));
+                    // Das eingestellte Dezimalzeichen ist eindeutig
+                    CouponValues.parse(text.replace('#', decimal));
+                }
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> CouponValues.parse("4" + other + "800"));
+                assertTrue(ex.getMessage(), ex.getMessage().contains("4800") && ex.getMessage().contains("4" + decimal + "800"));
+                // Andere Werte der Reihe zeigen, dass es ein Dezimalzeichen ist
+                assertArrayEquals(new double[]{137.412, 139.5}, CouponValues.parse("137#412 139#5".replace('#', other)), 0.0);
+                assertArrayEquals(new double[]{0.125, 1.25}, CouponValues.parse("0#125 1#250".replace('#', other)), 0.0);
+                assertArrayEquals(new double[]{1234.567, 1.0}, CouponValues.parse("1234#567 1#000".replace('#', other)), 0.0);
+                double[] thousandths = {137.412, 139.503, 1.234};
+                assertArrayEquals(thousandths, CouponValues.parse(CouponValues.toText(thousandths)), 0.0);
+            }
+        } finally {
+            properties.useUSLocale(before);
+        }
     }
 
     @Test

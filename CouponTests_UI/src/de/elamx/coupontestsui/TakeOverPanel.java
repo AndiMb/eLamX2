@@ -26,6 +26,7 @@
 package de.elamx.coupontestsui;
 
 import de.elamx.core.FormPanel;
+import de.elamx.core.DecimalSpinnerEditor;
 import de.elamx.core.GlobalProperties;
 import de.elamx.core.InputForm;
 import de.elamx.core.NotesLabel;
@@ -69,8 +70,7 @@ final class TakeOverPanel extends FormPanel {
         material = InputForm.choice(materials.toArray(new DefaultMaterial[0]), materials.isEmpty() ? null : materials.get(0), DefaultMaterial::getName, m -> showTargets());
         basis = InputForm.choice(StrengthBasis.values(), StrengthBasis.B, TakeOver::getName, b -> update());
         target.addActionListener(e -> update());
-        factor.setLocale(GlobalProperties.getDefault().getActualLocale());
-        factor.setEditor(new JSpinner.NumberEditor(factor, "0.0##"));
+        factor.setEditor(new DecimalSpinnerEditor(factor));
         factor.addChangeListener(e -> update());
         add("material", material);
         add("target", target);

@@ -33,7 +33,10 @@ import static org.junit.Assert.assertTrue;
 import de.elamx.core.ELamXDecimalFormat;
 import de.elamx.core.GlobalProperties;
 import java.beans.PropertyEditor;
+import java.text.ParseException;
 import java.util.Locale;
+import javax.swing.JFormattedTextField;
+import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import org.junit.After;
 import org.junit.Before;
@@ -139,5 +142,23 @@ public class PropertyEditorsTest {
         assertEquals(1.5f, editor.getValue());
         assertEquals("1.5", editor.getAsText());
         assertThrows(IllegalArgumentException.class, () -> editor.setAsText("1,5"));
+    }
+
+    /** Das Drehfeld in der Eigenschaftstabelle las „1.5“ bei deutschem Format als 15. */
+    @Test
+    public void spinnerInTheTableReadsWholeNumbersOnly() throws Exception {
+        for (boolean english : new boolean[]{false, true}) {
+            GlobalProperties.getDefault().useUSLocale(english);
+            JSpinner spinner = (JSpinner) new IntegerSpinnerPropertyEditorSupport(new SpinnerNumberModel(10, 1, 20, 1)).getInplaceEditor().getComponent();
+            JFormattedTextField field = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+            for (String text : new String[]{"1.5", "1,5", "1.000", "1,000", "0.012", "0,012"}) {
+                field.setText(text);
+                assertThrows(text, ParseException.class, spinner::commitEdit);
+                assertEquals(10, spinner.getValue());
+            }
+            field.setText("12");
+            spinner.commitEdit();
+            assertEquals(12, spinner.getValue());
+        }
     }
 }

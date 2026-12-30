@@ -25,6 +25,7 @@
  */
 package de.elamx.core.propertyeditor;
 
+import de.elamx.core.DecimalSpinnerEditor;
 import java.awt.AWTEvent;
 import java.awt.Component;
 import java.awt.EventQueue;
@@ -85,6 +86,7 @@ public class IntegerSpinnerPropertyEditorSupport extends IntegerPropertyEditorSu
 
         public IntegerInplaceEditor(SpinnerNumberModel model) {
             this.spinner = new JSpinner(model);
+            spinner.setEditor(new DecimalSpinnerEditor(spinner));
             ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().addFocusListener(focusListener);
             Component[] comps = spinner.getComponents();
             for (Component component : comps) {
